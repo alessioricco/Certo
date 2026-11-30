@@ -219,6 +219,8 @@ __marimo__/
 
 # Certo runtime state
 private/
+# Release posts (tweet, LinkedIn), written at each release
+/social/
 /projects/
 /artifacts/
 # examples/compare-models.sh.example: your edited copy, and its results,
