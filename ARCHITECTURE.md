@@ -718,6 +718,15 @@ given design was chosen.
   (`_set_setting`, mode 600); user-rated models are appended to the
   list's `models:`, refused (nothing written) when the result wouldn't parse
   as part of that list.
+- **`profile_draft.py`** — `certo models draft-profiles`
+  (`models_cmd.draft_profiles_main`). No SDK import: `draft_profiles()`
+  takes the completion as a callable (`llm.complete_once` in the
+  command). `check_profiles()` is Certo's own check of the reply
+  (`PROFILE_KEYS`, `NEED_AXES`, enabled models); one correction round;
+  the command then loads the rendered text through
+  `load_checked_catalog` on top of Certo's profiles
+  (`model_files.with_built_in`) from a `.check` file it deletes, before
+  writing `task_profiles.draft.yaml`.
 - **`models_cmd.py`** — `certo models update`. `plan()` is a three-way
   merge per entry (user file, `.models_list.base.yaml` saved when the
   example was copied, new example), compared as parsed YAML; `apply()`

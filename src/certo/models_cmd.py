@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import shutil
 import sys
@@ -23,6 +24,10 @@ from .model_catalog import LIST_FILE, MODELS_FILE, PROJECT_FILE
 from .model_files import certo_file, find, find_layers, user_dir
 
 BASE_FILE = ".models_list.base.yaml"
+
+
+# `certo models draft-profiles` writes here: a file no run reads.
+DRAFT_FILE = "task_profiles.draft.yaml"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -193,6 +198,50 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Replace the ladder and task profiles even where you edited them by hand, "
             "with the ones the current ratings give."
+        ),
+    )
+    draft = sub.add_parser(
+        "draft-profiles",
+        help="Let a model draft task profiles from your description, for you to review.",
+        description=(
+            'Describe in plain words how you want models chosen ("cheap first, the '
+            'strongest model only for architecture"). One call to a model turns that '
+            "into task profiles for --auto-model, using only the models your models.yaml "
+            f"enables. Certo checks the draft and writes it to {DRAFT_FILE} in the "
+            "project's folder, which no run reads: review it, then rename it to "
+            "task_profiles.yaml (or use --write). Runs stay deterministic: the model is "
+            "called here once, never during a run."
+        ),
+    )
+    draft.add_argument(
+        "description",
+        metavar="DESCRIPTION",
+        help="How you want models chosen, in plain words. Quote it.",
+    )
+    draft.add_argument(
+        "--project",
+        metavar="NAME",
+        default=".",
+        help=(
+            "The project the profiles are for: a name in CERTO_PROJECTS_DIR, or . for "
+            "the folder a run without --project works in (the default)."
+        ),
+    )
+    draft.add_argument(
+        "--with-model",
+        metavar="NAME",
+        default="",
+        help=(
+            "The model that writes the draft, by its name in models.yaml. Default: the "
+            "model your settings name (CERTO_LLM_MODEL)."
+        ),
+    )
+    draft.add_argument(
+        "--write",
+        action="store_true",
+        help=(
+            "Write the checked draft to task_profiles.yaml in the project's folder "
+            f"instead of {DRAFT_FILE}. Refused when that file already exists."
         ),
     )
     return parser
@@ -822,6 +871,105 @@ def update_main(
     return 0
 
 
+def draft_profiles_main(args: argparse.Namespace, *, prompter: Prompter, complete=None) -> int:
+    """`certo models draft-profiles`. 0 when a file was written (or the
+    description changes nothing), 1 when not."""
+    from .catalog_check import load_checked_catalog
+    from .config import ConfigError, load_config
+    from .model_catalog import PROFILES_FILE, ModelCatalogError
+    from .model_files import with_built_in
+    from .model_selection import config_for_named_model
+    from .profile_draft import DraftError, draft_profiles, render
+
+    try:
+        folder = _project_folder(args.project)
+        catalog = load_checked_catalog(
+            os.environ.get("CERTO_MODELS_FILE", ""),
+            os.environ.get("CERTO_MODELS_LIST_FILE", ""),
+            task_profiles_file=os.environ.get("CERTO_TASK_PROFILES_FILE", ""),
+            project_dir=folder,
+        )
+        cfg = load_config()
+        if args.with_model:
+            cfg = config_for_named_model(cfg, args.with_model, "--with-model")
+    except (ValueError, ModelCatalogError, ConfigError) as exc:
+        prompter.say(f"Error: {exc}")
+        return 1
+    enabled = [m for m in catalog.models if m.configured and m.activated]
+    if not enabled:
+        prompter.say(
+            "Drafting profiles needs at least one enabled model in your models.yaml. Run "
+            "certo init models to add some."
+        )
+        return 1
+    target = os.path.join(folder, PROFILES_FILE if args.write else DRAFT_FILE)
+    if args.write and os.path.exists(target):
+        prompter.say(
+            f"Error: {target} already exists, and --write never replaces it. Run without "
+            f"--write to get {DRAFT_FILE} next to it, and merge the two by hand."
+        )
+        return 1
+    if complete is None:
+        from .llm import complete_once
+
+        def complete(c, prompt):
+            return complete_once(c, prompt, usage_id="profiles")
+
+    prompter.say(f"Asking {cfg.model} for a draft...")
+    try:
+        result = draft_profiles(args.description, cfg, enabled, catalog.task_profiles, complete)
+    except DraftError as exc:
+        prompter.say(f"Error: {exc}")
+        return 1
+    except Exception as exc:  # noqa: BLE001 - a provider error, said in one line
+        prompter.say(f"Error: the model call failed ({type(exc).__name__}: {exc})")
+        return 1
+    cost = f" (${result.cost:.4f})" if result.cost else ""
+    if not result.profiles:
+        prompter.say(
+            f"The model found nothing in the description that changes a profile{cost}. "
+            "No file was written."
+        )
+        return 0
+    text = render(result, args.description, cfg.model)
+    # Certo's own reader has the last word: the draft on top of Certo's
+    # profiles, as a run would read it, from a file no run reads.
+    check_path = os.path.join(folder, DRAFT_FILE + ".check")
+    try:
+        with open(check_path, "w", encoding="utf-8") as f:
+            f.write(text)
+        load_checked_catalog(
+            os.environ.get("CERTO_MODELS_FILE", ""),
+            os.environ.get("CERTO_MODELS_LIST_FILE", ""),
+            task_profiles_file=with_built_in(PROFILES_FILE, check_path),
+            mode="auto",
+            project_dir=folder,
+        )
+    except (ValueError, ModelCatalogError, OSError) as exc:
+        prompter.say(f"Error: Certo can't read the model's draft, so nothing was written: {exc}")
+        return 1
+    finally:
+        with contextlib.suppress(OSError):
+            os.remove(check_path)
+    with open(target, "w", encoding="utf-8") as f:
+        f.write(text)
+    prompter.say()
+    prompter.say(text.rstrip())
+    prompter.say()
+    again = "" if result.calls == 1 else ", after one correction"
+    prompter.say(f"Drafted by {cfg.model}{again}{cost}, checked by Certo, written to {target}.")
+    if args.write:
+        prompter.say(
+            'Runs with --auto-model in this project now use it. Try: certo check --task "<a task>"'
+        )
+    else:
+        prompter.say(
+            f"No run reads {DRAFT_FILE}. Review it, then rename it to {PROFILES_FILE} "
+            "to use it (or run again with --write)."
+        )
+    return 0
+
+
 def models_main(
     argv: list[str],
     *,
@@ -843,4 +991,6 @@ def models_main(
         return choose_main(args, prompter=prompter, interactive=interactive)
     if args.command == "refresh":
         return refresh_main(args, prompter=prompter)
+    if args.command == "draft-profiles":
+        return draft_profiles_main(args, prompter=prompter)
     return 2

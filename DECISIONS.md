@@ -2453,3 +2453,17 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   describe the files as they are. The agent is told its edits are gone,
   since its conversation still holds them. A run that keeps no state
   (the benchmark) takes checkpoints when the setting is on.
+- **`certo models draft-profiles`: a draft file no run reads, checked
+  twice** (2026-12-05, 0.2.6; step 5a of "Model configuration you can
+  trust"). The model is called once, outside any run, with the user's
+  description, the enabled models' names and ratings (never a key) and
+  Certo's profiles; it may write only `model`, `needs` and `triggers`,
+  never `weights` (the old rule). Certo's own check comes first
+  (enabled models, known axes, 1 to 5), one correction round with the
+  errors, then the catalog loader reads the result on top of Certo's
+  profiles as a run would. Written to `task_profiles.draft.yaml` by
+  default, because a model can misread the description and a wrong
+  profile silently changes which model runs; `--write` puts it in place
+  and never replaces an existing `task_profiles.yaml`. `--with-model`,
+  not `--model`, so it can't be mistaken for the model the profiles
+  choose.

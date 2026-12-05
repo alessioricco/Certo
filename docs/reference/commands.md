@@ -334,7 +334,8 @@ is created with `certo init ./models`.
 Manage your model files. Subcommands: `update` and `check` for the list,
 `models_list.yaml`; `secure` for the keys in `models.yaml`; `choose` for
 the models a project may use; `refresh` for ratings computed from current
-benchmark data.
+benchmark data; `draft-profiles` to let a model draft task profiles from
+your description.
 
 ### `certo models update`
 
@@ -498,6 +499,59 @@ src/certo/examples/models_list.yaml.example: 39 models, against LiteLLM's price 
 Exit code 0 when everything agrees (or `--fix` fixed all of it), 1 when
 something needs a look, 2 when there is no list or it can't be read.
 
+
+### `certo models draft-profiles`
+
+Let a model draft task profiles for `--auto-model` from your description
+of how you want models chosen, in plain words. One call to a model, here
+and never during a run; Certo checks the draft before writing it.
+
+```text
+certo models draft-profiles DESCRIPTION [--project NAME] [--with-model NAME] [--write]
+```
+
+| Flag | Default | Effect |
+|---|---|---|
+| `DESCRIPTION` | required | How you want models chosen, in plain words, in quotes. At most 4,000 characters. |
+| `--project NAME` | `.` | The project the profiles are for: a name in `CERTO_PROJECTS_DIR`, or `.` for the folder a run without `--project` works in. |
+| `--with-model NAME` | the model your settings name (`CERTO_LLM_MODEL`) | The model that writes the draft, by its name in `models.yaml`. |
+| `--write` | off | Write the checked draft to `task_profiles.yaml` in the project's folder instead of `task_profiles.draft.yaml`. Refused when that file already exists: it is never replaced. |
+
+The model gets your description, the names and ratings of the models
+your `models.yaml` enables (never a key), and Certo's profiles. It
+answers with the profiles your description changes: a `model:` to start
+on, or `needs:`, and `triggers:` for a new profile. Certo refuses a model
+that isn't enabled, an unknown rating, a rating outside 1 to 5 and an
+unknown key, sends a draft with such a problem back to the model once
+with the problems, and then reads the result the way a run would. Only a
+draft that passes is written.
+
+Without `--write` the file is `task_profiles.draft.yaml`, which no run
+reads: review it, then rename it to `task_profiles.yaml`. From a real
+run (model files of the benchmark, `gpt-6-luna` drafting):
+
+```text
+$ certo models draft-profiles "Start on the cheapest model that is good enough. Use Sonnet first for debugging and for architecture. Docs can go to the local model, I don't mind if it is slow. Never start a build on the local model."
+Asking openai/gpt-6-luna for a draft...
+
+task_profiles:
+  debugging:
+    model: claude-sonnet-5-5
+  architecture:
+    model: claude-sonnet-5-5
+  docs:
+    model: qwen3.8-27b-local
+
+Drafted by openai/gpt-6-luna ($0.0003), checked by Certo, written to /home/you/shop/task_profiles.draft.yaml.
+No run reads task_profiles.draft.yaml. Review it, then rename it to task_profiles.yaml to use it (or run again with --write).
+```
+
+(The file's comment lines, which repeat your description, are left out
+here, and the folder is changed. The last sentence of the description
+changed nothing: with these ratings the local model doesn't meet what
+the `build` profile needs, so it never starts a build anyway.) Exit code 0 when a file was written or the description changes
+nothing, 1 when not: no enabled model, a model call that fails, or a
+draft that is still wrong after one correction.
 
 ### `certo models refresh`
 

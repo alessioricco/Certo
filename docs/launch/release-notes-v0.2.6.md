@@ -23,6 +23,15 @@ installs the tool: configured but not installed is `unavailable`, not
 `failed`. See
 [Node in detail](../reference/verification-by-language.md#node-in-detail).
 
+## New: a model drafts your task profiles
+
+`certo models draft-profiles "cheap first, Sonnet only for debugging"`
+turns a description in plain words into task profiles for
+`--auto-model`. One model call, never during a run; Certo checks the
+draft (only models you enabled, only known ratings) and writes it to
+`task_profiles.draft.yaml`, which no run reads until you rename it. See
+[Let a model draft the profiles](../guides/pick-models-automatically.md#let-a-model-draft-the-profiles).
+
 ## New: undo a fix attempt that made things worse (opt-in)
 
 With `CERTO_UNDO_WORSE_FIX=yes`, when a fix attempt leaves more checks

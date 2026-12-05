@@ -203,7 +203,8 @@ first item is the suggested next one.
 ## 4. Models and strategies
 
 **Model configuration you can trust** (ROADMAP theme 7, the Author's
-request 2026-11-14). In this order: B, C, then 5a and 5b. Steps 1
+request 2026-11-14). In this order: B, C, then 5b (5a, a model
+drafting the profiles, is `certo models draft-profiles`, 0.2.6). Steps 1
 (keys out of `models.yaml`), 2 (`certo models choose`) and A (folder
 layers) are done.
 
@@ -276,11 +277,6 @@ layers) are done.
      `certo-models.yaml`, `--replace-edits`).
   Done when a user's table is recomputed from current data for their
   own models with no hand-written rating.
-- **5a. A model drafts the profiles.** From the author's description in
-  plain words ("cheap first, Opus only for architecture") and their
-  models, a model writes the profiles once, for review; runs stay
-  deterministic. Done when the drafted file passes `certo check` and the
-  author can edit it.
 - **5b. Opt-in router mode.** A cheap model the user names reads the
   whole task or milestone (not only titles) with the chosen models,
   their prices and the user's policy, and returns an ordered list with a

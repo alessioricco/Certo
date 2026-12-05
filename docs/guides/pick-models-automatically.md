@@ -216,6 +216,25 @@ task_profiles:
 - `certo check` reports a name that isn't in `models_list.yaml` as an
   error, and a model that isn't enabled as a warning.
 
+## Let a model draft the profiles
+
+Instead of writing `task_profiles.yaml` by hand, you can describe what
+you want in plain words and let a model write the first version:
+
+```bash
+certo models draft-profiles "Start on the cheapest model that is good enough. Use Sonnet first for debugging and for architecture. Docs can go to the local model."
+```
+
+The model is called once, here, and never during a run: the result is a
+file like the one above, which Certo then reads as if you had written
+it. Certo checks the draft first (only models you enabled, only known
+ratings) and writes it to `task_profiles.draft.yaml`, which no run
+reads. Review it, edit it, and rename it to `task_profiles.yaml` when
+it says what you meant. Then preview it as in the next section. A model
+can misread a description, so treat the draft as a start, not as a
+decision. Every option:
+[`certo models draft-profiles`](../reference/commands.md#certo-models-draft-profiles).
+
 ## Preview and tune the choice
 
 You don't need to run a task to see which model it gets. `certo check`
