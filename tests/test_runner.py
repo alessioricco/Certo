@@ -10,6 +10,8 @@ provider-agnostic: this test never hardcodes a model).
 
 from __future__ import annotations
 
+import re
+import shutil
 import errno
 import json
 import logging
@@ -4383,3 +4385,156 @@ def test_a_run_that_saves_its_state_makes_the_scratch_folder(monkeypatch, tmp_pa
     _stub_for_state_tests(monkeypatch)
     runner.stream_task("do it", cfg=_cfg(workspace=str(tmp_path)), save_state=True)
     assert (tmp_path / ".certo" / "scratch").is_dir()
+
+
+# --- CERTO_UNDO_WORSE_FIX: a fix attempt that left more checks failing ------
+
+_ONE_FAILING = (
+    _check(status="failed", exit_code=1, summary="1 failed", output="AssertionError: a"),
+    _check(name="ruff", command="ruff check .", primary=False),
+)
+_TWO_FAILING = (
+    _check(status="failed", exit_code=1, summary="3 failed", output="AssertionError: b"),
+    _check(
+        name="ruff",
+        command="ruff check .",
+        primary=False,
+        status="failed",
+        exit_code=1,
+        output="E1",
+    ),
+)
+
+
+class _FixAttemptConversation(_FakeConversation):
+    """Each run writes the next content to app.py, as a fix attempt would."""
+
+    def __init__(self, workspace, contents):
+        super().__init__()
+        self._workspace = workspace
+        self._contents = list(contents)
+        self.seen_before_run: list[str] = []
+
+    def run(self) -> None:
+        self.seen_before_run.append((self._workspace / "app.py").read_text())
+        (self._workspace / "app.py").write_text(self._contents.pop(0))
+        super().run()
+
+
+def _worse_fix_setup(tmp_path, monkeypatch, runs, contents, **cfg):
+    workspace = tmp_path / "project"
+    workspace.mkdir()
+    (workspace / "app.py").write_text("original\n")
+    results = iter(runs)
+    monkeypatch.setattr(runner, "_run_verification", lambda _dir, *_a: _run(*next(results)))
+    conversation = _FixAttemptConversation(workspace, contents)
+    emitted = []
+    outcome = runner._verify_and_report(
+        conversation,
+        _cfg(verify_tests="always", workspace=str(workspace), **cfg),
+        emitted.append,
+        "do the thing",
+    )
+    notices = [m.content[0].text for m in emitted]
+    return outcome, conversation, workspace, notices
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="checkpoints need git")
+def test_a_fix_attempt_that_leaves_more_checks_failing_is_undone(tmp_path, monkeypatch):
+    outcome, conversation, workspace, notices = _worse_fix_setup(
+        tmp_path,
+        monkeypatch,
+        # First checks, after the worse attempt, after the undo, after attempt 2.
+        [_ONE_FAILING, _TWO_FAILING, _ONE_FAILING, (_check(), _ONE_FAILING[1])],
+        ["worse\n", "fixed\n"],
+        max_verify_retries=3,
+        undo_worse_fix=True,
+    )
+
+    assert outcome.verification_state == "verified"
+    assert outcome.retries_used == 2
+    # The second attempt started from the files as they were before the first.
+    assert conversation.seen_before_run == ["original\n", "original\n"]
+    assert (workspace / "app.py").read_text() == "fixed\n"
+    (notice,) = [n for n in notices if "were undone" in n]
+    assert "more checks failing (pytest, ruff) than before it (pytest)" in notice
+    # The agent is told, and gets the failures from before the attempt.
+    second = conversation.sent_messages[1]
+    assert second.startswith("Your last fix attempt left more of the project's checks failing")
+    assert "AssertionError: a" in second and "AssertionError: b" not in second
+    assert not conversation.sent_messages[0].startswith("Your last fix attempt")
+    # The undone attempt's files can still be brought back.
+    number = int(re.search(r"certo rollback (\d+)", notice).group(1))
+    from certo.checkpoints import rollback
+
+    rollback(str(workspace), number)
+    assert (workspace / "app.py").read_text() == "worse\n"
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="checkpoints need git")
+def test_a_worse_last_attempt_is_undone_before_giving_up(tmp_path, monkeypatch):
+    outcome, _, workspace, notices = _worse_fix_setup(
+        tmp_path,
+        monkeypatch,
+        [_ONE_FAILING, _TWO_FAILING, _ONE_FAILING],
+        ["worse\n"],
+        max_verify_retries=1,
+        undo_worse_fix=True,
+    )
+
+    assert outcome.verification_state == "retry_exhausted"
+    assert (workspace / "app.py").read_text() == "original\n"
+    # The verdict's checks are the restored files', not the worse attempt's.
+    assert [c.status for c in outcome.checks] == ["failed", "passed"]
+    assert any("were undone" in n for n in notices)
+
+
+def test_a_worse_fix_attempt_stays_when_the_setting_is_off(tmp_path, monkeypatch):
+    outcome, conversation, workspace, notices = _worse_fix_setup(
+        tmp_path,
+        monkeypatch,
+        [_ONE_FAILING, _TWO_FAILING, (_check(), _ONE_FAILING[1])],
+        ["worse\n", "fixed\n"],
+        max_verify_retries=3,
+    )
+
+    assert outcome.verification_state == "verified"
+    assert conversation.seen_before_run == ["original\n", "worse\n"]
+    assert not any("undone" in n for n in notices)
+    assert not (workspace / ".certo").exists()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="checkpoints need git")
+def test_an_attempt_that_is_not_worse_is_kept(tmp_path, monkeypatch):
+    different = (
+        _check(status="failed", exit_code=1, summary="1 failed", output="AssertionError: other"),
+        _ONE_FAILING[1],
+    )
+    outcome, conversation, _, notices = _worse_fix_setup(
+        tmp_path,
+        monkeypatch,
+        [_ONE_FAILING, different, (_check(), _ONE_FAILING[1])],
+        ["partly\n", "fixed\n"],
+        max_verify_retries=3,
+        undo_worse_fix=True,
+    )
+
+    assert outcome.verification_state == "verified"
+    assert conversation.seen_before_run == ["original\n", "partly\n"]
+    assert not any("undone" in n for n in notices)
+
+
+def test_undo_worse_fix_without_checkpoints_does_nothing(tmp_path, monkeypatch):
+    outcome, conversation, _, notices = _worse_fix_setup(
+        tmp_path,
+        monkeypatch,
+        [_ONE_FAILING, _TWO_FAILING, (_check(), _ONE_FAILING[1])],
+        ["worse\n", "fixed\n"],
+        max_verify_retries=3,
+        undo_worse_fix=True,
+        checkpoints=False,
+    )
+
+    assert outcome.verification_state == "verified"
+    assert conversation.seen_before_run == ["original\n", "worse\n"]
+    assert not any("undone" in n for n in notices)

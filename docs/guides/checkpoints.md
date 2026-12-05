@@ -101,6 +101,33 @@ For a project in another folder, give its path:
 A rollback never touches these. Empty folders also stay: in the run
 above, `tests/` is still there after the rollback, without its file.
 
+## Undo a fix attempt that made things worse
+
+When a check fails, Certo sends the failure back to the agent to fix.
+Sometimes the fix breaks more than it repairs. With
+`CERTO_UNDO_WORSE_FIX=yes`, Certo compares the checks before and after
+each fix attempt, and when more of them fail after it:
+
+1. it puts the files back as they were before the attempt (a rollback
+   to the checkpoint taken then);
+2. it runs the checks again on those files;
+3. it tells the agent that its changes were undone and to try another
+   way, with the failures from before the attempt.
+
+The attempt still counts against `CERTO_MAX_VERIFY_RETRIES`. If it was
+the last one, the run ends with the files from before it, not the worse
+ones. Its files aren't lost: Certo names the checkpoint that holds them,
+and `certo rollback N` brings them back.
+
+"More checks fail" is counted by check (`pytest`, `ruff`, `npm test`),
+not by test: a test run that goes from 1 failing test to 3 is still one
+failing check, and isn't undone. A main check that starts failing counts
+before the others.
+
+This is off by default: it changes what the agent works from, and it
+hasn't been measured on the benchmark yet. It needs checkpoints and git;
+when they are off, nothing is undone and the run goes on as usual.
+
 ## Turn them off
 
 Set `CERTO_CHECKPOINTS=no`. They are also off when the run keeps no

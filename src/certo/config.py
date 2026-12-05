@@ -246,6 +246,11 @@ class Config:
     # CERTO_CHECKPOINTS: snapshots of the project in .certo/checkpoints/
     # during a run, for `certo rollback` (checkpoints.py).
     checkpoints: bool = True
+    # CERTO_UNDO_WORSE_FIX: when a fix attempt leaves more checks failing
+    # than before it, put the files back as they were before the attempt
+    # and tell the agent (runner.py). Off by default: it changes what the
+    # agent works from, and isn't benchmarked yet. Needs checkpoints.
+    undo_worse_fix: bool = False
     # CERTO_CONDENSE: let the SDK summarize older steps when the
     # conversation nears the model's context window (agent.py).
     condense: bool = True
@@ -783,6 +788,7 @@ def load_config(
     )
     independent_tests_sets = _parse_positive_int(env, "INDEPENDENT_TESTS_SETS", default=3)
     checkpoints = _parse_bool(env, "CHECKPOINTS", default=True)
+    undo_worse_fix = _parse_bool(env, "UNDO_WORSE_FIX", default=False)
     credits = _parse_bool(env, "CREDITS", default=True)
     condense = _parse_bool(env, "CONDENSE", default=True)
     context_warn_tokens = _parse_nonnegative_int(
@@ -864,6 +870,7 @@ def load_config(
         independent_tests_strict=independent_tests_strict,
         independent_tests_model=independent_tests_model,
         checkpoints=checkpoints,
+        undo_worse_fix=undo_worse_fix,
         credits=credits,
         condense=condense,
         context_warn_tokens=context_warn_tokens,

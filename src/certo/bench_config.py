@@ -111,6 +111,7 @@ _ARM_OPTIONS = (
     "created_note",
     "scratch_folder",
     "slow_test_note",
+    "undo_worse_fix",
 )
 
 
@@ -275,6 +276,9 @@ def _arms(raw: Any, catalog: dict[str, ModelCatalogEntry], where: str) -> list[A
         slow_test_note = item.get("slow_test_note", True)
         if not isinstance(slow_test_note, bool):
             raise BenchConfigError(f"{arm_where}: 'slow_test_note' must be true or false.")
+        undo_worse_fix = item.get("undo_worse_fix", False)
+        if not isinstance(undo_worse_fix, bool):
+            raise BenchConfigError(f"{arm_where}: 'undo_worse_fix' must be true or false.")
         rest = {k: v for k, v in item.items() if k not in _ARM_OPTIONS}
         params = STRATEGIES[strategy].parse(rest, catalog, arm_where)
         if independent:
@@ -311,6 +315,8 @@ def _arms(raw: Any, catalog: dict[str, ModelCatalogEntry], where: str) -> list[A
             params["scratch_folder"] = scratch_folder
         if not slow_test_note:
             params["slow_test_note"] = False
+        if undo_worse_fix:
+            params["undo_worse_fix"] = True
         arms.append(Arm(name=name, strategy=strategy, params=params))
     return arms
 

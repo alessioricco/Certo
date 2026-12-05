@@ -172,10 +172,14 @@ first item is the suggested next one.
   in `handoff`, on tasks where the first rung fails (task set v2's larger
   tasks with `qwen3.8` first), then decide whether it becomes a ladder
   option or the default.
-- **Automatic use of checkpoints.** Undo a fix attempt that left more
-  checks failing than before. Changes agent behaviour, so benchmark it
-  on a local and a cloud model first (the Author chose manual rollback
-  only for 0.1.25).
+- **Measure `CERTO_UNDO_WORSE_FIX`** (0.2.6, off by default: a fix
+  attempt that leaves more checks failing is undone and the agent told).
+  Built, not benchmarked, and not yet seen in a live run. Bench it as
+  two arms (`undo_worse_fix: true` and unset) on a local and a cloud
+  model, on tasks with more than one check; count how often it fires.
+  It compares by check, not by test: counting failing tests per runner
+  would catch more. Done when a record page shows whether it helps;
+  then decide the default.
 
 ## 3. Languages and verification
 

@@ -2441,3 +2441,15 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   container: nothing reads them afterwards (resume under Docker starts
   a new conversation). `DockerWorkspace(detach_logs=...)` streams the
   container log when true (its default); Certo passes `cfg.verbose`.
+- **`CERTO_UNDO_WORSE_FIX`: opt-in, by check, with the checks run
+  again** (2026-12-05, 0.2.6). Supersedes "manual rollback only" of
+  0.1.25 for users who turn it on; the default stays manual until a
+  benchmark on a local and a cloud model. "Worse" is more failing or
+  timed-out checks than before the attempt (main checks first), not
+  more failing tests: Certo doesn't read every runner's counts, and a
+  coarse rule that never undoes real progress is safer than a fine one
+  that might. After the rollback the checks run again instead of
+  reusing the earlier result, so the saved state and the verdict
+  describe the files as they are. The agent is told its edits are gone,
+  since its conversation still holds them. A run that keeps no state
+  (the benchmark) takes checkpoints when the setting is on.

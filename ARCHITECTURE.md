@@ -867,7 +867,13 @@ given design was chosen.
   commits unless the index matches HEAD. `rollback()` snapshots, then
   `read-tree --reset -u <commit>` (tracked files missing from the target
   are deleted; excluded files untouched), then commits the result.
-  Numbers are positions in `git log --reverse`. The runner calls
+  Numbers are positions in `git log --reverse`. With
+  `CERTO_UNDO_WORSE_FIX`, `runner._verify_and_report` takes a restore
+  point before each fix attempt (`_fix_restore_point`), and when the
+  checks after it are worse (`_is_worse`: more failing or timed-out
+  checks, main ones first) rolls back to it, runs the checks again and
+  prepends a note to the next fix message (`_undo_worse_fix`); the
+  `no_progress` comparison is skipped for that round. The runner calls
   `safe_snapshot` through `_checkpoint` (before the agent, after
   `_write_independent_tests`; `_on_verification` per check run, prefixed
   with the rung under escalation; `finished:` at the end); `stream_task`

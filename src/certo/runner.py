@@ -1399,6 +1399,7 @@ def _verify_and_report(
     if on_verification is not None:
         on_verification(run)
 
+    undone_note = ""  # for the agent, after a fix attempt Certo undid
     while run.state in _RETRIABLE_STATES:
         if attempts_left <= 0:
             contract = _build_completion_contract(task, run, skipped=False, aborted=False)
@@ -1423,6 +1424,8 @@ def _verify_and_report(
                 retries_used=retries_used,
             )
         previous_signature = _failure_signature(run)
+        before_fix = run
+        restore_point = _fix_restore_point(cfg, retries_used + 1)
         attempts_left -= 1
         retries_used += 1
         fix_attempt(conversation, retries_used, cfg.max_verify_retries)
@@ -1446,13 +1449,15 @@ def _verify_and_report(
                 )
                 model_changed(conversation, next_entry.name)
         conversation.send_message(
-            _verification_followup(
+            undone_note
+            + _verification_followup(
                 run,
                 _created_named(cfg.workspace, run, run_start, acceptance_checks, task)
                 if cfg.created_note
                 else None,
             )
         )
+        undone_note = ""
         run_result = _run_with_confirmation(
             conversation, cfg, emit, on_confirm, deadline, model_chain
         )
@@ -1486,6 +1491,21 @@ def _verify_and_report(
         checks_ran(conversation, run)
         if on_verification is not None:
             on_verification(run)
+
+        # CERTO_UNDO_WORSE_FIX: an attempt that left more checks failing is
+        # undone, and the checks run again on the restored files, so the
+        # next attempt (or the final verdict) starts from the better state.
+        if restore_point is not None and _is_worse(run, before_fix):
+            undone_note = _undo_worse_fix(cfg, emit, restore_point, before_fix, run)
+            if undone_note:
+                run = _run_verification(working_dir, runner)
+                _emit_verification_notices(emit, run)
+                checks_ran(conversation, run)
+                if on_verification is not None:
+                    on_verification(run)
+                # The files match the ones before the attempt, so the
+                # "nothing changed" stop below would always fire.
+                continue
 
         # A fix attempt that changes literally nothing observable is a
         # different, cheaper-to-detect problem than "still failing" — stop
@@ -2133,9 +2153,10 @@ def _stream_task(
     emit = on_message or (lambda _msg: None)
     checkpoint_buffer: list[Message] = []
     all_messages: list[Message] = []
-    if not (save_state or resume_from is not None):
+    if not (save_state or resume_from is not None) and not cfg.undo_worse_fix:
         # Checkpoints live in `.certo/` too: a run that keeps no state
-        # there (the library default, the benchmark) takes none.
+        # there (the library default, the benchmark) takes none, unless
+        # it needs them to undo a fix attempt.
         cfg = replace(cfg, checkpoints=False)
     if cfg.scratch_folder is None:
         # `.certo/scratch/` too, unless a benchmark arm asked for it.
@@ -2493,6 +2514,71 @@ def _checkpoint(cfg: Config, label: str) -> None:
     """CERTO_CHECKPOINTS: snapshot the project (checkpoints.py), best effort."""
     if cfg.checkpoints:
         safe_snapshot(cfg.workspace, label)
+
+
+def _fix_restore_point(cfg: Config, attempt: int) -> Checkpoint | None:
+    """CERTO_UNDO_WORSE_FIX: the checkpoint holding the files as they are
+    now, just before fix attempt `attempt`. None when the setting is off,
+    checkpoints are off, or none can be taken (no git)."""
+    if not (cfg.undo_worse_fix and cfg.checkpoints):
+        return None
+    # None when the files already match the last checkpoint (a check run's).
+    safe_snapshot(cfg.workspace, f"before fix attempt {attempt}")
+    try:
+        checkpoints = list_checkpoints(cfg.workspace)
+    except (CheckpointError, OSError, subprocess.SubprocessError):
+        return None
+    return checkpoints[-1] if checkpoints else None
+
+
+def _badness(run: VerificationRun) -> tuple[int, int]:
+    """How bad a check run is, to compare two of the same project: the
+    main checks failing or timing out first, then every such check. By
+    check, not by test: Certo doesn't read every runner's test counts."""
+    problems = run.failing + run.timed_out_checks
+    return (sum(1 for c in problems if c.primary), len(problems))
+
+
+def _is_worse(after: VerificationRun, before: VerificationRun) -> bool:
+    return after.state in _RETRIABLE_STATES and _badness(after) > _badness(before)
+
+
+def _undo_worse_fix(
+    cfg: Config,
+    emit: Callable[[Message], None],
+    restore_point: Checkpoint,
+    before: VerificationRun,
+    after: VerificationRun,
+) -> str:
+    """Put the files back as they were before a fix attempt that left more
+    checks failing, and return the note for the agent ("" when the files
+    couldn't be restored: the run then goes on from them as they are)."""
+    try:
+        latest = list_checkpoints(cfg.workspace)[-1]
+        kept, _ = rollback(cfg.workspace, restore_point.number)
+    except (CheckpointError, OSError, subprocess.SubprocessError, IndexError) as exc:
+        _emit_notice(
+            emit,
+            "Certo: the fix attempt left more checks failing than before, but its changes "
+            f"couldn't be undone ({exc}); continuing from the files as they are.",
+        )
+        return ""
+    number = (kept or latest).number
+    now = ", ".join(c.name for c in after.failing + after.timed_out_checks)
+    was = ", ".join(c.name for c in before.failing + before.timed_out_checks)
+    _emit_notice(
+        emit,
+        f"Certo: the fix attempt left more checks failing ({now}) than before it ({was}), "
+        "so its changes were undone: the files are as they were before the attempt. "
+        f"The attempt's files are in checkpoint {number} (certo rollback {number} brings "
+        "them back).",
+    )
+    return (
+        "Your last fix attempt left more of the project's checks failing than before it "
+        f"(after: {now}; before: {was}), so every file was put back as it was before that "
+        "attempt: the changes you made in it are no longer in the files. Read a file again "
+        "before you edit it, and take a different approach this time.\n\n"
+    )
 
 
 def _on_verification(

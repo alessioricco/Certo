@@ -23,6 +23,15 @@ installs the tool: configured but not installed is `unavailable`, not
 `failed`. See
 [Node in detail](../reference/verification-by-language.md#node-in-detail).
 
+## New: undo a fix attempt that made things worse (opt-in)
+
+With `CERTO_UNDO_WORSE_FIX=yes`, when a fix attempt leaves more checks
+failing than before it, Certo puts the files back as they were before
+the attempt, runs the checks again and tells the agent to try another
+way. The undone files stay in a checkpoint. Off by default, and not
+measured on the benchmark yet. See
+[Undo a fix attempt that made things worse](../guides/checkpoints.md#undo-a-fix-attempt-that-made-things-worse).
+
 ## Fixed: Docker execution from an installed Certo
 
 `--execution docker` builds its image on first use, and until now that

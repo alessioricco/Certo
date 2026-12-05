@@ -162,6 +162,8 @@ def arm_config(entry: ModelCatalogEntry, ctx: RunContext, params: Mapping[str, A
         cfg = replace(cfg, scratch_folder=params["scratch_folder"])
     if params.get("slow_test_note") is False:
         cfg = replace(cfg, slow_test_note=False)
+    if params.get("undo_worse_fix"):
+        cfg = replace(cfg, undo_worse_fix=True)
     return cfg
 
 
