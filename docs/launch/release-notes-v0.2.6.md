@@ -45,6 +45,11 @@ cost limit can stop them. The third-party scores and prices
 behind `certo models refresh` were updated on 5 December too. See
 [Certo's own list](../reference/models-yaml.md#certos-own-list-and-profiles).
 
+Three ratings in the list moved up with the new data: GPT-6.1 Terra
+reasoning 3 → 4 (so `--auto-model` can now start debugging tasks on
+Terra, which costs less than Sol), DeepSeek V4 Pro code 2 → 3, and
+Kimi K3 code 3 → 4.
+
 ## New: check that the app starts (opt-in)
 
 Tests can pass on an app that doesn't start. Set `CERTO_APP_START` to

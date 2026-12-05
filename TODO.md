@@ -266,7 +266,8 @@ layers) are done.
   profiles with needs, `certo models choose` proposing fit orders, done.
   The static comparison is in docs/benchmark/fit-vs-weights-0.2.3.md
   (4 of the 5 goals hold; debugging starts on Sol, not Terra, because
-  Terra's reasoning 3 is an estimate).
+  Terra's reasoning 3 is an estimate). 2026-12-05: Terra's reasoning is
+  now 4 in Certo's list (AA Index 51), so debugging fits Terra too.
   *Live benchmark (0.2.6, 2026-12-05), not finished:*
   docs/benchmark/auto-fit-vs-weights-0.2.6.md. Weights: 13 of 13
   verified, $1.53. Fit: 5 of 13 tasks run (hidden tests 5/5, verified

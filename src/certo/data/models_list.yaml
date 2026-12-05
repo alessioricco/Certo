@@ -350,10 +350,11 @@ models:
     description: >
       Mid tier, October 2026: $1 in / $5 out per 1M (cached input $0.05),
       1.05M context. Terminal-Bench 4.0 50.3% at max effort (vendor), 53.3%
-      on the public leaderboard; AA Intelligence Index 51 (max). No DeepSWE,
+      on the public leaderboard; AA Intelligence Index 51 (max), above
+      Kimi K3.1 Pro's 46, so reasoning 4; Epoch ECI 167. No DeepSWE,
       SWE-Bench Pro or GPQA number found, so precision is an estimate. Replaces GPT-5.6 Terra
       (Terminal-Bench 4.0 21.5%) at half the price.
-    ratings: {reasoning: 3, precision: 3, code: 4, writing: 3, speed: 4, cost: 3.5}
+    ratings: {reasoning: 4, precision: 3, code: 4, writing: 4, speed: 4, cost: 3.5}
 
   - name: gpt-6-astra
     model: openai/gpt-6-astra
@@ -711,8 +712,10 @@ models:
       DeepSeek-V4-Pro-0813. $1.32 in / $3.96 out per 1M at peak. SWE-Bench
       Pro 52-55% (vendor); an independent CAISI run measured SWE-bench
       Verified at 74.0% against the vendor's 80.6%. DeepSeek says V4.1-Flash
-      beats it, at a lower price. AA Intelligence Index 23 (max).
-    ratings: {reasoning: 3, precision: 3, code: 2, writing: 3, speed: 4, cost: 3.5}
+      beats it, at a lower price. AA Intelligence Index 23 (max). Code 3,
+      not the 2 its SWE-Bench Pro alone gives: LMArena WebDev 1581 and Epoch
+      ECI 150 place it with the code-3 models (Dec 2026 data refresh).
+    ratings: {reasoning: 3, precision: 3, code: 3, writing: 3, speed: 4, cost: 3.5}
 
   # ===========================================================================
   # MOONSHOT AI — KIMI (cloud; open weights, ~1-2.8T params, not local)
@@ -740,8 +743,9 @@ models:
       price list). Terminal-Bench 2.1 88.3%, DeepSWE 67.5%, GPQA 93.5%
       (Moonshot). Always thinks; reasoning_effort takes low, high or max,
       max by default, so it is slow and token-hungry. Kimi K3.1 Pro is
-      cheaper and stronger.
-    ratings: {reasoning: 4, precision: 3, code: 3, writing: 4, speed: 3, cost: 2.7}
+      cheaper and stronger. Code 4: LMArena WebDev 1660 and Epoch ECI 158,
+      just below Kimi K3.1 Pro (1681, 161; code 5) (Dec 2026 data refresh).
+    ratings: {reasoning: 4, precision: 3, code: 4, writing: 4, speed: 3, cost: 2.7}
 
   # ===========================================================================
   # MINIMAX (cloud; M3.1-Flash has open weights, but at 428B not local)
