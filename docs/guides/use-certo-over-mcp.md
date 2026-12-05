@@ -72,10 +72,48 @@ so Certo doesn't use it.
 
 The client starts `certo mcp` itself, so there is no terminal to type
 options in, and by default the server uses the same settings as your
-other Certo commands. To give one server its own model, time budget or
-folder, start it from a small launcher script that exports those
-settings and then starts Certo. A setting exported this way comes
-before Certo's settings files, for that server only.
+other Certo commands. There are two ways to give one server its own
+model, time budget or limits: a settings file of its own, or a launcher
+script.
+
+### A settings file for the server
+
+Write the settings in a file, in the same format as
+`~/.config/certo/.env`, and name it with `--settings`:
+
+```bash
+# ~/.config/certo/mcp-local-model.env
+CERTO_LLM_MODEL=ollama/qwen3.8:27b
+CERTO_LLM_BASE_URL=http://gpu-box.local:11434
+CERTO_LLM_TIMEOUT_SECONDS=1200
+CERTO_MAX_TASK_SECONDS=3600
+```
+
+```bash
+claude mcp add certo-local-model -- uvx certo mcp --root /home/me/code --settings /home/me/.config/certo/mcp-local-model.env
+```
+
+The server reads that file in place of the user settings file; your
+terminal's Certo commands keep theirs. Nothing is taken from the user
+settings file, so the server's file needs every setting it uses, the
+key too. A key can stay out of the file: `CERTO_LLM_API_KEY=${MY_KEY}`
+takes it from an environment variable (see
+[Configuration](../reference/configuration.md)). Environment variables
+and the `.env` of the folder the server starts in still come before
+the file, as for every Certo command. Your model files
+(`models.yaml` and the others) are still found in the user settings
+folder. A file that doesn't exist stops the server at once, with
+`Error: --settings FILE is not a file`.
+
+Keep the file outside the projects the server works on, so the agent
+can't read or change it.
+
+### A launcher script
+
+A launcher is a small script that exports the settings and then starts
+Certo. A setting exported this way comes before every settings file,
+for that server only. Use it when the client can't pass arguments, or
+when you want the folder and the way Certo starts in the same place.
 
 Certo ships one to copy, `examples/certo-mcp-launcher.sh.example`
 (macOS and Linux). It sets a model served by Ollama on another machine,
@@ -105,7 +143,8 @@ Without a copy of the repository, download it from
 | `CERTO_BIN` | How to start Certo. Clients often start commands with a short `PATH`, so a full path is safest (`$HOME/.local/bin/certo`); `uvx certo` runs the version on PyPI. |
 
 Keep keys out of the launcher: a cloud model's key stays in
-`~/.config/certo/.env`, where Certo finds it. A local model needs none.
+`~/.config/certo/.env`, where Certo finds it (or in the file named with
+`--settings`). A local model needs none.
 
 **3. Check it in a terminal.** Run the launcher: it prints nothing and
 waits for a client, which means it started (press Ctrl-C). A problem
@@ -143,7 +182,7 @@ connection (messages go to standard error), and it ends with `exec`, so
 the client talks to Certo itself, not to a shell in between.
 
 Arguments after the command are passed on to `certo mcp`, so a client
-can add another `--root`. Several launchers, one per model or per
+can add another `--root` or a `--settings` file. Several launchers, one per model or per
 service, can sit side by side; each server has only its own settings.
 
 ## The tools

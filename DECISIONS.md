@@ -2381,3 +2381,14 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   The scratch folder and `cli-entry-points` ship on without their own
   two-arm bench; those measurements wait for 0.2.6 (TODO). Supersedes the
   "measured before the release" note in the `cli-entry-points` entry.
+- **`certo mcp --settings FILE` replaces the user settings file, not the
+  user folder** (2026-12-05, 0.2.6; the Author's request of 2026-11-19).
+  The file takes the user settings file's place in the order
+  (environment, the folder's `.env`, then it), and nothing is read from
+  the user settings file: "in place of", so a server never inherits a
+  model or key the file doesn't name. The model files, ratings and run
+  records stay in the user settings folder; moving them too is what
+  `XDG_CONFIG_HOME` already does, with its cost for the agent's git and
+  uv. A process-wide override rather than a new `CERTO_*` setting: the
+  file is chosen where the server is started, and a setting naming a
+  settings file could itself sit in a settings file.

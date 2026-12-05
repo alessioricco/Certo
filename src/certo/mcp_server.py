@@ -22,7 +22,7 @@ from dataclasses import asdict
 from typing import Any
 
 from .api import RunOptions, UsageError, resolve_config
-from .config import Config, ConfigError, defer_llm_check, load_config
+from .config import Config, ConfigError, defer_llm_check, load_config, use_settings_file
 from .runs import RunManager
 
 # Every command in docs/reference/commands.md, and the tools that do its work
@@ -812,6 +812,16 @@ def _build_parser() -> argparse.ArgumentParser:
             "projects under CERTO_PROJECTS_DIR. Repeat it for more than one."
         ),
     )
+    parser.add_argument(
+        "--settings",
+        metavar="FILE",
+        help=(
+            "A settings file (.env format) this server reads in place of the user "
+            "settings file, so it can have its own model, budget and limits. "
+            "Environment variables and the .env of the folder the server starts in "
+            "still come first."
+        ),
+    )
     return parser
 
 
@@ -823,6 +833,11 @@ def mcp_main(argv: list[str]) -> int:
         if not os.path.isdir(root):
             print(f"Error: --root {root} is not a folder", file=sys.stderr)
             return 1
+    if args.settings is not None:
+        if not os.path.isfile(args.settings):
+            print(f"Error: --settings {args.settings} is not a file", file=sys.stderr)
+            return 1
+        use_settings_file(args.settings)
 
     def load() -> Config:
         return load_config()

@@ -502,11 +502,30 @@ def user_settings_path(environ: Mapping[str, str] | None = None) -> str:
     return os.path.join(base, "certo", ".env")
 
 
+# A file read in place of the user settings file by this process only
+# (`certo mcp --settings FILE`). Only the settings come from it: the model
+# files, ratings and run records stay in the user folder.
+_settings_file: str | None = None
+
+
+def use_settings_file(path: str | None) -> None:
+    """Read `path` in place of the user settings file, in this process, from
+    now on. None goes back to the user settings file."""
+    global _settings_file
+    _settings_file = None if path is None else os.path.abspath(path)
+
+
+def settings_file_path(environ: Mapping[str, str] | None = None) -> str:
+    """The file settings are read from after the folder's `.env`: the one
+    given to `use_settings_file`, else `user_settings_path()`."""
+    return _settings_file or user_settings_path(environ)
+
+
 @dataclass(frozen=True)
 class SettingSource:
     """Where one setting's value came from."""
 
-    kind: str  # "environment" | "folder" | "user"
+    kind: str  # "environment" | "folder" | "user" | "settings"
     path: str | None = None
 
     def describe(self) -> str:
@@ -514,6 +533,8 @@ class SettingSource:
             return "environment variable"
         if self.kind == "folder":
             return f"./.env ({self.path})"
+        if self.kind == "settings":
+            return f"--settings file ({self.path})"
         return f"user settings ({self.path})"
 
 
@@ -526,8 +547,9 @@ def load_settings_files(
     the user settings file, and return where each set variable came from.
 
     Each variable is resolved on its own, in this order: the environment,
-    then `dotenv_path`, then `user_path`. A source only fills a variable no
-    earlier source set, so nothing overrides a higher-priority value. A
+    then `dotenv_path`, then `user_path` (by default `settings_file_path()`:
+    the user settings file, or the file that replaces it). A source only
+    fills a variable no earlier source set, so nothing overrides a higher-priority value. A
     blank value counts as unset (as in `_read`), so a `CERTO_LLM_API_KEY=`
     line left empty in a folder's `.env` doesn't hide the user file's key.
     The user file is read after the folder's values are in `environ`, so
@@ -538,11 +560,14 @@ def load_settings_files(
     from dotenv.main import DotEnv
 
     environ = os.environ if environ is None else environ
-    user_path = user_settings_path(environ) if user_path is None else user_path
+    user_kind = "user"
+    if user_path is None:
+        user_path = settings_file_path(environ)
+        user_kind = "settings" if _settings_file else "user"
     sources = {
         name: SettingSource("environment") for name, value in environ.items() if _clean(value)
     }
-    for kind, path in (("folder", dotenv_path), ("user", user_path)):
+    for kind, path in (("folder", dotenv_path), (user_kind, user_path)):
         if not os.path.isfile(path):
             continue
         values = DotEnv(path, interpolate=True, override=False, encoding="utf-8").dict()
@@ -560,7 +585,8 @@ def _missing_model_message(env: Mapping[str, str], dotenv_path: str, user_path: 
         "'ollama/qwen3.8:27b'), and it isn't set in any of the three places "
         "Certo looks, in this order: 1. the environment (export CERTO_LLM_MODEL=...); "
         f"2. .env in the current folder ({os.path.abspath(dotenv_path)}); "
-        f"3. the user settings file ({user_path}). Run certo init to write it, "
+        f"3. {'the --settings file' if _settings_file else 'the user settings file'} "
+        f"({user_path}). Run certo init to write it, "
         "or set it in one of these. Switching provider = changing only this value."
         + _old_llm_names_hint(env, "MODEL")
     )
@@ -610,13 +636,13 @@ def load_config(
             .env file.
         dotenv_path: The folder's .env, loaded into os.environ when `env` is None.
         user_dotenv_path: The user settings file, loaded after `dotenv_path` when
-            `env` is None (default: `user_settings_path()`). See
+            `env` is None (default: `settings_file_path()`). See
             `load_settings_files` for the order. Missing files are ignored.
 
     Raises:
         ConfigError: if required values are missing or any value is invalid.
     """
-    user_path = user_settings_path() if user_dotenv_path is None else user_dotenv_path
+    user_path = settings_file_path() if user_dotenv_path is None else user_dotenv_path
     if env is None:
         load_settings_files(dotenv_path, user_path)
         env = os.environ
@@ -875,7 +901,7 @@ def ensure_llm_configured(
     under defer_llm_check, so CLI flags are checked on the final values.
     """
     env = os.environ if env is None else env
-    user_path = user_settings_path() if user_dotenv_path is None else user_dotenv_path
+    user_path = settings_file_path() if user_dotenv_path is None else user_dotenv_path
     if not cfg.model:
         raise ConfigError(_missing_model_message(env, dotenv_path, user_path))
     if cfg.api_key is None and cfg.base_url is None:

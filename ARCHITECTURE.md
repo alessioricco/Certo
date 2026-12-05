@@ -53,7 +53,10 @@ given design was chosen.
   `stdio_server` points fd 1 at stderr while serving, so prints and child
   processes can't break the protocol (verified live with the SDK's step
   printing). Startup reads the settings under `defer_llm_check`: a tool
-  may name the model. Resources `certo://projects/{name}/status` and
+  may name the model. `--settings FILE` calls `config.use_settings_file`,
+  a process-wide override that `settings_file_path()` returns in place of
+  the user settings file; `user_settings_path()` is unchanged, so the
+  model files, ratings and run records stay in the user folder. Resources `certo://projects/{name}/status` and
   `/runs` read `.certo/STATUS.md` and `RUNS.md` (name through
   `resolve_project_dir`; a missing file is `ResourceNotFoundError`). Tests
   call the tools through `mcp.Client(server)` in process.

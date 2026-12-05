@@ -196,6 +196,144 @@ def test_a_root_that_isnt_a_folder_is_refused(argv, capsys):
     assert "is not a folder" in capsys.readouterr().err
 
 
+# --- --settings FILE: the server's own settings file ----------------------
+
+
+@pytest.fixture
+def settings_run(tmp_path, monkeypatch):
+    """Run mcp_main in an empty folder with its own user folder, the server
+    itself replaced by a recorder; returns (run, user settings path)."""
+    from certo import config, mcp_server
+
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    for name in list(os.environ):
+        if name.startswith(("CERTO_", "HARNESS_", "LLM_")) or name == "MY_KEY":
+            monkeypatch.delenv(name)
+    user = tmp_path / "xdg" / "certo" / ".env"
+    user.parent.mkdir(parents=True)
+    seen = {}
+
+    class _Server:
+        def run(self, transport):
+            seen["cfg"] = seen["load"]()
+
+    def build(manager, folders, load):
+        seen["load"] = load
+        seen["folders"] = folders
+        return _Server()
+
+    monkeypatch.setattr(mcp_server, "build_server", build)
+
+    def run(argv):
+        seen.clear()
+        before = set(os.environ)
+        try:
+            return mcp_server.mcp_main(argv), seen
+        finally:
+            # mcp_main fills os.environ and sets the override for the process.
+            # Not monkeypatch.delenv: it would put the values back at teardown.
+            config.use_settings_file(None)
+            for name in set(os.environ) - before:
+                del os.environ[name]
+
+    return run, user
+
+
+def test_settings_file_is_read_in_place_of_the_user_settings(settings_run, tmp_path):
+    run, user = settings_run
+    user.write_text("CERTO_LLM_MODEL=openai/from-user\nCERTO_MAX_ITERATIONS=7\n")
+    own = tmp_path / "server.env"
+    own.write_text("CERTO_LLM_MODEL=ollama/from-file\nCERTO_LLM_BASE_URL=http://box:11434\n")
+
+    code, seen = run(["--settings", str(own)])
+
+    assert code == 0
+    assert seen["cfg"].model == "ollama/from-file"
+    assert seen["cfg"].base_url == "http://box:11434"
+    # In place of, not on top of: nothing comes from the user settings file.
+    assert seen["cfg"].max_iterations != 7
+
+
+def test_without_settings_the_user_file_is_read(settings_run):
+    run, user = settings_run
+    user.write_text("CERTO_LLM_MODEL=openai/from-user\nCERTO_LLM_API_KEY=k\n")
+
+    code, seen = run([])
+
+    assert code == 0 and seen["cfg"].model == "openai/from-user"
+
+
+def test_settings_file_references_resolve(settings_run, tmp_path, monkeypatch):
+    run, _ = settings_run
+    monkeypatch.setenv("MY_KEY", "sk-from-the-shell")
+    own = tmp_path / "server.env"
+    own.write_text("CERTO_LLM_MODEL=openai/gpt-4o\nCERTO_LLM_API_KEY=${MY_KEY}\n")
+
+    code, seen = run(["--settings", str(own)])
+
+    assert code == 0 and seen["cfg"].api_key == "sk-from-the-shell"
+
+
+def test_environment_and_folder_env_come_before_the_settings_file(
+    settings_run, tmp_path, monkeypatch
+):
+    run, _ = settings_run
+    own = tmp_path / "server.env"
+    own.write_text(
+        "CERTO_LLM_MODEL=ollama/from-file\nCERTO_LLM_BASE_URL=http://box:11434\n"
+        "CERTO_MAX_ITERATIONS=11\nCERTO_MAX_TASK_SECONDS=600\n"
+    )
+    (tmp_path / "cwd" / ".env").write_text("CERTO_MAX_ITERATIONS=22\n")
+    monkeypatch.setenv("CERTO_MAX_TASK_SECONDS", "900")
+
+    code, seen = run(["--settings", str(own)])
+
+    assert code == 0
+    assert seen["cfg"].model == "ollama/from-file"
+    assert seen["cfg"].max_iterations == 22
+    assert seen["cfg"].max_task_seconds == 900
+
+
+def test_settings_file_keeps_the_user_folder_for_model_files(settings_run, tmp_path):
+    from certo.config import user_settings_path
+    from certo.model_files import user_dir
+
+    run, user = settings_run
+    own = tmp_path / "elsewhere" / "server.env"
+    own.parent.mkdir()
+    own.write_text("CERTO_LLM_MODEL=ollama/m\nCERTO_LLM_BASE_URL=http://box:11434\n")
+
+    code, _ = run(["--settings", str(own)])
+
+    assert code == 0
+    assert user_settings_path() == str(user)
+    assert user_dir() == str(user.parent)
+
+
+def test_a_settings_file_that_isnt_there_is_refused(settings_run, tmp_path, capsys):
+    run, _ = settings_run
+
+    code, seen = run(["--settings", str(tmp_path / "nope.env")])
+
+    assert code == 1 and not seen
+    assert "is not a file" in capsys.readouterr().err
+
+
+def test_setting_sources_name_the_settings_file(tmp_path, monkeypatch):
+    from certo import config
+
+    own = tmp_path / "server.env"
+    own.write_text("CERTO_LLM_MODEL=ollama/m\n")
+    monkeypatch.setattr(config, "_settings_file", str(own))
+
+    sources = config.load_settings_files(str(tmp_path / "none.env"), environ={})
+
+    assert sources["CERTO_LLM_MODEL"].describe() == f"--settings file ({own})"
+
+
 def _read(server, uri):
     async def go():
         async with Client(server) as client:

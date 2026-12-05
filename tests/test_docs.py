@@ -23,6 +23,7 @@ from certo import (
     config,
     init_cmd,
     init_models,
+    mcp_server,
     models_cmd,
     report_cmd,
     server,
@@ -120,6 +121,7 @@ def _all_parsers() -> list[argparse.ArgumentParser]:
         report_cmd.build_report_parser(),
         ask_cmd.build_ask_parser(),
         admin_cli.build_parser(),
+        mcp_server._build_parser(),
         _server_parser(),
     ]
     return [parser for root in roots for parser in _with_subparsers(root)]
