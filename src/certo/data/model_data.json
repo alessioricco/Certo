@@ -1,8 +1,8 @@
 {
  "format": 1,
  "scale": "2026-11-16",
- "generated": "2026-11-22",
- "lmarena_published": "2026-11-20",
+ "generated": "2026-12-05",
+ "lmarena_published": "2026-12-04",
  "sources": [
   {
    "id": "lmarena",
@@ -62,7 +62,8 @@
   "deepseekv4flash0731": "deepseekv4flash",
   "llama3": "llama38binstruct",
   "nemotron35lightning30b": "nvidianemotron35lightning30ba3b",
-  "qwen3": "qwen38b"
+  "qwen3": "qwen38b",
+  "qwen435ba3bq4km": "qwen435ba3b"
  },
  "models": {
   "amazonnova2lite": {
@@ -70,7 +71,7 @@
     "Amazon Nova 2 Lite"
    ],
    "scores": {
-    "lmarena_text_factuality": 1379.45
+    "lmarena_text_factuality": 1379.39
    },
    "cost_per_task": null,
    "litellm": null,
@@ -86,7 +87,7 @@
     "amazon-nova-experimental-chat (26-02-10)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1451.76
+    "lmarena_text_factuality": 1451.84
    },
    "cost_per_task": null,
    "litellm": null,
@@ -98,7 +99,7 @@
     "Baichuan2-13B"
    ],
    "scores": {
-    "epoch_eci": 91.75
+    "epoch_eci": 92.38
    },
    "cost_per_task": null,
    "litellm": null,
@@ -110,7 +111,7 @@
     "Baichuan 2-7B"
    ],
    "scores": {
-    "epoch_eci": 83.6
+    "epoch_eci": 84.29
    },
    "cost_per_task": null,
    "litellm": null,
@@ -122,7 +123,7 @@
     "Beam 1.0"
    ],
    "scores": {
-    "epoch_eci": 150.84
+    "epoch_eci": 150.8
    },
    "cost_per_task": null,
    "litellm": "baseten/reflection/Beam-1.0",
@@ -134,8 +135,8 @@
     "Beam 1.0 501B A23B"
    ],
    "scores": {
-    "lmarena_text_factuality": 1440.18,
-    "lmarena_webdev": 1436.77
+    "lmarena_text_factuality": 1439.7,
+    "lmarena_webdev": 1437.19
    },
    "cost_per_task": null,
    "litellm": "wandb/reflection/Beam-1.0-501B-A23B",
@@ -147,7 +148,7 @@
     "Cerebras-GPT-13B"
    ],
    "scores": {
-    "epoch_eci": 48.88
+    "epoch_eci": 50.44
    },
    "cost_per_task": null,
    "litellm": null,
@@ -159,7 +160,7 @@
     "chatglm2-6b"
    ],
    "scores": {
-    "epoch_eci": 73.74
+    "epoch_eci": 74.63
    },
    "cost_per_task": null,
    "litellm": null,
@@ -171,7 +172,7 @@
     "ChatGPT-4o Latest (20250326)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1443.78
+    "lmarena_text_factuality": 1443.72
    },
    "cost_per_task": null,
    "litellm": null,
@@ -183,7 +184,7 @@
     "Claude 2"
    ],
    "scores": {
-    "epoch_eci": 117.17
+    "epoch_eci": 117.32
    },
    "cost_per_task": null,
    "litellm": null,
@@ -195,7 +196,7 @@
     "Claude 3.5 Haiku"
    ],
    "scores": {
-    "epoch_eci": 124.77
+    "epoch_eci": 124.79
    },
    "cost_per_task": null,
    "litellm": "vertex_ai/claude-3-5-haiku",
@@ -208,7 +209,7 @@
     "Claude 3.5 Sonnet (October 2024)"
    ],
    "scores": {
-    "epoch_eci": 133.36
+    "epoch_eci": 133.28
    },
    "cost_per_task": null,
    "litellm": "snowflake/claude-3-5-sonnet",
@@ -220,7 +221,7 @@
     "Claude 3.7 Sonnet"
    ],
    "scores": {
-    "epoch_eci": 141.03
+    "epoch_eci": 140.99
    },
    "cost_per_task": null,
    "litellm": "snowflake/claude-3-7-sonnet",
@@ -232,7 +233,7 @@
     "Claude 3 Haiku"
    ],
    "scores": {
-    "epoch_eci": 117.8
+    "epoch_eci": 117.86
    },
    "cost_per_task": null,
    "litellm": "vertex_ai/claude-3-haiku",
@@ -244,7 +245,7 @@
     "Claude 3 Opus"
    ],
    "scores": {
-    "epoch_eci": 125.59
+    "epoch_eci": 125.6
    },
    "cost_per_task": null,
    "litellm": "vercel_ai_gateway/anthropic/claude-3-opus",
@@ -256,7 +257,7 @@
     "Claude 3 Sonnet"
    ],
    "scores": {
-    "epoch_eci": 119.66
+    "epoch_eci": 119.73
    },
    "cost_per_task": null,
    "litellm": "vertex_ai/claude-3-sonnet",
@@ -269,11 +270,11 @@
     "Claude Fable 5 (High)"
    ],
    "scores": {
-    "epoch_eci": 164.18,
-    "lmarena_text_factuality": 1483.28,
-    "lmarena_webdev": 1625.88
+    "epoch_eci": 163.93,
+    "lmarena_text_factuality": 1483.25,
+    "lmarena_webdev": 1624.91
    },
-   "cost_per_task": 3.590077,
+   "cost_per_task": 4.3897189999999995,
    "litellm": "claude-fable-5",
    "price_in": 10.0,
    "price_out": 50.0
@@ -284,11 +285,11 @@
     "Claude Fable 5.1 (Max)"
    ],
    "scores": {
-    "epoch_eci": 167.06,
-    "lmarena_text_factuality": 1498.69,
-    "lmarena_webdev": 1741.88
+    "epoch_eci": 166.71,
+    "lmarena_text_factuality": 1497.84,
+    "lmarena_webdev": 1742.03
    },
-   "cost_per_task": 7.77187025,
+   "cost_per_task": 10.42342975,
    "litellm": "claude-fable-5-1",
    "price_in": 10.0,
    "price_out": 50.0
@@ -300,11 +301,11 @@
     "Claude Fable 5.2 (xHigh)"
    ],
    "scores": {
-    "epoch_eci": 173.4,
-    "lmarena_text_factuality": 1483.08,
-    "lmarena_webdev": 1823.64
+    "epoch_eci": 172.87,
+    "lmarena_text_factuality": 1483.22,
+    "lmarena_webdev": 1817.94
    },
-   "cost_per_task": 9.1616391,
+   "cost_per_task": 21.659813199999988,
    "litellm": "claude-fable-5-2",
    "price_in": 8.0,
    "price_out": 40.0
@@ -315,9 +316,9 @@
     "Claude Haiku 4.5 (20251001)"
    ],
    "scores": {
-    "epoch_eci": 142.74,
-    "lmarena_text_factuality": 1418.2,
-    "lmarena_webdev": 1330.22
+    "epoch_eci": 142.68,
+    "lmarena_text_factuality": 1418.22,
+    "lmarena_webdev": 1329.93
    },
    "cost_per_task": null,
    "litellm": "claude-haiku-4-5",
@@ -330,11 +331,11 @@
     "Claude Haiku 5.5 (High)"
    ],
    "scores": {
-    "epoch_eci": 160.33,
-    "lmarena_text_factuality": 1424.39,
-    "lmarena_webdev": 1595.38
+    "epoch_eci": 160.08,
+    "lmarena_text_factuality": 1425.94,
+    "lmarena_webdev": 1593.41
    },
-   "cost_per_task": 0.09300591,
+   "cost_per_task": 0.15241443999999998,
    "litellm": "claude-haiku-5-5",
    "price_in": 0.1,
    "price_out": 0.5
@@ -344,7 +345,7 @@
     "Claude Instant"
    ],
    "scores": {
-    "epoch_eci": 114.03
+    "epoch_eci": 114.22
    },
    "cost_per_task": null,
    "litellm": null,
@@ -356,7 +357,7 @@
     "Claude Opus 4"
    ],
    "scores": {
-    "epoch_eci": 142.85
+    "epoch_eci": 142.76
    },
    "cost_per_task": null,
    "litellm": "gmi/anthropic/claude-opus-4",
@@ -370,9 +371,9 @@
     "Claude Opus 4.1 (Thinking 16K, 20250805)"
    ],
    "scores": {
-    "epoch_eci": 144.76,
-    "lmarena_text_factuality": 1434.95,
-    "lmarena_webdev": 1390.37
+    "epoch_eci": 144.7,
+    "lmarena_text_factuality": 1434.93,
+    "lmarena_webdev": 1390.49
    },
    "cost_per_task": null,
    "litellm": "vercel_ai_gateway/anthropic/claude-opus-4.1",
@@ -386,9 +387,9 @@
     "Claude Opus 4.5 (High, 32K, 20251101)"
    ],
    "scores": {
-    "epoch_eci": 151.87,
-    "lmarena_text_factuality": 1459.25,
-    "lmarena_webdev": 1493.64
+    "epoch_eci": 151.7,
+    "lmarena_text_factuality": 1459.14,
+    "lmarena_webdev": 1493.49
    },
    "cost_per_task": null,
    "litellm": "claude-opus-4-5",
@@ -401,9 +402,9 @@
     "Claude Opus 4.6 (High)"
    ],
    "scores": {
-    "epoch_eci": 156.33,
-    "lmarena_text_factuality": 1492.7,
-    "lmarena_webdev": 1546.37
+    "epoch_eci": 156.21,
+    "lmarena_text_factuality": 1492.77,
+    "lmarena_webdev": 1546.53
    },
    "cost_per_task": null,
    "litellm": "claude-opus-4-6",
@@ -416,9 +417,9 @@
     "Claude Opus 4.7 (High)"
    ],
    "scores": {
-    "epoch_eci": 157.49,
-    "lmarena_text_factuality": 1478.12,
-    "lmarena_webdev": 1557.43
+    "epoch_eci": 157.34,
+    "lmarena_text_factuality": 1478.11,
+    "lmarena_webdev": 1557.46
    },
    "cost_per_task": null,
    "litellm": "claude-opus-4-7",
@@ -431,9 +432,9 @@
     "Claude Opus 4.8 (High)"
    ],
    "scores": {
-    "epoch_eci": 159.9,
-    "lmarena_text_factuality": 1470.26,
-    "lmarena_webdev": 1555.49
+    "epoch_eci": 159.71,
+    "lmarena_text_factuality": 1470.27,
+    "lmarena_webdev": 1555.33
    },
    "cost_per_task": null,
    "litellm": "claude-opus-4-8",
@@ -447,11 +448,11 @@
     "Claude Opus 5 (Max)"
    ],
    "scores": {
-    "epoch_eci": 164.72,
-    "lmarena_text_factuality": 1487.79,
-    "lmarena_webdev": 1691.57
+    "epoch_eci": 164.41,
+    "lmarena_text_factuality": 1487.65,
+    "lmarena_webdev": 1691.59
    },
-   "cost_per_task": 4.57542475,
+   "cost_per_task": 9.936242499999999,
    "litellm": "claude-opus-5",
    "price_in": 5.0,
    "price_out": 25.0
@@ -463,11 +464,11 @@
     "Claude Opus 5.5 (Max)"
    ],
    "scores": {
-    "epoch_eci": 168.67,
-    "lmarena_text_factuality": 1504.85,
-    "lmarena_webdev": 1819.04
+    "epoch_eci": 168.27,
+    "lmarena_text_factuality": 1505.48,
+    "lmarena_webdev": 1817.94
    },
-   "cost_per_task": 1.9732442,
+   "cost_per_task": 2.250781199999999,
    "litellm": "claude-opus-5-5",
    "price_in": 4.0,
    "price_out": 20.0
@@ -477,7 +478,7 @@
     "Claude Sonnet 4"
    ],
    "scores": {
-    "epoch_eci": 141.84
+    "epoch_eci": 141.82
    },
    "cost_per_task": null,
    "litellm": "gmi/anthropic/claude-sonnet-4",
@@ -491,9 +492,9 @@
     "Claude Sonnet 4.5 (High, 32K, 20250929)"
    ],
    "scores": {
-    "epoch_eci": 147.56,
-    "lmarena_text_factuality": 1448.73,
-    "lmarena_webdev": 1393.95
+    "epoch_eci": 147.53,
+    "lmarena_text_factuality": 1448.67,
+    "lmarena_webdev": 1393.83
    },
    "cost_per_task": null,
    "litellm": "claude-sonnet-4-5",
@@ -505,9 +506,9 @@
     "Claude Sonnet 4.6"
    ],
    "scores": {
-    "epoch_eci": 152.85,
-    "lmarena_text_factuality": 1460.75,
-    "lmarena_webdev": 1521.92
+    "epoch_eci": 152.74,
+    "lmarena_text_factuality": 1460.84,
+    "lmarena_webdev": 1522.19
    },
    "cost_per_task": null,
    "litellm": "claude-sonnet-4-6",
@@ -520,11 +521,11 @@
     "Claude Sonnet 5 (High)"
    ],
    "scores": {
-    "epoch_eci": 156.9,
-    "lmarena_text_factuality": 1451.42,
-    "lmarena_webdev": 1539.44
+    "epoch_eci": 156.75,
+    "lmarena_text_factuality": 1451.26,
+    "lmarena_webdev": 1539.74
    },
-   "cost_per_task": 0.9133875,
+   "cost_per_task": 1.194829,
    "litellm": "claude-sonnet-5",
    "price_in": 2.0,
    "price_out": 10.0
@@ -537,11 +538,11 @@
     "Claude Sonnet 5.5 (xHigh)"
    ],
    "scores": {
-    "epoch_eci": 166.6,
-    "lmarena_text_factuality": 1473.27,
-    "lmarena_webdev": 1772.0
+    "epoch_eci": 166.15,
+    "lmarena_text_factuality": 1473.35,
+    "lmarena_webdev": 1772.23
    },
-   "cost_per_task": 0.801544,
+   "cost_per_task": 0.88986415,
    "litellm": "claude-sonnet-5-5",
    "price_in": 2.0,
    "price_out": 10.0
@@ -551,7 +552,7 @@
     "CodeQwen1.5-7B"
    ],
    "scores": {
-    "epoch_eci": 74.81
+    "epoch_eci": 75.91
    },
    "cost_per_task": null,
    "litellm": null,
@@ -563,7 +564,7 @@
     "Command A (03-2025)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1362.79
+    "lmarena_text_factuality": 1362.59
    },
    "cost_per_task": null,
    "litellm": "vercel_ai_gateway/cohere/command-a",
@@ -575,7 +576,7 @@
     "DeepSeek Coder 33B"
    ],
    "scores": {
-    "epoch_eci": 76.3
+    "epoch_eci": 77.26
    },
    "cost_per_task": null,
    "litellm": null,
@@ -587,7 +588,7 @@
     "DeepSeek Coder 6.7B"
    ],
    "scores": {
-    "epoch_eci": 67.45
+    "epoch_eci": 68.56
    },
    "cost_per_task": null,
    "litellm": "llamagate/deepseek-coder-6.7b",
@@ -599,7 +600,7 @@
     "DeepSeek-Coder-V2-Lite-Base"
    ],
    "scores": {
-    "epoch_eci": 99.41
+    "epoch_eci": 99.88
    },
    "cost_per_task": null,
    "litellm": "fireworks_ai/accounts/fireworks/models/deepseek-coder-v2-lite-base",
@@ -612,7 +613,7 @@
     "DeepSeek-R1 (May 2025)"
    ],
    "scores": {
-    "epoch_eci": 140.73
+    "epoch_eci": 140.68
    },
    "cost_per_task": null,
    "litellm": "kyma/deepseek-r1",
@@ -624,7 +625,7 @@
     "DeepSeek-V2 (MoE-236B, May 2024)"
    ],
    "scores": {
-    "epoch_eci": 120.82
+    "epoch_eci": 120.8
    },
    "cost_per_task": null,
    "litellm": null,
@@ -637,7 +638,7 @@
     "DeepSeek-V3 (Mar 2025)"
    ],
    "scores": {
-    "epoch_eci": 135.25
+    "epoch_eci": 135.27
    },
    "cost_per_task": null,
    "litellm": "kyma/deepseek-v3",
@@ -649,7 +650,7 @@
     "DeepSeek-V3.1"
    ],
    "scores": {
-    "epoch_eci": 140.88
+    "epoch_eci": 140.83
    },
    "cost_per_task": null,
    "litellm": "azure_ai/deepseek-v3.1",
@@ -662,9 +663,9 @@
     "DeepSeek-V3.2 (Thinking)"
    ],
    "scores": {
-    "epoch_eci": 146.26,
-    "lmarena_text_factuality": 1436.83,
-    "lmarena_webdev": 1362.48
+    "epoch_eci": 146.21,
+    "lmarena_text_factuality": 1436.74,
+    "lmarena_webdev": 1362.44
    },
    "cost_per_task": null,
    "litellm": "deepseek.v3.2",
@@ -677,9 +678,9 @@
     "DeepSeek-V3.2-Exp (Thinking)"
    ],
    "scores": {
-    "epoch_eci": 144.39,
-    "lmarena_text_factuality": 1446.67,
-    "lmarena_webdev": 1271.39
+    "epoch_eci": 144.4,
+    "lmarena_text_factuality": 1446.96,
+    "lmarena_webdev": 1271.7
    },
    "cost_per_task": null,
    "litellm": "gmi/deepseek-ai/DeepSeek-V3.2-Exp",
@@ -694,11 +695,11 @@
     "DeepSeek-V4.1-Flash-20261017 (Max)"
    ],
    "scores": {
-    "epoch_eci": 159.41,
-    "lmarena_text_factuality": 1467.6,
-    "lmarena_webdev": 1658.0
+    "epoch_eci": 159.23,
+    "lmarena_text_factuality": 1467.49,
+    "lmarena_webdev": 1660.37
    },
-   "cost_per_task": 0.14232805800000004,
+   "cost_per_task": 0.17199123299999997,
    "litellm": "deepseek-flash",
    "price_in": 0.3,
    "price_out": 1.2
@@ -711,9 +712,9 @@
     "DeepSeek-V4-Flash Preview (High)"
    ],
    "scores": {
-    "epoch_eci": 154.43,
-    "lmarena_text_factuality": 1439.11,
-    "lmarena_webdev": 1582.11
+    "epoch_eci": 154.34,
+    "lmarena_text_factuality": 1439.05,
+    "lmarena_webdev": 1582.13
    },
    "cost_per_task": null,
    "litellm": "deepseek-v4-flash",
@@ -727,9 +728,9 @@
     "DeepSeek-V4-Pro Preview (High)"
    ],
    "scores": {
-    "epoch_eci": 150.19,
-    "lmarena_text_factuality": 1454.96,
-    "lmarena_webdev": 1580.66
+    "epoch_eci": 150.15,
+    "lmarena_text_factuality": 1455.05,
+    "lmarena_webdev": 1581.24
    },
    "cost_per_task": null,
    "litellm": "deepseek-v4-pro",
@@ -741,7 +742,7 @@
     "DeepSeek V4 Pro 0813"
    ],
    "scores": {
-    "epoch_eci": 155.96
+    "epoch_eci": 155.85
    },
    "cost_per_task": null,
    "litellm": "tencent/deepseek-v4-pro-0813",
@@ -753,7 +754,7 @@
     "Devstral 2"
    ],
    "scores": {
-    "lmarena_webdev": 1195.54
+    "lmarena_webdev": 1195.23
    },
    "cost_per_task": null,
    "litellm": null,
@@ -777,7 +778,7 @@
     "Dola Seed 2.0 Pro"
    ],
    "scores": {
-    "lmarena_text_factuality": 1421.01
+    "lmarena_text_factuality": 1421.08
    },
    "cost_per_task": null,
    "litellm": null,
@@ -789,9 +790,33 @@
     "Dolly 2.0-12b"
    ],
    "scores": {
-    "epoch_eci": 55.52
+    "epoch_eci": 56.94
    },
    "cost_per_task": null,
+   "litellm": null,
+   "price_in": null,
+   "price_out": null
+  },
+  "doubaoseed18": {
+   "names": [
+    "Doubao Seed 1.8"
+   ],
+   "scores": {
+    "epoch_eci": 145.54
+   },
+   "cost_per_task": null,
+   "litellm": null,
+   "price_in": null,
+   "price_out": null
+  },
+  "ergo": {
+   "names": [
+    "Ergo"
+   ],
+   "scores": {
+    "lmarena_webdev": 1617.1
+   },
+   "cost_per_task": 0.328435645,
    "litellm": null,
    "price_in": null,
    "price_out": null
@@ -803,7 +828,7 @@
     "ERNIE-5.0-Preview (1203)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1445.35
+    "lmarena_text_factuality": 1445.31
    },
    "cost_per_task": null,
    "litellm": null,
@@ -815,19 +840,31 @@
     "ERNIE 5.1"
    ],
    "scores": {
-    "lmarena_text_factuality": 1456.48
+    "lmarena_text_factuality": 1456.69
    },
    "cost_per_task": null,
    "litellm": "aihubmix/ernie-5.1",
    "price_in": 0.5634,
    "price_out": 2.5353
   },
+  "ernie55flash": {
+   "names": [
+    "Ernie 5.5 Flash Preview"
+   ],
+   "scores": {
+    "lmarena_webdev": 1612.97
+   },
+   "cost_per_task": null,
+   "litellm": null,
+   "price_in": null,
+   "price_out": null
+  },
   "falcon180b": {
    "names": [
     "Falcon-180B"
    ],
    "scores": {
-    "epoch_eci": 107.04
+    "epoch_eci": 107.25
    },
    "cost_per_task": null,
    "litellm": null,
@@ -839,7 +876,7 @@
     "Falcon 2 11B"
    ],
    "scores": {
-    "epoch_eci": 99.24
+    "epoch_eci": 99.73
    },
    "cost_per_task": null,
    "litellm": null,
@@ -851,7 +888,7 @@
     "Falcon-40B"
    ],
    "scores": {
-    "epoch_eci": 90.67
+    "epoch_eci": 91.31
    },
    "cost_per_task": null,
    "litellm": null,
@@ -863,7 +900,7 @@
     "Falcon-7B"
    ],
    "scores": {
-    "epoch_eci": 73.09
+    "epoch_eci": 74.1
    },
    "cost_per_task": null,
    "litellm": null,
@@ -876,7 +913,7 @@
     "Gemini 1.5 Flash (Sep 2024)"
    ],
    "scores": {
-    "epoch_eci": 126.98
+    "epoch_eci": 127.04
    },
    "cost_per_task": null,
    "litellm": null,
@@ -889,7 +926,7 @@
     "Gemini 1.5 Pro (Sept 2024)"
    ],
    "scores": {
-    "epoch_eci": 130.45
+    "epoch_eci": 130.48
    },
    "cost_per_task": null,
    "litellm": null,
@@ -913,7 +950,7 @@
     "Gemini 2.0 Flash Thinking (Jan 2025)"
    ],
    "scores": {
-    "epoch_eci": 133.63
+    "epoch_eci": 133.68
    },
    "cost_per_task": null,
    "litellm": null,
@@ -925,7 +962,7 @@
     "Gemini 2.0 Pro"
    ],
    "scores": {
-    "epoch_eci": 135.4
+    "epoch_eci": 135.41
    },
    "cost_per_task": null,
    "litellm": null,
@@ -942,8 +979,8 @@
     "Gemini 2.5 Flash Preview (09-2025)"
    ],
    "scores": {
-    "epoch_eci": 141.88,
-    "lmarena_text_factuality": 1436.17
+    "epoch_eci": 141.89,
+    "lmarena_text_factuality": 1436.06
    },
    "cost_per_task": null,
    "litellm": "gemini-2.5-flash",
@@ -956,8 +993,8 @@
     "Gemini 2.5 Flash-Lite Preview (Non-Thinking, 09-2025)"
    ],
    "scores": {
-    "epoch_eci": 133.04,
-    "lmarena_text_factuality": 1406.41
+    "epoch_eci": 133.02,
+    "lmarena_text_factuality": 1406.39
    },
    "cost_per_task": null,
    "litellm": "gemini-2.5-flash-lite",
@@ -972,9 +1009,9 @@
     "Gemini 2.5 Pro (May 2025)"
    ],
    "scores": {
-    "epoch_eci": 144.88,
-    "lmarena_text_factuality": 1461.83,
-    "lmarena_webdev": 1226.55
+    "epoch_eci": 144.86,
+    "lmarena_text_factuality": 1461.82,
+    "lmarena_webdev": 1226.68
    },
    "cost_per_task": null,
    "litellm": "gemini-2.5-pro",
@@ -987,9 +1024,9 @@
     "Gemini 3.1 Flash-Lite Preview"
    ],
    "scores": {
-    "epoch_eci": 144.97,
-    "lmarena_text_factuality": 1433.05,
-    "lmarena_webdev": 1255.8
+    "epoch_eci": 145.01,
+    "lmarena_text_factuality": 1433.02,
+    "lmarena_webdev": 1255.85
    },
    "cost_per_task": null,
    "litellm": "gemini-3.1-flash-lite",
@@ -1002,11 +1039,11 @@
     "Gemini 3.1 Pro Preview"
    ],
    "scores": {
-    "epoch_eci": 156.25,
-    "lmarena_text_factuality": 1471.6,
-    "lmarena_webdev": 1446.34
+    "epoch_eci": 156.11,
+    "lmarena_text_factuality": 1471.57,
+    "lmarena_webdev": 1446.67
    },
-   "cost_per_task": 0.5820329,
+   "cost_per_task": 0.4681454,
    "litellm": "gemini-3.1-pro-preview",
    "price_in": 2.0,
    "price_out": 12.0
@@ -1018,9 +1055,9 @@
     "Gemini 3.5 Flash (Medium)"
    ],
    "scores": {
-    "epoch_eci": 155.34,
-    "lmarena_text_factuality": 1478.29,
-    "lmarena_webdev": 1499.75
+    "epoch_eci": 155.32,
+    "lmarena_text_factuality": 1478.35,
+    "lmarena_webdev": 1499.72
    },
    "cost_per_task": null,
    "litellm": "gemini-3.5-flash",
@@ -1032,9 +1069,9 @@
     "Gemini 3.5 Flash-Lite"
    ],
    "scores": {
-    "epoch_eci": 145.63,
-    "lmarena_text_factuality": 1446.62,
-    "lmarena_webdev": 1433.4
+    "epoch_eci": 145.58,
+    "lmarena_text_factuality": 1446.54,
+    "lmarena_webdev": 1434.37
    },
    "cost_per_task": null,
    "litellm": "gemini-3.5-flash-lite",
@@ -1047,9 +1084,9 @@
     "Gemini 3.6 Flash (High)"
    ],
    "scores": {
-    "epoch_eci": 155.24,
-    "lmarena_text_factuality": 1472.1,
-    "lmarena_webdev": 1537.79
+    "epoch_eci": 155.14,
+    "lmarena_text_factuality": 1472.06,
+    "lmarena_webdev": 1537.8
    },
    "cost_per_task": null,
    "litellm": "gemini-3.6-flash",
@@ -1062,11 +1099,11 @@
     "Gemini 3.7 Flash (High)"
    ],
    "scores": {
-    "epoch_eci": 158.4,
-    "lmarena_text_factuality": 1476.09,
-    "lmarena_webdev": 1588.7
+    "epoch_eci": 158.21,
+    "lmarena_text_factuality": 1476.02,
+    "lmarena_webdev": 1588.51
    },
-   "cost_per_task": 0.53528915,
+   "cost_per_task": 0.5435966249999999,
    "litellm": "gemini-3.7-flash",
    "price_in": 0.75,
    "price_out": 3.75
@@ -1077,11 +1114,11 @@
     "Gemini 3.8 Flash (High)"
    ],
    "scores": {
-    "epoch_eci": 158.81,
-    "lmarena_text_factuality": 1469.07,
-    "lmarena_webdev": 1584.17
+    "epoch_eci": 158.6,
+    "lmarena_text_factuality": 1468.85,
+    "lmarena_webdev": 1584.12
    },
-   "cost_per_task": 0.7692444375,
+   "cost_per_task": 0.9515284500000001,
    "litellm": "gemini-3.8-flash",
    "price_in": 0.75,
    "price_out": 3.75
@@ -1092,9 +1129,9 @@
     "Gemini 3 Flash (Minimal)"
    ],
    "scores": {
-    "epoch_eci": 152.35,
-    "lmarena_text_factuality": 1468.0,
-    "lmarena_webdev": 1440.15
+    "epoch_eci": 152.31,
+    "lmarena_text_factuality": 1467.99,
+    "lmarena_webdev": 1440.25
    },
    "cost_per_task": null,
    "litellm": "gemini-3-flash-preview",
@@ -1106,9 +1143,9 @@
     "Gemini 3 Pro"
    ],
    "scores": {
-    "epoch_eci": 153.04,
-    "lmarena_text_factuality": 1481.54,
-    "lmarena_webdev": 1441.13
+    "epoch_eci": 152.99,
+    "lmarena_text_factuality": 1481.62,
+    "lmarena_webdev": 1441.24
    },
    "cost_per_task": null,
    "litellm": "vertex_ai/gemini-3-pro-preview",
@@ -1121,11 +1158,11 @@
     "Gemini 4 Argon (High)"
    ],
    "scores": {
-    "epoch_eci": 166.53,
-    "lmarena_text_factuality": 1492.26,
-    "lmarena_webdev": 1682.44
+    "epoch_eci": 166.28,
+    "lmarena_text_factuality": 1492.88,
+    "lmarena_webdev": 1680.77
    },
-   "cost_per_task": 0.6637951999999999,
+   "cost_per_task": 1.5086246999999997,
    "litellm": "kyma/gemini-4-argon",
    "price_in": 5.4,
    "price_out": 27.0
@@ -1136,39 +1173,43 @@
     "Gemini 4 Carbon (High)"
    ],
    "scores": {
-    "epoch_eci": 169.68,
-    "lmarena_text_factuality": 1522.23,
-    "lmarena_webdev": 1768.73
+    "epoch_eci": 168.89,
+    "lmarena_text_factuality": 1521.91,
+    "lmarena_webdev": 1759.24
    },
-   "cost_per_task": 1.3340182,
+   "cost_per_task": 2.8371799499999995,
    "litellm": "gemini/gemini-4-carbon",
-   "price_in": 2.0,
-   "price_out": 10.0
+   "price_in": 4.0,
+   "price_out": 20.0
   },
   "gemini4hydrogen": {
    "names": [
     "Gemini 4 Hydrogen",
-    "Gemini 4 Hydrogen (High)"
+    "Gemini 4 Hydrogen (High)",
+    "Gemini 4 Hydrogen (xHigh)"
    ],
    "scores": {
-    "epoch_eci": 166.81,
-    "lmarena_text_factuality": 1493.59,
-    "lmarena_webdev": 1700.63
+    "epoch_eci": 166.29,
+    "lmarena_text_factuality": 1494.07,
+    "lmarena_webdev": 1700.69
    },
-   "cost_per_task": 1.5040870499999999,
+   "cost_per_task": 1.5015080624999997,
    "litellm": "gemini/gemini-4-hydrogen",
    "price_in": 1.5,
    "price_out": 7.5
   },
   "gemini4neon": {
    "names": [
-    "Gemini 4 Neon (High)"
+    "Gemini 4 Neon",
+    "Gemini 4 Neon (High)",
+    "Gemini 4 Neon (xHigh)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1509.28,
-    "lmarena_webdev": 1764.89
+    "epoch_eci": 171.58,
+    "lmarena_text_factuality": 1509.43,
+    "lmarena_webdev": 1758.57
    },
-   "cost_per_task": 2.6002560999999993,
+   "cost_per_task": 2.8564629749999995,
    "litellm": "gemini/gemini-4-neon",
    "price_in": 3.0,
    "price_out": 15.0
@@ -1178,7 +1219,7 @@
     "Gemma 2 27B"
    ],
    "scores": {
-    "epoch_eci": 118.64
+    "epoch_eci": 118.73
    },
    "cost_per_task": null,
    "litellm": null,
@@ -1190,7 +1231,7 @@
     "Gemma 2 9B"
    ],
    "scores": {
-    "epoch_eci": 112.42
+    "epoch_eci": 112.51
    },
    "cost_per_task": null,
    "litellm": "vercel_ai_gateway/google/gemma-2-9b",
@@ -1202,7 +1243,7 @@
     "Gemma 2B"
    ],
    "scores": {
-    "epoch_eci": 75.71
+    "epoch_eci": 76.6
    },
    "cost_per_task": null,
    "litellm": null,
@@ -1214,7 +1255,7 @@
     "Gemma 3 27B"
    ],
    "scores": {
-    "epoch_eci": 127.56
+    "epoch_eci": 127.61
    },
    "cost_per_task": null,
    "litellm": null,
@@ -1226,7 +1267,7 @@
     "Gemma 3 27B IT"
    ],
    "scores": {
-    "lmarena_text_factuality": 1379.39
+    "lmarena_text_factuality": 1379.22
    },
    "cost_per_task": null,
    "litellm": "gemini/gemma-3-27b-it",
@@ -1238,9 +1279,9 @@
     "Gemma 4 26B A4B"
    ],
    "scores": {
-    "epoch_eci": 141.56,
+    "epoch_eci": 141.57,
     "lmarena_text_factuality": 1444.52,
-    "lmarena_webdev": 1357.6
+    "lmarena_webdev": 1357.84
    },
    "cost_per_task": null,
    "litellm": "empiriolabs/gemma-4-26b-a4b",
@@ -1252,8 +1293,8 @@
     "Gemma 4 31B"
    ],
    "scores": {
-    "lmarena_text_factuality": 1449.07,
-    "lmarena_webdev": 1370.24
+    "lmarena_text_factuality": 1449.41,
+    "lmarena_webdev": 1371.05
    },
    "cost_per_task": null,
    "litellm": "kyma/gemma-4-31b",
@@ -1265,7 +1306,7 @@
     "Gemma 4 31B IT"
    ],
    "scores": {
-    "epoch_eci": 144.12
+    "epoch_eci": 144.09
    },
    "cost_per_task": null,
    "litellm": "gemini/gemma-4-31b-it",
@@ -1277,7 +1318,7 @@
     "Gemma 7B"
    ],
    "scores": {
-    "epoch_eci": 103.15
+    "epoch_eci": 103.5
    },
    "cost_per_task": null,
    "litellm": "fireworks_ai/accounts/fireworks/models/gemma-7b",
@@ -1289,7 +1330,7 @@
     "GLM-4.5-Air"
    ],
    "scores": {
-    "lmarena_text_factuality": 1394.12
+    "lmarena_text_factuality": 1394.03
    },
    "cost_per_task": null,
    "litellm": "zai/glm-4.5-air",
@@ -1301,8 +1342,8 @@
     "GLM-4.6"
    ],
    "scores": {
-    "lmarena_text_factuality": 1447.11,
-    "lmarena_webdev": 1341.95
+    "lmarena_text_factuality": 1446.97,
+    "lmarena_webdev": 1341.99
    },
    "cost_per_task": null,
    "litellm": "zai/glm-4.6",
@@ -1314,7 +1355,7 @@
     "GLM-4.6V"
    ],
    "scores": {
-    "lmarena_text_factuality": 1391.19
+    "lmarena_text_factuality": 1391.08
    },
    "cost_per_task": null,
    "litellm": "novita/zai-org/glm-4.6v",
@@ -1326,9 +1367,9 @@
     "GLM-4.7"
    ],
    "scores": {
-    "epoch_eci": 143.34,
-    "lmarena_text_factuality": 1443.9,
-    "lmarena_webdev": 1435.86
+    "epoch_eci": 143.37,
+    "lmarena_text_factuality": 1443.89,
+    "lmarena_webdev": 1435.82
    },
    "cost_per_task": null,
    "litellm": "zai/glm-4.7",
@@ -1340,7 +1381,7 @@
     "GLM-4.7-Flash"
    ],
    "scores": {
-    "lmarena_text_factuality": 1369.46
+    "lmarena_text_factuality": 1369.45
    },
    "cost_per_task": null,
    "litellm": "zai/glm-4.7-flash",
@@ -1352,9 +1393,9 @@
     "GLM-5"
    ],
    "scores": {
-    "epoch_eci": 146.53,
-    "lmarena_text_factuality": 1451.97,
-    "lmarena_webdev": 1434.88
+    "epoch_eci": 146.45,
+    "lmarena_text_factuality": 1451.8,
+    "lmarena_webdev": 1435.03
    },
    "cost_per_task": null,
    "litellm": "zai/glm-5",
@@ -1366,9 +1407,9 @@
     "GLM-5.1"
    ],
    "scores": {
-    "epoch_eci": 150.71,
-    "lmarena_text_factuality": 1456.22,
-    "lmarena_webdev": 1508.07
+    "epoch_eci": 150.63,
+    "lmarena_text_factuality": 1455.99,
+    "lmarena_webdev": 1508.14
    },
    "cost_per_task": null,
    "litellm": "zai/glm-5.1",
@@ -1381,11 +1422,11 @@
     "GLM-5.2 (Max)"
    ],
    "scores": {
-    "epoch_eci": 153.07,
-    "lmarena_text_factuality": 1462.59,
-    "lmarena_webdev": 1607.51
+    "epoch_eci": 153.02,
+    "lmarena_text_factuality": 1462.67,
+    "lmarena_webdev": 1607.7
    },
-   "cost_per_task": 0.86012768,
+   "cost_per_task": 0.8316659200000001,
    "litellm": "zai/glm-5.2",
    "price_in": 1.4,
    "price_out": 4.4
@@ -1396,11 +1437,11 @@
     "GLM-5.3 (Max)"
    ],
    "scores": {
-    "epoch_eci": 157.1,
-    "lmarena_text_factuality": 1468.68,
-    "lmarena_webdev": 1622.66
+    "epoch_eci": 156.87,
+    "lmarena_text_factuality": 1467.85,
+    "lmarena_webdev": 1622.51
    },
-   "cost_per_task": 0.93685128,
+   "cost_per_task": 1.39404014,
    "litellm": "zai/glm-5.3",
    "price_in": 1.4,
    "price_out": 4.4
@@ -1410,14 +1451,26 @@
     "GLM-5.3-Flash"
    ],
    "scores": {
-    "epoch_eci": 153.77,
-    "lmarena_text_factuality": 1461.24,
-    "lmarena_webdev": 1610.48
+    "epoch_eci": 153.58,
+    "lmarena_text_factuality": 1461.06,
+    "lmarena_webdev": 1612.54
    },
-   "cost_per_task": 0.14728795999999997,
+   "cost_per_task": 0.23321730000000002,
    "litellm": "zai/glm-5.3-flash",
    "price_in": 0.15,
    "price_out": 0.5
+  },
+  "glm54": {
+   "names": [
+    "GLM-5.4 (Max)"
+   ],
+   "scores": {
+    "lmarena_webdev": 1691.07
+   },
+   "cost_per_task": 1.0604856299999996,
+   "litellm": "scx-ai/GLM-5.4",
+   "price_in": 1.4,
+   "price_out": 4.4
   },
   "gpt35turbo": {
    "names": [
@@ -1426,7 +1479,7 @@
     "GPT-3.5 Turbo (Nov 2023)"
    ],
    "scores": {
-    "epoch_eci": 112.88
+    "epoch_eci": 112.97
    },
    "cost_per_task": null,
    "litellm": "gpt-3.5-turbo",
@@ -1439,7 +1492,7 @@
     "GPT-4 (Mar 2023)"
    ],
    "scores": {
-    "epoch_eci": 121.61
+    "epoch_eci": 121.63
    },
    "cost_per_task": null,
    "litellm": "gpt-4",
@@ -1452,8 +1505,8 @@
     "GPT-4.1 (2025-04-14)"
    ],
    "scores": {
-    "epoch_eci": 136.14,
-    "lmarena_text_factuality": 1407.57
+    "epoch_eci": 136.11,
+    "lmarena_text_factuality": 1407.47
    },
    "cost_per_task": null,
    "litellm": "gpt-4.1",
@@ -1465,7 +1518,7 @@
     "GPT-4.1 mini"
    ],
    "scores": {
-    "epoch_eci": 134.24
+    "epoch_eci": 134.26
    },
    "cost_per_task": null,
    "litellm": "gpt-4.1-mini",
@@ -1477,7 +1530,7 @@
     "GPT-4.1 nano"
    ],
    "scores": {
-    "epoch_eci": 126.79
+    "epoch_eci": 126.85
    },
    "cost_per_task": null,
    "litellm": "gpt-4.1-nano",
@@ -1489,7 +1542,7 @@
     "GPT-4.5"
    ],
    "scores": {
-    "epoch_eci": 136.47
+    "epoch_eci": 136.4
    },
    "cost_per_task": null,
    "litellm": null,
@@ -1503,7 +1556,7 @@
     "GPT-4o (Nov 2024)"
    ],
    "scores": {
-    "epoch_eci": 128.78
+    "epoch_eci": 128.75
    },
    "cost_per_task": null,
    "litellm": "gpt-4o",
@@ -1515,7 +1568,7 @@
     "GPT-4o mini"
    ],
    "scores": {
-    "epoch_eci": 123.81
+    "epoch_eci": 123.89
    },
    "cost_per_task": null,
    "litellm": "gpt-4o-mini",
@@ -1528,7 +1581,7 @@
     "GPT-4 Turbo (Nov 2023)"
    ],
    "scores": {
-    "epoch_eci": 125.82
+    "epoch_eci": 125.91
    },
    "cost_per_task": null,
    "litellm": "gpt-4-turbo",
@@ -1543,8 +1596,8 @@
    ],
    "scores": {
     "epoch_eci": 150.0,
-    "lmarena_text_factuality": 1420.56,
-    "lmarena_webdev": 1417.54
+    "lmarena_text_factuality": 1420.47,
+    "lmarena_webdev": 1417.44
    },
    "cost_per_task": null,
    "litellm": "gpt-5",
@@ -1558,9 +1611,9 @@
     "GPT-5.1 (Medium)"
    ],
    "scores": {
-    "epoch_eci": 150.93,
-    "lmarena_text_factuality": 1458.05,
-    "lmarena_webdev": 1397.25
+    "epoch_eci": 150.91,
+    "lmarena_text_factuality": 1458.01,
+    "lmarena_webdev": 1397.24
    },
    "cost_per_task": null,
    "litellm": "gpt-5.1",
@@ -1572,7 +1625,7 @@
     "GPT-5.1-Codex"
    ],
    "scores": {
-    "lmarena_webdev": 1338.02
+    "lmarena_webdev": 1338.26
    },
    "cost_per_task": null,
    "litellm": "gpt-5.1-codex",
@@ -1584,7 +1637,7 @@
     "GPT-5.1-Codex-Mini"
    ],
    "scores": {
-    "lmarena_webdev": 1243.52
+    "lmarena_webdev": 1243.83
    },
    "cost_per_task": null,
    "litellm": "gpt-5.1-codex-mini",
@@ -1597,9 +1650,9 @@
     "GPT-5.2 (High)"
    ],
    "scores": {
-    "epoch_eci": 154.53,
-    "lmarena_text_factuality": 1441.34,
-    "lmarena_webdev": 1418.96
+    "epoch_eci": 154.46,
+    "lmarena_text_factuality": 1441.32,
+    "lmarena_webdev": 1419.04
    },
    "cost_per_task": null,
    "litellm": "gpt-5.2",
@@ -1611,7 +1664,7 @@
     "GPT-5.2 Chat (20260210)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1450.37
+    "lmarena_text_factuality": 1450.53
    },
    "cost_per_task": null,
    "litellm": "gpt-5.2-chat-latest",
@@ -1623,7 +1676,7 @@
     "GPT-5.2-Codex"
    ],
    "scores": {
-    "lmarena_webdev": 1338.74
+    "lmarena_webdev": 1338.95
    },
    "cost_per_task": null,
    "litellm": "gpt-5.2-codex",
@@ -1635,7 +1688,7 @@
     "GPT-5.2 Pro"
    ],
    "scores": {
-    "epoch_eci": 157.35
+    "epoch_eci": 157.33
    },
    "cost_per_task": null,
    "litellm": "gpt-5.2-pro",
@@ -1647,7 +1700,7 @@
     "GPT-5.3 Chat"
    ],
    "scores": {
-    "lmarena_text_factuality": 1417.6
+    "lmarena_text_factuality": 1417.43
    },
    "cost_per_task": null,
    "litellm": "gpt-5.3-chat-latest",
@@ -1659,7 +1712,7 @@
     "GPT-5.3-Codex (Codex Harness)"
    ],
    "scores": {
-    "lmarena_webdev": 1406.09
+    "lmarena_webdev": 1406.19
    },
    "cost_per_task": null,
    "litellm": "gpt-5.3-codex",
@@ -1674,9 +1727,9 @@
     "GPT-5.4 (Medium, Codex Harness)"
    ],
    "scores": {
-    "epoch_eci": 157.89,
-    "lmarena_text_factuality": 1484.4,
-    "lmarena_webdev": 1461.54
+    "epoch_eci": 157.77,
+    "lmarena_text_factuality": 1484.32,
+    "lmarena_webdev": 1461.63
    },
    "cost_per_task": null,
    "litellm": "gpt-5.4",
@@ -1689,9 +1742,9 @@
     "GPT-5.4 mini (High)"
    ],
    "scores": {
-    "epoch_eci": 149.37,
-    "lmarena_text_factuality": 1446.4,
-    "lmarena_webdev": 1398.18
+    "epoch_eci": 149.36,
+    "lmarena_text_factuality": 1446.37,
+    "lmarena_webdev": 1398.1
    },
    "cost_per_task": null,
    "litellm": "gpt-5.4-mini",
@@ -1704,8 +1757,8 @@
     "GPT-5.4 nano (High)"
    ],
    "scores": {
-    "epoch_eci": 146.36,
-    "lmarena_text_factuality": 1416.09
+    "epoch_eci": 146.39,
+    "lmarena_text_factuality": 1416.16
    },
    "cost_per_task": null,
    "litellm": "gpt-5.4-nano",
@@ -1717,7 +1770,7 @@
     "GPT-5.4 Pro"
    ],
    "scores": {
-    "epoch_eci": 160.31
+    "epoch_eci": 160.19
    },
    "cost_per_task": null,
    "litellm": "gpt-5.4-pro",
@@ -1730,12 +1783,13 @@
     "GPT-5.5 (Codex Harness)",
     "GPT-5.5 (High)",
     "GPT-5.5 (High, Codex Harness)",
+    "GPT-5.5 (xHigh)",
     "GPT-5.5 (xHigh, Codex Harness)"
    ],
    "scores": {
-    "epoch_eci": 160.19,
-    "lmarena_text_factuality": 1485.2,
-    "lmarena_webdev": 1512.38
+    "epoch_eci": 160.05,
+    "lmarena_text_factuality": 1485.33,
+    "lmarena_webdev": 1512.36
    },
    "cost_per_task": null,
    "litellm": "gpt-5.5",
@@ -1747,7 +1801,7 @@
     "GPT-5.5 Instant"
    ],
    "scores": {
-    "lmarena_text_factuality": 1442.86
+    "lmarena_text_factuality": 1442.66
    },
    "cost_per_task": null,
    "litellm": null,
@@ -1759,7 +1813,7 @@
     "GPT-5.5 Pro"
    ],
    "scores": {
-    "epoch_eci": 162.78
+    "epoch_eci": 162.69
    },
    "cost_per_task": null,
    "litellm": "gpt-5.5-pro",
@@ -1773,9 +1827,9 @@
     "GPT-5.6 Luna (xHigh, Codex Harness)"
    ],
    "scores": {
-    "epoch_eci": 156.72,
-    "lmarena_text_factuality": 1460.02,
-    "lmarena_webdev": 1519.08
+    "epoch_eci": 156.68,
+    "lmarena_text_factuality": 1459.93,
+    "lmarena_webdev": 1519.54
    },
    "cost_per_task": null,
    "litellm": "gpt-5.6-luna",
@@ -1789,14 +1843,14 @@
     "GPT-5.6 Sol (xHigh, Codex Harness)"
    ],
    "scores": {
-    "epoch_eci": 163.02,
-    "lmarena_text_factuality": 1476.18,
-    "lmarena_webdev": 1615.43
+    "epoch_eci": 162.79,
+    "lmarena_text_factuality": 1476.3,
+    "lmarena_webdev": 1615.79
    },
-   "cost_per_task": 1.4947744,
+   "cost_per_task": 2.0014450000000004,
    "litellm": "gpt-5.6-sol",
-   "price_in": 4.0,
-   "price_out": 20.0
+   "price_in": 5.0,
+   "price_out": 30.0
   },
   "gpt56terra": {
    "names": [
@@ -1805,11 +1859,11 @@
     "GPT-5.6 Terra (xHigh, Codex Harness)"
    ],
    "scores": {
-    "epoch_eci": 160.8,
-    "lmarena_text_factuality": 1469.36,
-    "lmarena_webdev": 1520.39
+    "epoch_eci": 160.62,
+    "lmarena_text_factuality": 1469.34,
+    "lmarena_webdev": 1520.43
    },
-   "cost_per_task": 0.5715922,
+   "cost_per_task": 0.7021618,
    "litellm": "gpt-5.6-terra",
    "price_in": 2.0,
    "price_out": 12.0
@@ -1819,7 +1873,7 @@
     "GPT-5 Chat"
    ],
    "scores": {
-    "lmarena_text_factuality": 1421.8
+    "lmarena_text_factuality": 1421.93
    },
    "cost_per_task": null,
    "litellm": "gpt-5-chat",
@@ -1833,7 +1887,7 @@
    ],
    "scores": {
     "epoch_eci": 146.04,
-    "lmarena_text_factuality": 1394.22
+    "lmarena_text_factuality": 1394.19
    },
    "cost_per_task": null,
    "litellm": "gpt-5-mini",
@@ -1845,7 +1899,7 @@
     "GPT-5 nano"
    ],
    "scores": {
-    "epoch_eci": 139.07
+    "epoch_eci": 139.17
    },
    "cost_per_task": null,
    "litellm": "gpt-5-nano",
@@ -1857,7 +1911,7 @@
     "GPT-5 Pro"
    ],
    "scores": {
-    "epoch_eci": 151.3
+    "epoch_eci": 151.33
    },
    "cost_per_task": null,
    "litellm": "gpt-5-pro",
@@ -1871,11 +1925,11 @@
     "GPT-6.1 Sol (Medium)"
    ],
    "scores": {
-    "epoch_eci": 168.61,
-    "lmarena_text_factuality": 1469.83,
-    "lmarena_webdev": 1743.36
+    "epoch_eci": 168.29,
+    "lmarena_text_factuality": 1470.08,
+    "lmarena_webdev": 1747.02
    },
-   "cost_per_task": 1.0431488999999998,
+   "cost_per_task": 1.4051857,
    "litellm": "gpt-6.1-sol",
    "price_in": 2.0,
    "price_out": 10.0
@@ -1887,11 +1941,11 @@
     "GPT-6.1 Terra (Medium)"
    ],
    "scores": {
-    "epoch_eci": 167.71,
-    "lmarena_text_factuality": 1455.44,
-    "lmarena_webdev": 1685.43
+    "epoch_eci": 167.13,
+    "lmarena_text_factuality": 1456.31,
+    "lmarena_webdev": 1690.5
    },
-   "cost_per_task": 0.15650935,
+   "cost_per_task": 0.19550375,
    "litellm": "gpt-6.1-terra",
    "price_in": 1.0,
    "price_out": 5.0
@@ -1902,24 +1956,26 @@
     "GPT-6.2 Astra (Max)"
    ],
    "scores": {
-    "epoch_eci": 172.82,
-    "lmarena_text_factuality": 1439.15,
-    "lmarena_webdev": 1766.18
+    "epoch_eci": 171.38,
+    "lmarena_text_factuality": 1443.92,
+    "lmarena_webdev": 1771.28
    },
-   "cost_per_task": 3.1085364,
+   "cost_per_task": 4.854626399999999,
    "litellm": "gpt-6.2-astra",
    "price_in": 8.0,
    "price_out": 40.0
   },
   "gpt62sol": {
    "names": [
+    "GPT-6.2 Sol",
     "GPT-6.2 Sol (Max)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1443.28,
-    "lmarena_webdev": 1754.04
+    "epoch_eci": 168.08,
+    "lmarena_text_factuality": 1444.41,
+    "lmarena_webdev": 1752.34
    },
-   "cost_per_task": 0.9605573000000001,
+   "cost_per_task": 1.080936,
    "litellm": "gpt-6.2-sol",
    "price_in": 2.0,
    "price_out": 10.0
@@ -1930,11 +1986,11 @@
     "GPT-6 Astra (Max)"
    ],
    "scores": {
-    "epoch_eci": 169.21,
-    "lmarena_text_factuality": 1467.85,
-    "lmarena_webdev": 1763.96
+    "epoch_eci": 168.87,
+    "lmarena_text_factuality": 1468.11,
+    "lmarena_webdev": 1763.23
    },
-   "cost_per_task": 4.909754500000001,
+   "cost_per_task": 9.8538095,
    "litellm": "gpt-6-astra",
    "price_in": 10.0,
    "price_out": 50.0
@@ -1947,11 +2003,11 @@
     "GPT-6 Luna (Medium)"
    ],
    "scores": {
-    "epoch_eci": 156.45,
-    "lmarena_text_factuality": 1466.04,
-    "lmarena_webdev": 1578.32
+    "epoch_eci": 156.36,
+    "lmarena_text_factuality": 1465.5,
+    "lmarena_webdev": 1577.62
    },
-   "cost_per_task": 0.082118245,
+   "cost_per_task": 0.11292051,
    "litellm": "gpt-6-luna",
    "price_in": 0.1,
    "price_out": 0.5
@@ -1962,11 +2018,11 @@
     "GPT-6 Sol (Max)"
    ],
    "scores": {
-    "epoch_eci": 163.83,
-    "lmarena_text_factuality": 1441.82,
-    "lmarena_webdev": 1674.43
+    "epoch_eci": 163.54,
+    "lmarena_text_factuality": 1442.27,
+    "lmarena_webdev": 1673.98
    },
-   "cost_per_task": 1.8911452,
+   "cost_per_task": 2.1690291,
    "litellm": "gpt-6-sol",
    "price_in": 2.0,
    "price_out": 10.0
@@ -1976,8 +2032,8 @@
     "gpt-oss-120b"
    ],
    "scores": {
-    "epoch_eci": 140.21,
-    "lmarena_text_factuality": 1384.48
+    "epoch_eci": 140.26,
+    "lmarena_text_factuality": 1384.84
    },
    "cost_per_task": null,
    "litellm": "kyma/gpt-oss-120b",
@@ -1989,7 +2045,7 @@
     "gpt-oss-20b"
    ],
    "scores": {
-    "epoch_eci": 134.89
+    "epoch_eci": 134.97
    },
    "cost_per_task": null,
    "litellm": "ovhcloud/gpt-oss-20b",
@@ -2001,8 +2057,8 @@
     "Granite 4.1 8B"
    ],
    "scores": {
-    "lmarena_text_factuality": 1310.92,
-    "lmarena_webdev": 1192.79
+    "lmarena_text_factuality": 1311.0,
+    "lmarena_webdev": 1193.76
    },
    "cost_per_task": null,
    "litellm": "wandb/ibm-granite/granite-4.1-8b",
@@ -2014,7 +2070,7 @@
     "Granite 4.2 30B"
    ],
    "scores": {
-    "lmarena_text_factuality": 1375.41
+    "lmarena_text_factuality": 1375.22
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2026,7 +2082,7 @@
     "Granite 4.2 3B"
    ],
    "scores": {
-    "lmarena_text_factuality": 1323.48
+    "lmarena_text_factuality": 1323.29
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2038,7 +2094,7 @@
     "Granite 4.2 8B"
    ],
    "scores": {
-    "lmarena_text_factuality": 1341.36
+    "lmarena_text_factuality": 1341.04
    },
    "cost_per_task": null,
    "litellm": "wandb/ibm-granite/granite-4.2-8b",
@@ -2050,7 +2106,7 @@
     "Grok-2 (Dec 2024)"
    ],
    "scores": {
-    "epoch_eci": 129.79
+    "epoch_eci": 129.74
    },
    "cost_per_task": null,
    "litellm": "vercel_ai_gateway/xai/grok-2",
@@ -2062,7 +2118,7 @@
     "Grok 3"
    ],
    "scores": {
-    "epoch_eci": 137.55
+    "epoch_eci": 137.52
    },
    "cost_per_task": null,
    "litellm": "azure_ai/grok-3",
@@ -2074,7 +2130,7 @@
     "Grok-3 mini"
    ],
    "scores": {
-    "epoch_eci": 139.88
+    "epoch_eci": 139.89
    },
    "cost_per_task": null,
    "litellm": "azure_ai/grok-3-mini",
@@ -2087,8 +2143,8 @@
     "Grok 4 (0709)"
    ],
    "scores": {
-    "epoch_eci": 146.91,
-    "lmarena_text_factuality": 1418.04
+    "epoch_eci": 146.89,
+    "lmarena_text_factuality": 1417.96
    },
    "cost_per_task": null,
    "litellm": "azure_ai/grok-4",
@@ -2101,8 +2157,8 @@
     "Grok 4.1 (Thinking)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1434.6,
-    "lmarena_webdev": 1216.01
+    "lmarena_text_factuality": 1434.57,
+    "lmarena_webdev": 1215.95
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2114,8 +2170,8 @@
     "Grok 4.1 Fast (Reasoning)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1413.66,
-    "lmarena_webdev": 1241.7
+    "lmarena_text_factuality": 1413.76,
+    "lmarena_webdev": 1241.62
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2127,7 +2183,7 @@
     "Grok 4.20"
    ],
    "scores": {
-    "epoch_eci": 152.26
+    "epoch_eci": 152.2
    },
    "cost_per_task": null,
    "litellm": "xai/grok-4.20",
@@ -2140,7 +2196,7 @@
    ],
    "scores": {
     "lmarena_text_factuality": 1456.0,
-    "lmarena_webdev": 1376.38
+    "lmarena_webdev": 1376.54
    },
    "cost_per_task": null,
    "litellm": "xai/grok-4.20-beta",
@@ -2152,7 +2208,7 @@
     "Grok 4.20 Beta 1"
    ],
    "scores": {
-    "lmarena_text_factuality": 1452.6
+    "lmarena_text_factuality": 1452.77
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2164,7 +2220,7 @@
     "Grok 4.20 Multi-Agent Beta (0309)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1457.58
+    "lmarena_text_factuality": 1457.61
    },
    "cost_per_task": null,
    "litellm": "xai/grok-4.20-multi-agent-beta-latest",
@@ -2176,8 +2232,8 @@
     "Grok 4.3"
    ],
    "scores": {
-    "lmarena_text_factuality": 1426.33,
-    "lmarena_webdev": 1357.51
+    "lmarena_text_factuality": 1426.36,
+    "lmarena_webdev": 1357.53
    },
    "cost_per_task": null,
    "litellm": "xai/grok-4.3",
@@ -2189,7 +2245,7 @@
     "Grok 4.3 Beta"
    ],
    "scores": {
-    "epoch_eci": 149.92
+    "epoch_eci": 149.93
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2201,9 +2257,9 @@
     "Grok 4.5"
    ],
    "scores": {
-    "epoch_eci": 154.98,
-    "lmarena_text_factuality": 1464.71,
-    "lmarena_webdev": 1552.39
+    "epoch_eci": 154.88,
+    "lmarena_text_factuality": 1464.63,
+    "lmarena_webdev": 1552.27
    },
    "cost_per_task": null,
    "litellm": "xai/grok-4.5",
@@ -2217,11 +2273,11 @@
     "Grok 4.6 (xHigh)"
    ],
    "scores": {
-    "epoch_eci": 157.82,
-    "lmarena_text_factuality": 1451.28,
-    "lmarena_webdev": 1617.95
+    "epoch_eci": 157.63,
+    "lmarena_text_factuality": 1451.34,
+    "lmarena_webdev": 1618.66
    },
-   "cost_per_task": 1.370276,
+   "cost_per_task": 2.1483222499999997,
    "litellm": "xai/grok-4.6",
    "price_in": 2.0,
    "price_out": 6.0
@@ -2232,11 +2288,11 @@
     "Grok 4.7 (xHigh)"
    ],
    "scores": {
-    "epoch_eci": 156.43,
-    "lmarena_text_factuality": 1438.83,
-    "lmarena_webdev": 1638.92
+    "epoch_eci": 156.21,
+    "lmarena_text_factuality": 1438.88,
+    "lmarena_webdev": 1640.66
    },
-   "cost_per_task": 3.3538260000000015,
+   "cost_per_task": 3.2914246499999997,
    "litellm": "xai/grok-4.7",
    "price_in": 2.0,
    "price_out": 6.0
@@ -2247,9 +2303,9 @@
     "Grok 4 Fast (Reasoning)"
    ],
    "scores": {
-    "epoch_eci": 144.32,
-    "lmarena_text_factuality": 1416.98,
-    "lmarena_webdev": 1159.05
+    "epoch_eci": 144.28,
+    "lmarena_text_factuality": 1417.05,
+    "lmarena_webdev": 1158.22
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2261,7 +2317,7 @@
     "Grok Code Fast 1"
    ],
    "scores": {
-    "lmarena_webdev": 1165.88
+    "lmarena_webdev": 1165.76
    },
    "cost_per_task": null,
    "litellm": "xai/grok-code-fast-1",
@@ -2274,10 +2330,10 @@
     "Hy3 preview"
    ],
    "scores": {
-    "lmarena_text_factuality": 1447.31,
-    "lmarena_webdev": 1505.79
+    "lmarena_text_factuality": 1448.25,
+    "lmarena_webdev": 1507.59
    },
-   "cost_per_task": 0.079262182,
+   "cost_per_task": 0.06044379000000001,
    "litellm": "kyma/hy3",
    "price_in": 0.1594,
    "price_out": 0.6576
@@ -2288,9 +2344,9 @@
     "Hy4 preview"
    ],
    "scores": {
-    "lmarena_webdev": 1650.48
+    "lmarena_webdev": 1656.97
    },
-   "cost_per_task": 0.4161911322,
+   "cost_per_task": 0.4068468529999999,
    "litellm": "tencent/hy4",
    "price_in": 0.417,
    "price_out": 1.2505
@@ -2300,24 +2356,38 @@
     "Inkling"
    ],
    "scores": {
-    "epoch_eci": 148.39,
-    "lmarena_text_factuality": 1451.77,
-    "lmarena_webdev": 1414.05
+    "epoch_eci": 148.35,
+    "lmarena_text_factuality": 1452.2,
+    "lmarena_webdev": 1414.2
    },
-   "cost_per_task": 0.239491595,
+   "cost_per_task": 0.25058409,
    "litellm": "baseten/thinkingmachines/inkling",
    "price_in": 1.0,
    "price_out": 4.05
+  },
+  "inkling2mini": {
+   "names": [
+    "Inkling 2 Mini"
+   ],
+   "scores": {
+    "epoch_eci": 151.67,
+    "lmarena_text_factuality": 1377.83,
+    "lmarena_webdev": 1560.01
+   },
+   "cost_per_task": 0.1801695625,
+   "litellm": "fireworks_ai/accounts/fireworks/models/inkling-2-mini",
+   "price_in": 0.15,
+   "price_out": 0.5
   },
   "inkling2small": {
    "names": [
     "Inkling 2 Small"
    ],
    "scores": {
-    "lmarena_text_factuality": 1424.11,
-    "lmarena_webdev": 1642.65
+    "lmarena_text_factuality": 1424.4,
+    "lmarena_webdev": 1639.91
    },
-   "cost_per_task": 0.24346280999999997,
+   "cost_per_task": 0.25376444,
    "litellm": "nebius/thinkingmachines/Inkling-2-Small",
    "price_in": 0.3,
    "price_out": 1.0
@@ -2327,11 +2397,11 @@
     "Inkling-Small"
    ],
    "scores": {
-    "epoch_eci": 150.77,
-    "lmarena_text_factuality": 1426.14,
-    "lmarena_webdev": 1407.7
+    "epoch_eci": 150.72,
+    "lmarena_text_factuality": 1426.0,
+    "lmarena_webdev": 1407.81
    },
-   "cost_per_task": 0.16081718,
+   "cost_per_task": 0.18234876,
    "litellm": "baseten/thinkingmachines/inkling-small",
    "price_in": 0.5,
    "price_out": 1.2
@@ -2341,7 +2411,7 @@
     "INTELLECT-1"
    ],
    "scores": {
-    "epoch_eci": 83.35
+    "epoch_eci": 84.1
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2353,7 +2423,7 @@
     "INTELLECT-3"
    ],
    "scores": {
-    "lmarena_text_factuality": 1372.78
+    "lmarena_text_factuality": 1373.12
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2365,7 +2435,7 @@
     "internlm-20b"
    ],
    "scores": {
-    "epoch_eci": 98.9
+    "epoch_eci": 99.42
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2377,7 +2447,7 @@
     "internlm-7b"
    ],
    "scores": {
-    "epoch_eci": 84.56
+    "epoch_eci": 85.34
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2389,7 +2459,7 @@
     "KAT-Coder-Pro V1"
    ],
    "scores": {
-    "lmarena_webdev": 1257.37
+    "lmarena_webdev": 1256.95
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2402,8 +2472,8 @@
     "Kimi K2 Preview (0905)"
    ],
    "scores": {
-    "epoch_eci": 141.27,
-    "lmarena_text_factuality": 1401.91
+    "epoch_eci": 141.2,
+    "lmarena_text_factuality": 1401.95
    },
    "cost_per_task": null,
    "litellm": "vercel_ai_gateway/moonshotai/kimi-k2",
@@ -2417,9 +2487,9 @@
     "Kimi K2.5 (Thinking)"
    ],
    "scores": {
-    "epoch_eci": 148.79,
-    "lmarena_text_factuality": 1444.94,
-    "lmarena_webdev": 1436.37
+    "epoch_eci": 148.77,
+    "lmarena_text_factuality": 1444.96,
+    "lmarena_webdev": 1436.54
    },
    "cost_per_task": null,
    "litellm": "azure_ai/kimi-k2.5",
@@ -2431,9 +2501,9 @@
     "Kimi K2.6"
    ],
    "scores": {
-    "epoch_eci": 151.6,
-    "lmarena_text_factuality": 1456.4,
-    "lmarena_webdev": 1509.14
+    "epoch_eci": 151.72,
+    "lmarena_text_factuality": 1456.49,
+    "lmarena_webdev": 1509.03
    },
    "cost_per_task": null,
    "litellm": "kyma/kimi-k2.6",
@@ -2445,8 +2515,8 @@
     "Kimi K2.7 Code"
    ],
    "scores": {
-    "epoch_eci": 151.17,
-    "lmarena_webdev": 1474.89
+    "epoch_eci": 151.11,
+    "lmarena_webdev": 1474.82
    },
    "cost_per_task": null,
    "litellm": "kyma/kimi-k2.7-code",
@@ -2458,7 +2528,7 @@
     "Kimi K2 Thinking"
    ],
    "scores": {
-    "epoch_eci": 145.46
+    "epoch_eci": 145.44
    },
    "cost_per_task": null,
    "litellm": "azure_ai/kimi-k2-thinking",
@@ -2470,8 +2540,8 @@
     "Kimi K2 Thinking Turbo"
    ],
    "scores": {
-    "lmarena_text_factuality": 1423.02,
-    "lmarena_webdev": 1321.79
+    "lmarena_text_factuality": 1423.03,
+    "lmarena_webdev": 1321.78
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2484,11 +2554,11 @@
     "Kimi K3 (Max)"
    ],
    "scores": {
-    "epoch_eci": 158.61,
-    "lmarena_text_factuality": 1470.53,
-    "lmarena_webdev": 1659.15
+    "epoch_eci": 158.37,
+    "lmarena_text_factuality": 1470.26,
+    "lmarena_webdev": 1659.67
    },
-   "cost_per_task": 0.9090770499999999,
+   "cost_per_task": 1.6785615999999999,
    "litellm": "kyma/kimi-k3",
    "price_in": 3.052,
    "price_out": 15.258
@@ -2499,11 +2569,11 @@
     "Kimi K3.1 Pro (Max)"
    ],
    "scores": {
-    "epoch_eci": 161.2,
-    "lmarena_text_factuality": 1478.82,
-    "lmarena_webdev": 1682.95
+    "epoch_eci": 160.92,
+    "lmarena_text_factuality": 1479.3,
+    "lmarena_webdev": 1680.72
    },
-   "cost_per_task": 1.1470413,
+   "cost_per_task": 1.4311334999999998,
    "litellm": "kyma/kimi-k3.1-pro",
    "price_in": 2.7,
    "price_out": 13.5
@@ -2513,7 +2583,7 @@
     "Laguna M.1"
    ],
    "scores": {
-    "lmarena_webdev": 1350.08
+    "lmarena_webdev": 1350.57
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2525,7 +2595,7 @@
     "Laguna XS.2"
    ],
    "scores": {
-    "lmarena_webdev": 1303.97
+    "lmarena_webdev": 1303.02
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2537,7 +2607,7 @@
     "LLaMA-13B"
    ],
    "scores": {
-    "epoch_eci": 85.23
+    "epoch_eci": 86.03
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2549,7 +2619,7 @@
     "Llama 2-13B"
    ],
    "scores": {
-    "epoch_eci": 96.48
+    "epoch_eci": 96.92
    },
    "cost_per_task": null,
    "litellm": "ollama/llama2:13b",
@@ -2561,7 +2631,7 @@
     "Llama 2-34B"
    ],
    "scores": {
-    "epoch_eci": 93.89
+    "epoch_eci": 94.48
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2573,7 +2643,7 @@
     "Llama 2-70B"
    ],
    "scores": {
-    "epoch_eci": 105.73
+    "epoch_eci": 105.95
    },
    "cost_per_task": null,
    "litellm": "ollama/llama2:70b",
@@ -2585,7 +2655,7 @@
     "Llama 2-7B"
    ],
    "scores": {
-    "epoch_eci": 83.23
+    "epoch_eci": 83.93
    },
    "cost_per_task": null,
    "litellm": "ollama/llama2:7b",
@@ -2609,7 +2679,7 @@
     "Llama 3.1-70B"
    ],
    "scores": {
-    "epoch_eci": 124.7
+    "epoch_eci": 124.72
    },
    "cost_per_task": null,
    "litellm": "cerebras/llama-3.1-70b",
@@ -2621,7 +2691,7 @@
     "Llama 3.1-8B"
    ],
    "scores": {
-    "epoch_eci": 110.9
+    "epoch_eci": 110.97
    },
    "cost_per_task": null,
    "litellm": "cerebras/llama3.1-8b",
@@ -2633,7 +2703,7 @@
     "Llama 3.2 90B"
    ],
    "scores": {
-    "epoch_eci": 122.92
+    "epoch_eci": 122.95
    },
    "cost_per_task": null,
    "litellm": "vercel_ai_gateway/meta/llama-3.2-90b",
@@ -2645,7 +2715,7 @@
     "Llama 3.3 70B"
    ],
    "scores": {
-    "epoch_eci": 126.18
+    "epoch_eci": 126.2
    },
    "cost_per_task": null,
    "litellm": "kyma/llama-3.3-70b",
@@ -2657,7 +2727,7 @@
     "LLaMA-33B"
    ],
    "scores": {
-    "epoch_eci": 96.51
+    "epoch_eci": 97.02
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2669,7 +2739,7 @@
     "Llama 3-70B"
    ],
    "scores": {
-    "epoch_eci": 121.33
+    "epoch_eci": 121.4
    },
    "cost_per_task": null,
    "litellm": "ollama/llama3:70b",
@@ -2681,7 +2751,7 @@
     "Llama 3-8B"
    ],
    "scores": {
-    "epoch_eci": 109.12
+    "epoch_eci": 109.27
    },
    "cost_per_task": null,
    "litellm": "ollama/llama3:8b",
@@ -2693,7 +2763,7 @@
     "Llama 4 Maverick"
    ],
    "scores": {
-    "epoch_eci": 132.19
+    "epoch_eci": 132.2
    },
    "cost_per_task": null,
    "litellm": "kyma/llama-4-maverick",
@@ -2705,7 +2775,7 @@
     "Llama 4 Scout"
    ],
    "scores": {
-    "epoch_eci": 127.75
+    "epoch_eci": 127.71
    },
    "cost_per_task": null,
    "litellm": "vercel_ai_gateway/meta/llama-4-scout",
@@ -2717,7 +2787,7 @@
     "LLaMA-65B"
    ],
    "scores": {
-    "epoch_eci": 101.51
+    "epoch_eci": 101.9
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2729,7 +2799,7 @@
     "LLaMA-7B"
    ],
    "scores": {
-    "epoch_eci": 77.28
+    "epoch_eci": 78.15
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2741,7 +2811,7 @@
     "LongCat-Flash-Chat Exp (2602)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1428.51
+    "lmarena_text_factuality": 1428.5
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2765,8 +2835,8 @@
     "Mercury 2"
    ],
    "scores": {
-    "lmarena_text_factuality": 1367.48,
-    "lmarena_webdev": 1170.56
+    "lmarena_text_factuality": 1367.42,
+    "lmarena_webdev": 1169.83
    },
    "cost_per_task": null,
    "litellm": "inception/mercury-2",
@@ -2778,8 +2848,8 @@
     "MiMo-V2.5"
    ],
    "scores": {
-    "lmarena_text_factuality": 1438.76,
-    "lmarena_webdev": 1437.87
+    "lmarena_text_factuality": 1438.78,
+    "lmarena_webdev": 1438.02
    },
    "cost_per_task": null,
    "litellm": "kyma/mimo-v2.5",
@@ -2791,8 +2861,8 @@
     "MiMo-V2.5-Pro"
    ],
    "scores": {
-    "lmarena_text_factuality": 1464.28,
-    "lmarena_webdev": 1479.34
+    "lmarena_text_factuality": 1464.3,
+    "lmarena_webdev": 1479.2
    },
    "cost_per_task": null,
    "litellm": "opencode_go/mimo-v2.5-pro",
@@ -2804,10 +2874,10 @@
     "MiMo-V2.6-Flash"
    ],
    "scores": {
-    "lmarena_text_factuality": 1449.77,
-    "lmarena_webdev": 1637.5
+    "lmarena_text_factuality": 1450.16,
+    "lmarena_webdev": 1637.73
    },
-   "cost_per_task": 0.07918356319999999,
+   "cost_per_task": 0.08009071093333332,
    "litellm": "kyma/mimo-v2.6-flash",
    "price_in": 0.189,
    "price_out": 0.378
@@ -2817,10 +2887,10 @@
     "MiMo-V2.6-Pro"
    ],
    "scores": {
-    "lmarena_text_factuality": 1485.76,
-    "lmarena_webdev": 1622.06
+    "lmarena_text_factuality": 1485.92,
+    "lmarena_webdev": 1624.38
    },
-   "cost_per_task": 0.162749411,
+   "cost_per_task": 0.19673482264999997,
    "litellm": "kyma/mimo-v2.6-pro",
    "price_in": 0.5805,
    "price_out": 1.1745
@@ -2831,8 +2901,8 @@
     "MiMo-V2-Flash (Thinking)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1422.14,
-    "lmarena_webdev": 1331.63
+    "lmarena_text_factuality": 1422.11,
+    "lmarena_webdev": 1331.33
    },
    "cost_per_task": null,
    "litellm": "novita/xiaomimimo/mimo-v2-flash",
@@ -2844,7 +2914,7 @@
     "MiMo-V2-Omni"
    ],
    "scores": {
-    "lmarena_text_factuality": 1435.0
+    "lmarena_text_factuality": 1434.89
    },
    "cost_per_task": null,
    "litellm": "aihubmix/mimo-v2-omni",
@@ -2856,8 +2926,8 @@
     "MiMo-V2-Pro"
    ],
    "scores": {
-    "lmarena_text_factuality": 1443.88,
-    "lmarena_webdev": 1434.78
+    "lmarena_text_factuality": 1443.78,
+    "lmarena_webdev": 1434.69
    },
    "cost_per_task": null,
    "litellm": "aihubmix/mimo-v2-pro",
@@ -2869,7 +2939,7 @@
     "MiniMax-M1"
    ],
    "scores": {
-    "lmarena_text_factuality": 1369.63
+    "lmarena_text_factuality": 1369.57
    },
    "cost_per_task": null,
    "litellm": null,
@@ -2881,8 +2951,8 @@
     "MiniMax-M2"
    ],
    "scores": {
-    "lmarena_text_factuality": 1359.82,
-    "lmarena_webdev": 1298.95
+    "lmarena_text_factuality": 1359.65,
+    "lmarena_webdev": 1298.84
    },
    "cost_per_task": null,
    "litellm": "minimax/MiniMax-M2",
@@ -2894,8 +2964,8 @@
     "MiniMax-M2.1 Preview"
    ],
    "scores": {
-    "lmarena_text_factuality": 1410.55,
-    "lmarena_webdev": 1384.23
+    "lmarena_text_factuality": 1410.44,
+    "lmarena_webdev": 1383.98
    },
    "cost_per_task": null,
    "litellm": "minimax/MiniMax-M2.1",
@@ -2907,8 +2977,8 @@
     "MiniMax-M2.5"
    ],
    "scores": {
-    "lmarena_text_factuality": 1384.93,
-    "lmarena_webdev": 1385.88
+    "lmarena_text_factuality": 1385.01,
+    "lmarena_webdev": 1386.01
    },
    "cost_per_task": null,
    "litellm": "kyma/minimax-m2.5",
@@ -2920,8 +2990,8 @@
     "MiniMax-M2.7"
    ],
    "scores": {
-    "lmarena_text_factuality": 1421.78,
-    "lmarena_webdev": 1398.04
+    "lmarena_text_factuality": 1421.85,
+    "lmarena_webdev": 1398.38
    },
    "cost_per_task": null,
    "litellm": "kyma/minimax-m2.7",
@@ -2933,11 +3003,11 @@
     "MiniMax-M3"
    ],
    "scores": {
-    "epoch_eci": 147.84,
-    "lmarena_text_factuality": 1433.01,
-    "lmarena_webdev": 1484.35
+    "epoch_eci": 147.81,
+    "lmarena_text_factuality": 1432.96,
+    "lmarena_webdev": 1483.92
    },
-   "cost_per_task": 0.3612341399999999,
+   "cost_per_task": 0.8720308499999997,
    "litellm": "kyma/minimax-m3",
    "price_in": 0.3956,
    "price_out": 1.582
@@ -2947,19 +3017,29 @@
     "MiniMax-M3.1-Flash"
    ],
    "scores": {
-    "lmarena_webdev": 1581.43
+    "lmarena_webdev": 1584.44
    },
-   "cost_per_task": 0.20717878499999998,
+   "cost_per_task": 0.3103264975000001,
    "litellm": "kyma/minimax-m3.1-flash",
    "price_in": 0.2025,
    "price_out": 0.81
+  },
+  "minimaxm4": {
+   "names": [
+    "MiniMax-M4"
+   ],
+   "scores": {},
+   "cost_per_task": 0.7203945000000002,
+   "litellm": null,
+   "price_in": null,
+   "price_out": null
   },
   "mistral7bv01": {
    "names": [
     "Mistral 7B v0.1"
    ],
    "scores": {
-    "epoch_eci": 102.72
+    "epoch_eci": 103.11
    },
    "cost_per_task": null,
    "litellm": "replicate/mistralai/mistral-7b-v0.1",
@@ -2971,7 +3051,7 @@
     "Mistral Large"
    ],
    "scores": {
-    "epoch_eci": 119.97
+    "epoch_eci": 120.01
    },
    "cost_per_task": null,
    "litellm": "azure/mistral-large-latest",
@@ -2983,7 +3063,7 @@
     "Mistral Large 2 (Jul 2024)"
    ],
    "scores": {
-    "epoch_eci": 126.4
+    "epoch_eci": 126.48
    },
    "cost_per_task": null,
    "litellm": "snowflake/mistral-large2",
@@ -2995,8 +3075,8 @@
     "Mistral Large 3"
    ],
    "scores": {
-    "lmarena_text_factuality": 1434.58,
-    "lmarena_webdev": 1232.6
+    "lmarena_text_factuality": 1434.59,
+    "lmarena_webdev": 1232.96
    },
    "cost_per_task": null,
    "litellm": "mistral/mistral-large-3",
@@ -3009,11 +3089,11 @@
     "Mistral Large 4 Preview"
    ],
    "scores": {
-    "epoch_eci": 154.57,
-    "lmarena_text_factuality": 1420.96,
-    "lmarena_webdev": 1573.17
+    "epoch_eci": 154.48,
+    "lmarena_text_factuality": 1421.72,
+    "lmarena_webdev": 1569.91
    },
-   "cost_per_task": 0.26110504000000007,
+   "cost_per_task": 0.39949322000000004,
    "litellm": "mistral/mistral-large-4",
    "price_in": 0.7,
    "price_out": 2.1
@@ -3023,7 +3103,7 @@
     "Mistral Medium 3"
    ],
    "scores": {
-    "epoch_eci": 132.8
+    "epoch_eci": 132.83
    },
    "cost_per_task": null,
    "litellm": "mistral/mistral-medium-3",
@@ -3035,7 +3115,7 @@
     "Mistral Medium 3.1 (2508)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1428.93
+    "lmarena_text_factuality": 1429.01
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3048,10 +3128,10 @@
    ],
    "scores": {
     "epoch_eci": 141.58,
-    "lmarena_text_factuality": 1429.81,
-    "lmarena_webdev": 1263.39
+    "lmarena_text_factuality": 1429.88,
+    "lmarena_webdev": 1262.95
    },
-   "cost_per_task": 0.32934805,
+   "cost_per_task": 0.5204595000000001,
    "litellm": "mistral/mistral-medium-3-5",
    "price_in": 1.5,
    "price_out": 7.5
@@ -3061,7 +3141,7 @@
     "Mistral NeMo"
    ],
    "scores": {
-    "epoch_eci": 113.87
+    "epoch_eci": 114.01
    },
    "cost_per_task": null,
    "litellm": "azure_ai/mistral-nemo",
@@ -3073,7 +3153,7 @@
     "Mixtral 8x22B"
    ],
    "scores": {
-    "epoch_eci": 118.71
+    "epoch_eci": 118.79
    },
    "cost_per_task": null,
    "litellm": "fireworks_ai/accounts/fireworks/models/mixtral-8x22b",
@@ -3085,7 +3165,7 @@
     "Mixtral 8x7B"
    ],
    "scores": {
-    "epoch_eci": 113.19
+    "epoch_eci": 113.35
    },
    "cost_per_task": null,
    "litellm": "fireworks_ai/accounts/fireworks/models/mixtral-8x7b",
@@ -3097,7 +3177,7 @@
     "MPT-30B"
    ],
    "scores": {
-    "epoch_eci": 85.19
+    "epoch_eci": 86.0
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3109,7 +3189,7 @@
     "MPT-7B"
    ],
    "scores": {
-    "epoch_eci": 73.39
+    "epoch_eci": 74.44
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3118,12 +3198,14 @@
   },
   "museember": {
    "names": [
+    "Muse Ember",
     "Muse Ember (Max)"
    ],
    "scores": {
-    "lmarena_webdev": 1608.29
+    "epoch_eci": 158.14,
+    "lmarena_webdev": 1584.46
    },
-   "cost_per_task": 0.02003074,
+   "cost_per_task": 0.022909996000000002,
    "litellm": null,
    "price_in": null,
    "price_out": null
@@ -3133,8 +3215,8 @@
     "Muse Glimmer"
    ],
    "scores": {
-    "lmarena_text_factuality": 1402.33,
-    "lmarena_webdev": 1353.0
+    "lmarena_text_factuality": 1402.25,
+    "lmarena_webdev": 1352.6
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3146,8 +3228,8 @@
     "Muse Spark"
    ],
    "scores": {
-    "epoch_eci": 153.15,
-    "lmarena_text_factuality": 1468.09
+    "epoch_eci": 153.05,
+    "lmarena_text_factuality": 1468.25
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3159,9 +3241,9 @@
     "Muse Spark 1.1"
    ],
    "scores": {
-    "epoch_eci": 154.94,
-    "lmarena_text_factuality": 1463.64,
-    "lmarena_webdev": 1541.25
+    "epoch_eci": 154.8,
+    "lmarena_text_factuality": 1463.73,
+    "lmarena_webdev": 1541.61
    },
    "cost_per_task": null,
    "litellm": "kyma/muse-spark-1.1",
@@ -3174,11 +3256,11 @@
     "Muse Spark 1.2 (xHigh)"
    ],
    "scores": {
-    "epoch_eci": 155.02,
-    "lmarena_text_factuality": 1478.86,
-    "lmarena_webdev": 1533.33
+    "epoch_eci": 154.84,
+    "lmarena_text_factuality": 1479.37,
+    "lmarena_webdev": 1533.43
    },
-   "cost_per_task": 0.407062875,
+   "cost_per_task": 0.6985772499999999,
    "litellm": "kyma/muse-spark-1.2",
    "price_in": 1.773,
    "price_out": 6.025
@@ -3190,11 +3272,11 @@
     "Muse Spark 1.3 (xHigh)"
    ],
    "scores": {
-    "epoch_eci": 158.24,
-    "lmarena_text_factuality": 1481.37,
-    "lmarena_webdev": 1652.97
+    "epoch_eci": 158.05,
+    "lmarena_text_factuality": 1480.66,
+    "lmarena_webdev": 1651.16
    },
-   "cost_per_task": 0.44848544999999995,
+   "cost_per_task": 0.6044292,
    "litellm": "kyma/muse-spark-1.3",
    "price_in": 1.688,
    "price_out": 5.738
@@ -3205,8 +3287,8 @@
     "Muse Spark Open (Max)"
    ],
    "scores": {
-    "epoch_eci": 155.47,
-    "lmarena_webdev": 1527.34
+    "epoch_eci": 155.42,
+    "lmarena_webdev": 1522.1
    },
    "cost_per_task": null,
    "litellm": "kyma/muse-spark-open",
@@ -3219,11 +3301,11 @@
     "Muse Wonder (Max)"
    ],
    "scores": {
-    "epoch_eci": 161.74,
-    "lmarena_text_factuality": 1493.67,
-    "lmarena_webdev": 1647.02
+    "epoch_eci": 161.66,
+    "lmarena_text_factuality": 1493.97,
+    "lmarena_webdev": 1644.49
    },
-   "cost_per_task": 1.0919016,
+   "cost_per_task": 1.76324115,
    "litellm": "kyma/muse-wonder",
    "price_in": 5.4,
    "price_out": 27.0
@@ -3233,7 +3315,7 @@
     "Muse Wonder Full (Max)"
    ],
    "scores": {
-    "lmarena_webdev": 1722.63
+    "lmarena_webdev": 1723.51
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3245,9 +3327,9 @@
     "Nemotron 3 Ultra"
    ],
    "scores": {
-    "epoch_eci": 147.02
+    "epoch_eci": 146.97
    },
-   "cost_per_task": 0.1362219,
+   "cost_per_task": 0.20670325,
    "litellm": null,
    "price_in": null,
    "price_out": null
@@ -3257,7 +3339,7 @@
     "Nemotron-4 15B"
    ],
    "scores": {
-    "epoch_eci": 99.14
+    "epoch_eci": 99.63
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3269,7 +3351,7 @@
     "NVIDIA-Nemotron-3.5-Lightning-30B-A3B (NVFP4)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1368.76
+    "lmarena_text_factuality": 1368.8
    },
    "cost_per_task": null,
    "litellm": "wandb/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
@@ -3281,8 +3363,8 @@
     "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1426.2,
-    "lmarena_webdev": 1400.66
+    "lmarena_text_factuality": 1425.62,
+    "lmarena_webdev": 1402.24
    },
    "cost_per_task": null,
    "litellm": "wandb/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B",
@@ -3294,7 +3376,7 @@
     "NVIDIA-Nemotron-3-Nano-30B-A3B (BF16)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1362.17
+    "lmarena_text_factuality": 1362.16
    },
    "cost_per_task": null,
    "litellm": "nebius/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B",
@@ -3306,7 +3388,7 @@
     "NVIDIA-Nemotron-3-Super-120B-A12B"
    ],
    "scores": {
-    "lmarena_text_factuality": 1389.46
+    "lmarena_text_factuality": 1389.4
    },
    "cost_per_task": null,
    "litellm": "deepinfra/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B",
@@ -3318,7 +3400,7 @@
     "NVIDIA-Nemotron-3-Ultra-550B-A55B (NVFP4)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1432.26
+    "lmarena_text_factuality": 1432.39
    },
    "cost_per_task": null,
    "litellm": "wandb/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B",
@@ -3331,7 +3413,7 @@
     "o1-preview"
    ],
    "scores": {
-    "epoch_eci": 141.16
+    "epoch_eci": 141.17
    },
    "cost_per_task": null,
    "litellm": "o1",
@@ -3356,8 +3438,8 @@
     "o3 (2025-04-16)"
    ],
    "scores": {
-    "epoch_eci": 147.02,
-    "lmarena_text_factuality": 1404.53
+    "epoch_eci": 147.03,
+    "lmarena_text_factuality": 1404.46
    },
    "cost_per_task": null,
    "litellm": "o3",
@@ -3369,7 +3451,7 @@
     "o3-mini"
    ],
    "scores": {
-    "epoch_eci": 140.63
+    "epoch_eci": 140.69
    },
    "cost_per_task": null,
    "litellm": "o3-mini",
@@ -3381,7 +3463,7 @@
     "o3-pro"
    ],
    "scores": {
-    "epoch_eci": 147.47
+    "epoch_eci": 147.43
    },
    "cost_per_task": null,
    "litellm": "o3-pro",
@@ -3394,8 +3476,8 @@
     "o4-mini (2025-04-16)"
    ],
    "scores": {
-    "epoch_eci": 145.21,
-    "lmarena_text_factuality": 1367.51
+    "epoch_eci": 145.24,
+    "lmarena_text_factuality": 1367.23
    },
    "cost_per_task": null,
    "litellm": "o4-mini",
@@ -3407,7 +3489,7 @@
     "Olmo 3.1 32B Instruct"
    ],
    "scores": {
-    "lmarena_text_factuality": 1341.29
+    "lmarena_text_factuality": 1341.32
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3419,7 +3501,7 @@
     "Olmo 3.1 32B Think"
    ],
    "scores": {
-    "lmarena_text_factuality": 1299.63
+    "lmarena_text_factuality": 1299.38
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3431,7 +3513,7 @@
     "Olmo 3 32B Think"
    ],
    "scores": {
-    "lmarena_text_factuality": 1318.36
+    "lmarena_text_factuality": 1318.32
    },
    "cost_per_task": null,
    "litellm": "publicai/allenai/Olmo-3-32B-Think",
@@ -3443,7 +3525,7 @@
     "open_llama_7b"
    ],
    "scores": {
-    "epoch_eci": 64.37
+    "epoch_eci": 65.38
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3455,7 +3537,7 @@
     "PaLM 2-L"
    ],
    "scores": {
-    "epoch_eci": 113.98
+    "epoch_eci": 113.99
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3467,7 +3549,7 @@
     "PaLM 2-M"
    ],
    "scores": {
-    "epoch_eci": 97.86
+    "epoch_eci": 98.5
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3479,7 +3561,7 @@
     "PaLM 2-S"
    ],
    "scores": {
-    "epoch_eci": 93.84
+    "epoch_eci": 94.55
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3491,7 +3573,7 @@
     "Phi-1.5"
    ],
    "scores": {
-    "epoch_eci": 68.37
+    "epoch_eci": 69.41
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3503,7 +3585,7 @@
     "Phi-2"
    ],
    "scores": {
-    "epoch_eci": 96.21
+    "epoch_eci": 96.66
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3515,7 +3597,7 @@
     "phi-3-medium 14B"
    ],
    "scores": {
-    "epoch_eci": 114.07
+    "epoch_eci": 114.26
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3527,7 +3609,7 @@
     "phi-3-mini 3.8B"
    ],
    "scores": {
-    "epoch_eci": 110.45
+    "epoch_eci": 110.75
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3539,7 +3621,7 @@
     "phi-3-small 7.4B"
    ],
    "scores": {
-    "epoch_eci": 116.3
+    "epoch_eci": 116.38
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3551,7 +3633,7 @@
     "Phi-4"
    ],
    "scores": {
-    "epoch_eci": 129.24
+    "epoch_eci": 129.29
    },
    "cost_per_task": null,
    "litellm": "azure_ai/Phi-4",
@@ -3563,7 +3645,7 @@
     "Qwen-14B"
    ],
    "scores": {
-    "epoch_eci": 101.76
+    "epoch_eci": 102.18
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3575,7 +3657,7 @@
     "Qwen-1_8B"
    ],
    "scores": {
-    "epoch_eci": 59.62
+    "epoch_eci": 60.86
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3587,7 +3669,7 @@
     "Qwen2.5-72B"
    ],
    "scores": {
-    "epoch_eci": 127.23
+    "epoch_eci": 127.22
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3600,7 +3682,7 @@
     "Qwen2.5-Coder (7B)"
    ],
    "scores": {
-    "epoch_eci": 107.42
+    "epoch_eci": 107.74
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3612,7 +3694,7 @@
     "Qwen2.5-Coder-0.5B"
    ],
    "scores": {
-    "epoch_eci": 68.08
+    "epoch_eci": 69.11
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3624,7 +3706,7 @@
     "Qwen2.5-Coder-14B"
    ],
    "scores": {
-    "epoch_eci": 113.74
+    "epoch_eci": 113.89
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3648,7 +3730,7 @@
     "Qwen2.5-Coder-3B"
    ],
    "scores": {
-    "epoch_eci": 96.75
+    "epoch_eci": 97.37
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3660,7 +3742,7 @@
     "Qwen2.5-Max"
    ],
    "scores": {
-    "epoch_eci": 131.17
+    "epoch_eci": 131.16
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3672,7 +3754,7 @@
     "Qwen2-72B"
    ],
    "scores": {
-    "epoch_eci": 122.35
+    "epoch_eci": 122.41
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3684,7 +3766,7 @@
     "Qwen3-14B"
    ],
    "scores": {
-    "epoch_eci": 136.06
+    "epoch_eci": 136.13
    },
    "cost_per_task": null,
    "litellm": "nebius/Qwen/Qwen3-14B",
@@ -3696,7 +3778,7 @@
     "Qwen3-235B-A22B"
    ],
    "scores": {
-    "epoch_eci": 138.4
+    "epoch_eci": 138.38
    },
    "cost_per_task": null,
    "litellm": "nebius/Qwen/Qwen3-235B-A22B",
@@ -3709,8 +3791,8 @@
     "Qwen3-235B-A22B-Instruct (Jul 2025)"
    ],
    "scores": {
-    "epoch_eci": 138.03,
-    "lmarena_text_factuality": 1430.91
+    "epoch_eci": 137.96,
+    "lmarena_text_factuality": 1430.9
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3722,7 +3804,7 @@
     "Qwen3-235B-A22B-Thinking (Jul 2025)"
    ],
    "scores": {
-    "epoch_eci": 143.23
+    "epoch_eci": 143.27
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3734,7 +3816,7 @@
     "Qwen3-30B-A3B"
    ],
    "scores": {
-    "epoch_eci": 134.16
+    "epoch_eci": 134.26
    },
    "cost_per_task": null,
    "litellm": "gmi/Qwen/Qwen3-30B-A3B",
@@ -3746,7 +3828,7 @@
     "Qwen3-30B-A3B-Instruct (Jul 2025)"
    ],
    "scores": {
-    "epoch_eci": 134.87
+    "epoch_eci": 134.89
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3758,7 +3840,7 @@
     "Qwen3-30B-A3B-Thinking (Jul 2025)"
    ],
    "scores": {
-    "epoch_eci": 138.32
+    "epoch_eci": 138.37
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3770,7 +3852,7 @@
     "Qwen3-32B"
    ],
    "scores": {
-    "epoch_eci": 136.85
+    "epoch_eci": 136.87
    },
    "cost_per_task": null,
    "litellm": "kyma/qwen-3-32b",
@@ -3782,8 +3864,8 @@
     "Qwen3.5-122B-A10B"
    ],
    "scores": {
-    "lmarena_text_factuality": 1427.79,
-    "lmarena_webdev": 1360.21
+    "lmarena_text_factuality": 1427.81,
+    "lmarena_webdev": 1360.4
    },
    "cost_per_task": null,
    "litellm": "aihubmix/qwen3.5-122b-a10b",
@@ -3795,8 +3877,8 @@
     "Qwen3.5-27B"
    ],
    "scores": {
-    "lmarena_text_factuality": 1419.22,
-    "lmarena_webdev": 1357.02
+    "lmarena_text_factuality": 1419.37,
+    "lmarena_webdev": 1357.35
    },
    "cost_per_task": null,
    "litellm": "empiriolabs/qwen3-5-27b",
@@ -3808,9 +3890,9 @@
     "Qwen3.5-35B-A3B"
    ],
    "scores": {
-    "epoch_eci": 144.05,
-    "lmarena_text_factuality": 1407.32,
-    "lmarena_webdev": 1253.36
+    "epoch_eci": 143.99,
+    "lmarena_text_factuality": 1407.26,
+    "lmarena_webdev": 1253.37
    },
    "cost_per_task": null,
    "litellm": "empiriolabs/qwen3-5-35b-a3b",
@@ -3823,9 +3905,9 @@
     "Qwen3.5-397B-A17B"
    ],
    "scores": {
-    "epoch_eci": 147.96,
-    "lmarena_text_factuality": 1444.4,
-    "lmarena_webdev": 1399.95
+    "epoch_eci": 147.88,
+    "lmarena_text_factuality": 1444.35,
+    "lmarena_webdev": 1400.18
    },
    "cost_per_task": null,
    "litellm": "aihubmix/qwen3.5-397b-a17b",
@@ -3837,7 +3919,7 @@
     "Qwen3.5-9B"
    ],
    "scores": {
-    "epoch_eci": 139.5
+    "epoch_eci": 139.52
    },
    "cost_per_task": null,
    "litellm": "empiriolabs/qwen3-5-9b",
@@ -3850,9 +3932,9 @@
     "Qwen3.5-Flash"
    ],
    "scores": {
-    "epoch_eci": 143.83,
-    "lmarena_text_factuality": 1413.69,
-    "lmarena_webdev": 1243.47
+    "epoch_eci": 143.87,
+    "lmarena_text_factuality": 1413.8,
+    "lmarena_webdev": 1243.13
    },
    "cost_per_task": null,
    "litellm": "empiriolabs/qwen3-5-flash",
@@ -3864,7 +3946,7 @@
     "Qwen3.5-Max-Preview"
    ],
    "scores": {
-    "lmarena_text_factuality": 1475.42
+    "lmarena_text_factuality": 1475.35
    },
    "cost_per_task": null,
    "litellm": null,
@@ -3876,7 +3958,7 @@
     "Qwen 3.5 Plus (hosted 397B-A17B)"
    ],
    "scores": {
-    "epoch_eci": 147.29
+    "epoch_eci": 147.24
    },
    "cost_per_task": null,
    "litellm": "empiriolabs/qwen3-5-plus",
@@ -3888,7 +3970,7 @@
     "Qwen3.6 27B"
    ],
    "scores": {
-    "epoch_eci": 146.72
+    "epoch_eci": 146.77
    },
    "cost_per_task": null,
    "litellm": "aihubmix/qwen3.6-27b",
@@ -3900,7 +3982,7 @@
     "Qwen 3.6 35B-A3B"
    ],
    "scores": {
-    "epoch_eci": 144.07
+    "epoch_eci": 144.11
    },
    "cost_per_task": null,
    "litellm": "zerogpu/qwen3.6-35b-a3b",
@@ -3912,7 +3994,7 @@
     "Qwen 3.6 Flash"
    ],
    "scores": {
-    "epoch_eci": 143.73
+    "epoch_eci": 143.79
    },
    "cost_per_task": null,
    "litellm": "empiriolabs/qwen3-6-flash",
@@ -3925,9 +4007,9 @@
     "Qwen3.6-Max-Preview"
    ],
    "scores": {
-    "epoch_eci": 149.86,
-    "lmarena_text_factuality": 1452.28,
-    "lmarena_webdev": 1481.35
+    "epoch_eci": 149.79,
+    "lmarena_text_factuality": 1452.26,
+    "lmarena_webdev": 1481.71
    },
    "cost_per_task": null,
    "litellm": "aihubmix/qwen3.6-max-preview",
@@ -3940,9 +4022,9 @@
     "Qwen3.6-Plus"
    ],
    "scores": {
-    "epoch_eci": 148.87,
-    "lmarena_text_factuality": 1437.52,
-    "lmarena_webdev": 1461.89
+    "epoch_eci": 148.9,
+    "lmarena_text_factuality": 1437.5,
+    "lmarena_webdev": 1462.08
    },
    "cost_per_task": null,
    "litellm": "kyma/qwen-3.6-plus",
@@ -3956,11 +4038,11 @@
     "Qwen3.7-Max-Preview"
    ],
    "scores": {
-    "epoch_eci": 154.57,
-    "lmarena_text_factuality": 1479.68,
-    "lmarena_webdev": 1515.69
+    "epoch_eci": 154.39,
+    "lmarena_text_factuality": 1479.73,
+    "lmarena_webdev": 1515.73
    },
-   "cost_per_task": 0.27160160750000006,
+   "cost_per_task": 0.39975818750000003,
    "litellm": "kyma/qwen-3.7-max",
    "price_in": 2.071,
    "price_out": 6.207
@@ -3970,10 +4052,10 @@
     "Qwen3.7-Plus"
    ],
    "scores": {
-    "epoch_eci": 147.92,
-    "lmarena_text_factuality": 1452.26
+    "epoch_eci": 147.9,
+    "lmarena_text_factuality": 1452.59
    },
-   "cost_per_task": 0.187190784,
+   "cost_per_task": 0.176143922,
    "litellm": "kyma/qwen-3.7-plus",
    "price_in": 0.4325,
    "price_out": 1.731
@@ -3984,11 +4066,11 @@
     "Qwen3.8-27B"
    ],
    "scores": {
-    "epoch_eci": 152.63,
-    "lmarena_text_factuality": 1436.16,
-    "lmarena_webdev": 1589.53
+    "epoch_eci": 152.56,
+    "lmarena_text_factuality": 1436.61,
+    "lmarena_webdev": 1590.11
    },
-   "cost_per_task": 0.40971872000000004,
+   "cost_per_task": 0.54609541,
    "litellm": "kyma/qwen3.8-27b",
    "price_in": 0.3826,
    "price_out": 2.732
@@ -3998,7 +4080,7 @@
     "Qwen3-8B"
    ],
    "scores": {
-    "epoch_eci": 132.07
+    "epoch_eci": 132.2
    },
    "cost_per_task": null,
    "litellm": "llamagate/qwen3-8b",
@@ -4010,9 +4092,9 @@
     "Qwen3.8-Flash-Next"
    ],
    "scores": {
-    "lmarena_webdev": 1625.72
+    "lmarena_webdev": 1625.17
    },
-   "cost_per_task": 0.22934415,
+   "cost_per_task": 0.31101455199999994,
    "litellm": null,
    "price_in": null,
    "price_out": null
@@ -4025,11 +4107,11 @@
     "Qwen3.8-Max (0902)"
    ],
    "scores": {
-    "epoch_eci": 157.55,
-    "lmarena_text_factuality": 1473.3,
-    "lmarena_webdev": 1673.64
+    "epoch_eci": 157.45,
+    "lmarena_text_factuality": 1473.15,
+    "lmarena_webdev": 1670.51
    },
-   "cost_per_task": 1.1560240999999998,
+   "cost_per_task": 1.661282,
    "litellm": "kyma/qwen-3.8-max",
    "price_in": 2.228,
    "price_out": 6.684
@@ -4039,8 +4121,8 @@
     "Qwen3-Coder-480B-A35B-Instruct"
    ],
    "scores": {
-    "lmarena_text_factuality": 1399.94,
-    "lmarena_webdev": 1274.38
+    "lmarena_text_factuality": 1400.24,
+    "lmarena_webdev": 1274.66
    },
    "cost_per_task": null,
    "litellm": "novita/qwen/qwen3-coder-480b-a35b-instruct",
@@ -4053,8 +4135,8 @@
     "Qwen3-Max-Preview"
    ],
    "scores": {
-    "epoch_eci": 142.43,
-    "lmarena_text_factuality": 1441.93
+    "epoch_eci": 142.47,
+    "lmarena_text_factuality": 1441.76
    },
    "cost_per_task": null,
    "litellm": "novita/qwen/qwen3-max",
@@ -4066,7 +4148,7 @@
     "Qwen3-Next-80B-A3B-Instruct"
    ],
    "scores": {
-    "lmarena_text_factuality": 1418.55
+    "lmarena_text_factuality": 1418.67
    },
    "cost_per_task": null,
    "litellm": "dashscope/qwen3-next-80b-a3b-instruct",
@@ -4078,21 +4160,35 @@
     "Qwen3-VL-235B-A22B-Instruct"
    ],
    "scores": {
-    "lmarena_text_factuality": 1414.59
+    "lmarena_text_factuality": 1414.9
    },
    "cost_per_task": null,
    "litellm": "dashscope/qwen3-vl-235b-a22b-instruct",
    "price_in": 0.4,
    "price_out": 1.6
   },
+  "qwen435ba3b": {
+   "names": [
+    "Qwen4-35B-A3B"
+   ],
+   "scores": {
+    "lmarena_webdev": 1563.21
+   },
+   "cost_per_task": 0.09923030399999999,
+   "litellm": null,
+   "price_in": null,
+   "price_out": null
+  },
   "qwen4max": {
    "names": [
+    "Qwen4-Max",
     "Qwen4-Max (xHigh)"
    ],
    "scores": {
-    "lmarena_webdev": 1750.9
+    "epoch_eci": 159.8,
+    "lmarena_webdev": 1748.87
    },
-   "cost_per_task": 1.4373019500000002,
+   "cost_per_task": 0.5801299175,
    "litellm": "dashscope/qwen4-max",
    "price_in": 1.5,
    "price_out": 4.5
@@ -4102,7 +4198,7 @@
     "Qwen-7B"
    ],
    "scores": {
-    "epoch_eci": 89.14
+    "epoch_eci": 89.69
    },
    "cost_per_task": null,
    "litellm": null,
@@ -4114,7 +4210,7 @@
     "QwQ-32B"
    ],
    "scores": {
-    "epoch_eci": 136.44
+    "epoch_eci": 136.52
    },
    "cost_per_task": null,
    "litellm": "nebius/Qwen/QwQ-32B",
@@ -4126,7 +4222,7 @@
     "RedPajama-INCITE-7B-Base"
    ],
    "scores": {
-    "epoch_eci": 57.7
+    "epoch_eci": 58.95
    },
    "cost_per_task": null,
    "litellm": null,
@@ -4138,7 +4234,7 @@
     "Seed2.1 Pro Preview"
    ],
    "scores": {
-    "lmarena_webdev": 1518.3
+    "lmarena_webdev": 1517.63
    },
    "cost_per_task": null,
    "litellm": null,
@@ -4150,10 +4246,10 @@
     "Solar Pro 4"
    ],
    "scores": {
-    "lmarena_text_factuality": 1414.63,
-    "lmarena_webdev": 1369.23
+    "lmarena_text_factuality": 1414.71,
+    "lmarena_webdev": 1369.1
    },
-   "cost_per_task": 0.046010862,
+   "cost_per_task": 0.061230419999999994,
    "litellm": null,
    "price_in": null,
    "price_out": null
@@ -4163,9 +4259,9 @@
     "Spark-X2.6"
    ],
    "scores": {
-    "lmarena_webdev": 1485.74
+    "lmarena_webdev": 1486.59
    },
-   "cost_per_task": 0.082670388,
+   "cost_per_task": 0.10779804800000001,
    "litellm": null,
    "price_in": null,
    "price_out": null
@@ -4175,7 +4271,7 @@
     "Stable Beluga 2"
    ],
    "scores": {
-    "epoch_eci": 109.4
+    "epoch_eci": 109.7
    },
    "cost_per_task": null,
    "litellm": null,
@@ -4187,7 +4283,7 @@
     "StarCoder 2 15B"
    ],
    "scores": {
-    "epoch_eci": 96.09
+    "epoch_eci": 96.56
    },
    "cost_per_task": null,
    "litellm": "fireworks_ai/accounts/fireworks/models/starcoder2-15b",
@@ -4199,7 +4295,7 @@
     "StarCoder 2 3B"
    ],
    "scores": {
-    "epoch_eci": 66.64
+    "epoch_eci": 67.56
    },
    "cost_per_task": null,
    "litellm": "fireworks_ai/accounts/fireworks/models/starcoder2-3b",
@@ -4211,7 +4307,7 @@
     "StarCoder 2 7B"
    ],
    "scores": {
-    "epoch_eci": 72.4
+    "epoch_eci": 73.45
    },
    "cost_per_task": null,
    "litellm": "fireworks_ai/accounts/fireworks/models/starcoder2-7b",
@@ -4223,7 +4319,7 @@
     "Step-3.5-Flash"
    ],
    "scores": {
-    "lmarena_text_factuality": 1416.03
+    "lmarena_text_factuality": 1416.05
    },
    "cost_per_task": null,
    "litellm": "empiriolabs/step-3-5-flash",
@@ -4236,10 +4332,10 @@
     "Step 5 Preview (High)"
    ],
    "scores": {
-    "lmarena_text_factuality": 1448.86,
-    "lmarena_webdev": 1570.11
+    "lmarena_text_factuality": 1449.08,
+    "lmarena_webdev": 1571.64
    },
-   "cost_per_task": 0.5787840999999999,
+   "cost_per_task": 0.691305,
    "litellm": "kyma/step-5-preview",
    "price_in": 1.35,
    "price_out": 3.645
@@ -4249,7 +4345,7 @@
     "Trinity Large Preview"
    ],
    "scores": {
-    "lmarena_text_factuality": 1371.69
+    "lmarena_text_factuality": 1371.6
    },
    "cost_per_task": null,
    "litellm": null,
@@ -4262,7 +4358,7 @@
    ],
    "scores": {
     "lmarena_text_factuality": 1369.88,
-    "lmarena_webdev": 1236.58
+    "lmarena_webdev": 1237.36
    },
    "cost_per_task": null,
    "litellm": null,
@@ -4274,7 +4370,7 @@
     "U2 Flash"
    ],
    "scores": {
-    "lmarena_webdev": 1609.37
+    "lmarena_webdev": 1605.98
    },
    "cost_per_task": null,
    "litellm": null,
@@ -4286,7 +4382,7 @@
     "vicuna-13b-v1.1"
    ],
    "scores": {
-    "epoch_eci": 76.11
+    "epoch_eci": 76.92
    },
    "cost_per_task": null,
    "litellm": null,
@@ -4298,7 +4394,7 @@
     "XGen-7B"
    ],
    "scores": {
-    "epoch_eci": 70.29
+    "epoch_eci": 71.36
    },
    "cost_per_task": null,
    "litellm": null,
@@ -4310,7 +4406,7 @@
     "Yi 6B"
    ],
    "scores": {
-    "epoch_eci": 94.27
+    "epoch_eci": 94.81
    },
    "cost_per_task": null,
    "litellm": "fireworks_ai/accounts/fireworks/models/yi-6b",
@@ -4322,7 +4418,7 @@
     "Yi-9B"
    ],
    "scores": {
-    "epoch_eci": 102.18
+    "epoch_eci": 102.48
    },
    "cost_per_task": null,
    "litellm": null,

@@ -287,6 +287,27 @@ models:
       fooled Certo, median 7m 37s per task. The `certo init` default.
     ratings: {reasoning: 3, precision: 3, code: 2, writing: 3, speed: 1, cost: 5}
 
+  - name: qwen4-35b-local
+    model: ollama/qwen4:35b-a3b-q4_K_M
+    reasoning_effort: ""             # thinks by default (model default: high); levels xhigh, high, low, off
+    timeout_seconds: 900
+    description: >
+      Alibaba Qwen4-35B-A3B (4 Dec 2026, Apache 2.0): 35B total / 3B active
+      MoE plus 20B n-gram embeddings, so 56B on disk. The q4_K_M tag is
+      37GB (36GB for the default tag): it needs about 40GB of free memory
+      for the model alone, twice qwen3.8-27b-local; the full-precision
+      tag is 114GB. Native 1M context with
+      mostly linear attention, so a large window costs far less memory
+      than on a dense model; text and image; thinking on by default.
+      DeepSWE v1.1 61.8, GPQA Diamond 86.9 (model card); Terminal-Bench
+      4.1 21.2% (Artificial Analysis), where Qwen's chart puts
+      Qwen3.8-27B at 5.6; AA Intelligence Index 25, first of 17 open
+      models of its size, non-hallucination rate 79.6%. Those numbers
+      would earn code 3 at full precision; it is rated 2, as
+      qwen3.8-27b-local, until measured at 4-bit with `certo bench`.
+      Not measured in Certo yet.
+    ratings: {reasoning: 2, precision: 3, code: 2, writing: 3, speed: 2, cost: 5}
+
   # ===========================================================================
   # OPENAI — CURRENT (GPT-6 family)
   # ===========================================================================
@@ -721,3 +742,28 @@ models:
       max by default, so it is slow and token-hungry. Kimi K3.1 Pro is
       cheaper and stronger.
     ratings: {reasoning: 4, precision: 3, code: 3, writing: 4, speed: 3, cost: 2.7}
+
+  # ===========================================================================
+  # MINIMAX (cloud; M3.1-Flash has open weights, but at 428B not local)
+  #
+  # MiniMax-M3 is a legacy model on MiniMax's pricing page and is not listed.
+  # MiniMax-M4 (3 Dec 2026, $0.80 / $3.10) waits until LiteLLM can price
+  # it: without a price, runs show no cost and CERTO_MAX_TASK_COST can't
+  # stop them (TODO.md).
+  # ===========================================================================
+
+  - name: minimax-m3.1-flash
+    model: minimax/MiniMax-M3.1-Flash
+    reasoning_effort: ""
+    timeout_seconds: 300
+    description: >
+      MiniMax's fast tier (19 Oct 2026), 1M context, 428B total / 23B
+      active, open weights under the MiniMax Community License. $0.15 in /
+      $0.60 out per 1M. DeepSWE v1.1 73.7% (MiniMax); Terminal-Bench 4.0
+      and 4.1 25.8%, HLE 48.0%, AA Intelligence Index 29 (Artificial
+      Analysis). Its non-hallucination rate is only 6.3% (AA-Omniscience):
+      it answers confidently when it doesn't know, hence precision 1.
+      About 60 seconds to the first answer token in Artificial Analysis'
+      runs, so speed 4, not the 5 of other fast tiers.
+    ratings: {reasoning: 3, precision: 1, code: 3, writing: 2, speed: 4, cost: 4.9}
+

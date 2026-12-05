@@ -16,6 +16,9 @@ a new install of 0.2.5 fails on every run with "No module named
 - **`certo models draft-profiles`** turns a sentence such as "cheap
   first, Sonnet only for debugging" into task profiles for you to
   review.
+- **New models in Certo's list:** Qwen4 35B-A3B (local, via Ollama) and
+  MiniMax M3.1 Flash, and fresh third-party scores and prices for every
+  model.
 - Smaller things: a settings file for one MCP server, an opt-in undo of
   a fix attempt that made things worse, a `best_of` benchmark strategy,
   better benchmark cost estimates, and a guide to installing and
@@ -24,6 +27,23 @@ a new install of 0.2.5 fails on every run with "No module named
 Not measured on the benchmark yet: the app start check, the hand-over
 in `--auto-model`, the undo of a worse fix attempt, and `best_of`. Each
 section below says so.
+
+## New models: Qwen4 35B-A3B and MiniMax
+
+Certo's own model list, the one every install reads, has two new
+models. Enable one in your `models.yaml` by its name to let
+`--auto-model` and `--escalate` use it:
+
+| Name | Model | Notes |
+|---|---|---|
+| `qwen4-35b-local` | `ollama/qwen4:35b-a3b-q4_K_M` | Alibaba's new open model (4 December). Clearly stronger than `qwen3.8:27b` on published agent benchmarks, with 3B active parameters. Needs about 40 GB of free memory. Rated as conservatively as `qwen3.8:27b` until benchmarked in Certo. |
+| `minimax-m3.1-flash` | `minimax/MiniMax-M3.1-Flash` | Cheap and fast, $0.15 / $0.60, but it often answers confidently when it doesn't know: rated low on precision. |
+
+MiniMax needs `MINIMAX_API_KEY`. MiniMax M4, its new flagship, joins
+the list once LiteLLM can price it, so that its runs show a cost and a
+cost limit can stop them. The third-party scores and prices
+behind `certo models refresh` were updated on 5 December too. See
+[Certo's own list](../reference/models-yaml.md#certos-own-list-and-profiles).
 
 ## New: check that the app starts (opt-in)
 

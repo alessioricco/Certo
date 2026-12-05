@@ -20,3 +20,5 @@ deepseekflash: deepseekv41flash
 # reseller's LiteLLM price lands on the snapshot's own entry.
 deepseekv41flash1017: deepseekv41flash   # DeepSeek V4.1 Flash 1017 = deepseek-flash since 2026-10-17
 deepseekv4flash0731: deepseekv4flash     # DeepSeek V4 Flash 0731 = deepseek-v4-flash
+# Ollama's quantization tag on the official weights (same model, 4-bit).
+qwen435ba3bq4km: qwen435ba3b      # ollama qwen4:35b-a3b-q4_K_M = Qwen4-35B-A3B

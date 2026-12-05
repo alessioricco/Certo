@@ -223,6 +223,24 @@ first item is the suggested next one.
 
 ## 4. Models and strategies
 
+- **Add MiniMax M4 to Certo's list when LiteLLM prices it.** Released 3
+  Dec 2026: `minimax/MiniMax-M4`, $0.80 in / $3.10 out, 1M context;
+  Terminal-Bench 4.1 56.1%, AA Intelligence Index 47, non-hallucination
+  58.4% (Artificial Analysis). Proposed ratings: reasoning 4, precision
+  3, code 5, writing 4, speed 3, cost 3.8. Left out on 2026-12-05 because
+  LiteLLM's price list (installed and current) doesn't have it, so its
+  runs would show no cost and CERTO_MAX_TASK_COST couldn't stop them;
+  `tests/test_model_price_check.py` refuses such an id. Done when the
+  entry is in models_list.yaml and that test passes.
+- **Benchmark `qwen4-35b-local`** (added 2026-12-05, rated as
+  conservatively as qwen3.8-27b-local: code 2). Published numbers say it
+  is far stronger for agent work (Terminal-Bench 4.1 21.2 against 5.6 for
+  Qwen3.8-27B on Qwen's chart). On turing (DGX Spark, 128 GB) it fits
+  easily. Night slot, fan on: the bundled tasks against qwen3.8, with
+  hidden tests; watch for tool calls written as text (qwen3.6, its
+  predecessor of the same shape, failed that way). Raise its ratings, and
+  consider it for the `certo init` default, if it wins.
+
 **Model configuration you can trust** (ROADMAP theme 7, the Author's
 request 2026-11-14). In this order: B, C, then 5b (5a, a model
 drafting the profiles, is `certo models draft-profiles`, 0.2.6). Steps 1
