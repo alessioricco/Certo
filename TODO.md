@@ -47,6 +47,17 @@ first item is the suggested next one.
   badge. 0.1.13, 0.1.15, 0.1.18 (local only), 0.1.22 and 0.1.23 (the
   first on task set v2) exist; no badge yet. A `qwen2.5-coder:7b` arm would replace "unmeasured" for the
   small-machine suggestion ([#18](https://github.com/alessioricco/certo/issues/18) asks contributors for local runs).
+- **`certo bench` keeps every run's project, and they pile up.** Each
+  run copies its project to `<out>/workspaces/<run-id>` (bench.py, after
+  grading; environments and caches already left out). Reports, records
+  and `--resume` read only `results.csv`, `meta.json` and `runs/`, so
+  the copies are ~90% of a results folder: on 2026-12-05 they were
+  2.9 of 3.4 GB in `bench-results`, deleted by hand with the Author's
+  OK. Proposal: don't keep them by default; a flag (e.g.
+  `--keep-projects`, or keep only failed / not-verified runs) for when
+  a project must be looked at. Done when a default bench leaves no
+  `workspaces/` (or only what was asked for), with docs/reference/commands.md
+  and the bench guide updated.
 - **Bench tasks that separate cloud models.** Task set v2 separates
   `qwen3.8` from the cloud models (7 of 12 on the four larger tasks,
   against 4 of 4 each) but not the cloud models from each other: all
