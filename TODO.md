@@ -64,8 +64,8 @@ first item is the suggested next one.
   for Go/Rust were, 2026-10-19; #10, 2026-10-31). #1 and #5 are hard to
   trigger on purpose. A climb inside a milestone (`--milestones
   --escalate`) and `--resume` after Ctrl-C were seen live, 2026-10-31.
-- **Docker verification has never run against a real container**, and
-  neither has escalation under Docker. Fake-workspace tests only. Open
+- **Escalation under Docker has never run against a real container.**
+  Verification has, once (`docs/benchmark/docker-run-0.2.6.md`). Open
   for a report: [#34](https://github.com/alessioricco/certo/issues/34).
 
 ## 2. Complex tasks
@@ -361,14 +361,15 @@ cut that first run's output from 2,949 lines to 1,021.)
   the verdict and checks in its description.
 - **Docs articles still to write** (ideas from 2026-10-18):
   share your benchmark results (with the benchmark file, as `docs/benchmark/` does).
-- **Docker: the image build from an installed package, seen live.**
-  From 0.2.6 the Dockerfile ships in the package and builds from the
-  package folder, so a pip install can build it; tested with a fake
-  `docker` only (the daemon wasn't running, 2026-12-05). Done when one
-  `--execution docker` run from a `uv tool install` builds the image and
-  ends with a verdict (also closes "Docker verification has never run
-  against a real container" above). A published image would save the
-  build; only if people ask.
+- **Docker mode: quieter, and the rest unproven.** First real run on
+  2026-12-05 (`docs/benchmark/docker-run-0.2.6.md`): the image builds
+  from an installed package and the checks ran in the container. Left:
+  (1) the SDK prints Docker's build steps, `docker version`, a repeated
+  `true` while the container starts and the container id: capture or
+  hide them; (2) a model server on the same machine through
+  `host.docker.internal`, untried (the guide says so); (3) a Linux or
+  Windows report (#34); (4) a published image would save the build,
+  only if people ask.
 - **A secret manager for keys** (an idea, 2026-10-20). Keys live only in
   the settings file for now. Later, read them from the system keychain
   or a secret manager (1Password, Bitwarden, a cloud vault) instead.

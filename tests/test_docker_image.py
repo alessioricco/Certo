@@ -35,6 +35,14 @@ def _certo_imports(path: Path) -> set[Path]:
     return found
 
 
+def test_the_agent_servers_records_stay_out_of_the_project():
+    """Its default folders are relative to /workspace, the user's project."""
+    dockerfile = (_SRC / "certo" / "docker" / "agent-server.Dockerfile").read_text(encoding="utf-8")
+    for name in ("OH_CONVERSATIONS_PATH", "OH_BASH_EVENTS_DIR"):
+        (value,) = re.findall(rf"^ENV {name}=(\S+)$", dockerfile, re.MULTILINE)
+        assert value.startswith("/") and not value.startswith("/workspace")
+
+
 def test_the_image_copies_every_module_the_custom_tools_import():
     dockerfile = (_SRC / "certo" / "docker" / "agent-server.Dockerfile").read_text(encoding="utf-8")
     # Paths in the build context, which is the package folder.

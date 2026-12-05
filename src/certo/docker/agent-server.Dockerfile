@@ -32,4 +32,13 @@ COPY custom_tools/ /certo_src/certo/custom_tools/
 # exactly that case.
 ENV OH_EXTRA_PYTHON_PATH=/certo_src
 
+# The agent server keeps its own records (saved conversations, one file per
+# terminal command) in folders relative to where it starts, `workspace/...`:
+# that is /workspace, the user's project, where they showed up as
+# `conversations/` and `bash_events/` next to the project's files (seen in
+# the first real run, 2026-12-05). Keep them in the container instead; they
+# go away with it. (Resume under Docker starts a new conversation anyway.)
+ENV OH_CONVERSATIONS_PATH=/tmp/certo-agent-server/conversations
+ENV OH_BASH_EVENTS_DIR=/tmp/certo-agent-server/bash_events
+
 ENTRYPOINT ["tini", "--", "/usr/local/bin/openhands-agent-server", "--import-modules", "certo.custom_tools"]

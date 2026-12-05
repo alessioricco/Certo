@@ -115,7 +115,7 @@ enough for a local model that needs no key.
 | Variable | Default | Meaning |
 |---|---|---|
 | `CERTO_EXECUTION` | `local` | `local` or `docker`: where the agent's tools run. `docker` is [experimental](../README.md#experimental-features). See [Run in Docker](../guides/run-in-docker.md). |
-| `CERTO_DOCKER_IMAGE` | `certo/agent-server:local` | The image for Docker mode. Built on first use from a source checkout. |
+| `CERTO_DOCKER_IMAGE` | `certo/agent-server:local` | The image for Docker mode. Certo builds it on first use, from the installed package. See [The image](../guides/run-in-docker.md#the-image). |
 | `CERTO_DOCKER_PLATFORM` | `linux/arm64` on ARM machines, `linux/amd64` otherwise | `linux/amd64` or `linux/arm64`. Leave empty to detect. |
 
 ## Automatic model selection

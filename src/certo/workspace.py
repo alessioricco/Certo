@@ -55,6 +55,9 @@ def build_workspace(cfg: Config) -> Any:
             server_image=cfg.docker_image,
             platform=cfg.docker_platform,
             volumes=[f"{host_dir}:/workspace"],
+            # The container's own log (one line per request the SDK makes to
+            # it, hundreds in a short run) only with --verbose.
+            detach_logs=cfg.verbose,
         )
 
     raise ValueError(f"Unsupported CERTO_EXECUTION: {cfg.execution!r}")

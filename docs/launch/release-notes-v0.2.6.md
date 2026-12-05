@@ -28,8 +28,14 @@ installs the tool: configured but not installed is `unavailable`, not
 `--execution docker` builds its image on first use, and until now that
 build only worked from a checkout of the repository. The Dockerfile now
 ships in the package, so the build also works after `pip install` or
-`uv tool install`. Not yet tried against a real container from an
-installed package. See [Run in Docker](../guides/run-in-docker.md).
+`uv tool install`. Tried against a real container for the first time
+([the record](../benchmark/docker-run-0.2.6.md)), which found two more
+things, both fixed: the agent server left `conversations/` and
+`bash_events/` folders in the project, and its log filled the output
+(it now shows only with `--verbose`). Remove an older image so it is
+built again: `docker rmi certo/agent-server:local`. The guide now also
+covers installing Docker and what a first run looks like:
+[Run in Docker](../guides/run-in-docker.md).
 
 ## New: a settings file for the MCP server
 

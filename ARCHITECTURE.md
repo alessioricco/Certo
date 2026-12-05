@@ -748,7 +748,12 @@ given design was chosen.
 - **`src/certo/docker/agent-server.Dockerfile`** — layers our tool source
   onto `ghcr.io/openhands/agent-server`. It ships in the wheel, and the
   build context is the package folder, so `workspace.py` can build the
-  image from a pip install too.
+  image from a pip install too. It sets `OH_CONVERSATIONS_PATH` and
+  `OH_BASH_EVENTS_DIR` (agent-server `Config` fields, `OH_` prefix,
+  v1.47.0) so the server's records don't land in the mounted project.
+  `DockerWorkspace.detach_logs=True` (the SDK default, despite the name)
+  streams the container log as `[DOCKER]` lines; Certo passes
+  `cfg.verbose`. First real run: docs/benchmark/docker-run-0.2.6.md.
 - **`server.py`** — `GET /health`, `POST /tasks`, `GET /tasks/{id}`,
   `WS /tasks/stream`, `GET /v1/models` + `POST /v1/chat/completions`
   (OpenAI-compatible, streaming and non-streaming). All task-facing

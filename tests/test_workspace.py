@@ -66,6 +66,8 @@ def test_docker_execution_builds_image_when_missing(monkeypatch, tmp_path):
     assert project_dir.is_dir()
     assert created["server_image"] == "test/image:local"
     assert created["volumes"] == [f"{project_dir}:/workspace"]
+    # The container's own log only with --verbose.
+    assert created["detach_logs"] is False
     assert build_calls, "expected docker build to run when the image is missing"
     # The Dockerfile and everything it copies are inside the package, so
     # the build also works from a pip install (no repository around it).

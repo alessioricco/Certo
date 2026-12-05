@@ -2432,3 +2432,12 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   legacy `.eslintrc` exits 2 with "couldn't find an eslint.config": also
   `unavailable`, since it says nothing about the code. A monorepo's
   nested configs aren't looked for: only the project's own folder.
+- **Docker: the agent server's records stay in the container, its log
+  only with `--verbose`** (2026-12-05, 0.2.6, from the first real run).
+  The server's `conversations_path` and `bash_events_dir` default to
+  `workspace/...` relative to its start folder, which is the mounted
+  project, so both appeared among the user's files. The image sets
+  `OH_CONVERSATIONS_PATH` and `OH_BASH_EVENTS_DIR` to `/tmp` in the
+  container: nothing reads them afterwards (resume under Docker starts
+  a new conversation). `DockerWorkspace(detach_logs=...)` streams the
+  container log when true (its default); Certo passes `cfg.verbose`.
