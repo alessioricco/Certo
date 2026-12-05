@@ -14,6 +14,15 @@ first item is the suggested next one.
 
 ## Before the next release
 
+- **Release 0.2.6 soon: 0.2.5 on PyPI fails on a fresh install.** A new
+  `pip install certo` gets fastmcp 4.2, which no longer installs
+  `authlib`, and `import openhands.sdk` fails (every command but
+  `--version` and `--help`). Fixed on main by listing `authlib`
+  (2026-12-05); users get it only with a release, the Author's step.
+  Until then: docs/troubleshooting.md. Also worth a scheduled CI run
+  (weekly) of the release check, so a break like this shows without a
+  push. Done when 0.2.6 is on PyPI.
+
 - **A live run where an open to-do item stays open** (after 0.2.3's
   replay, docs/benchmark/open-items-replay-0.2.3.md, which found no run
   turned `verified`). Seen next on an `--escalate` milestone run: record

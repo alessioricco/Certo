@@ -2,6 +2,16 @@
 
 Not released yet.
 
+## Fixed: a new install failed with "No module named 'authlib'"
+
+From early December 2026, a new install of Certo ended every command
+but `--version` and `--help` with `ModuleNotFoundError: No module named
+'authlib'`: a library Certo is built on needs it, and it was no longer
+installed along with another one. Certo now lists it among its own
+dependencies. Installs made earlier were not affected. For an older
+version, see
+[Troubleshooting](../troubleshooting.md#no-module-named-authlib-on-every-command).
+
 ## Changed: `--auto-model` moves on when a model is too slow
 
 With `--auto-model`, a model that has another one after it now gets half

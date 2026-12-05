@@ -965,6 +965,16 @@ given design was chosen.
 
 Internal and architectural; the user-facing ones are in `docs/`.
 
+- **The SDK imports packages it doesn't list.** `openhands-sdk` 1.47.0
+  imports `authlib` (`openhands/sdk/llm/auth/openai.py`) without
+  declaring it; it came with `fastmcp` until fastmcp 4.2 dropped it, and
+  a fresh install then failed on `import openhands.sdk` while `uv.lock`
+  (and so the test jobs) still had it. Only CI's release check, which
+  installs the built wheel with a fresh resolution, saw it (2026-12-05).
+  Certo lists `authlib` itself now. After an SDK upgrade, check whether
+  the SDK declares it, and trust the release check over the lock for
+  this kind of break.
+
 - **macOS cleans the temporary folder at 03:35** (`dirhelper`, files
   older than 3 days). Anything Certo copies into a `tempfile` folder
   that a long run relies on must get fresh times

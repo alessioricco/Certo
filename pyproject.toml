@@ -57,6 +57,11 @@ dependencies = [
     # because `certo mcp` (mcp_server.py) imports it directly. 2.x renamed
     # FastMCP to MCPServer; 2.2.0 is the version verified (ARCHITECTURE.md).
     "mcp>=2.2.0,<3",
+    # openhands-sdk 1.47.0 imports it (openhands/sdk/llm/auth/openai.py) and
+    # doesn't list it; it used to come with fastmcp, and from fastmcp 4.2 it
+    # doesn't, so a fresh install failed on `import openhands.sdk`
+    # (found by CI's release check, 2026-12-05). 1.9.1 is the version verified.
+    "authlib>=1.9",
 ]
 
 [project.urls]

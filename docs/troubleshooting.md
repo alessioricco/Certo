@@ -109,6 +109,23 @@ its own Python: `uv tool install --upgrade certo`. Otherwise use the
 (`~/.venvs/certo/bin/pip install -U certo`), or make a new one with
 Python 3.12 or newer, as in [Getting started](getting-started.md#1-install).
 
+### "No module named 'authlib'" on every command
+
+**You see:** after a new install of Certo 0.2.5 or older, `certo init`
+and every run end with a Python error whose last line is:
+
+```text
+ModuleNotFoundError: No module named 'authlib'
+```
+
+**Cause:** a library Certo is built on needs `authlib`, which used to be
+installed with another library and, from December 2026, isn't. An
+install made before that still works.
+
+**Fix:** upgrade to Certo 0.2.6 or newer, which installs it. To stay on
+an older version, add it yourself: `uv tool install certo --with authlib
+--force`, or with pip, `~/.venvs/certo/bin/pip install authlib`.
+
 ### "externally-managed-environment" from pip
 
 **You see:** `pip install certo` fails with `error:
