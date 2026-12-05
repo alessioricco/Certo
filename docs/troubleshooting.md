@@ -527,6 +527,35 @@ the image.
 environment yourself. Certo never repairs a `.venv` it didn't create:
 delete or fix a broken one, and Certo will create a new one.
 
+### `timed_out` on a web app: `python app.py` never ends
+
+**You see:** a Python project that is a server ends `timed_out`, and the
+check that took 5 minutes is `python app.py` (or another file with a
+`__main__` block).
+
+**Cause:** Certo runs each Python program once with no input, to see
+that it doesn't crash. A server never ends, so the run waits for its
+time limit.
+
+**Fix:** tell Certo how to start the app: set `CERTO_APP_START` to its
+start command (`python app.py`) and make the app listen on the port in
+the `PORT` environment variable. Certo then starts it, waits for an
+answer, stops it, and skips the plain run of that program. See
+[Check that the app starts](guides/check-that-the-app-starts.md).
+
+### The app start check fails though the app works by hand
+
+**You see:** `failed  app start`, with "did not answer ... within 30s".
+
+**Cause, usually:** the app listens on a fixed port, not on the one Certo
+gave it; or it needs longer to start; or the path answers with an error
+status.
+
+**Fix:** read the port from the `PORT` environment variable, or put
+`{port}` in the command (`--port {port}`). Raise
+`CERTO_APP_READY_SECONDS` for a slow start. Point `CERTO_APP_URL` at a
+path that answers with 200, such as a health route.
+
 ### `no_progress`
 
 **You see:**

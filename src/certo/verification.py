@@ -33,11 +33,14 @@ import ast
 import json
 import os
 import re
+import shlex
 import sys
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from certo.app_check import CHECK_NAME as APP_CHECK_NAME
+from certo.app_check import AppCheck, run_app_check
 from certo.project_env import (
     _MAX_SCAN_DEPTH,
     _SKIP_DIRS,
@@ -1245,13 +1248,80 @@ def _describe_unrecognized_workspace(root: str) -> str:
     return message
 
 
-def run_full_verification(working_dir: str, runner: CommandRunner | None = None) -> VerificationRun:
+def _left_to_the_app_check(spec: CheckSpec, app: AppCheck) -> CheckSpec:
+    """`spec`, or a skipped copy when it is the `python <file>` run of the
+    program CERTO_APP_START starts: a server never ends by itself, so that
+    run would only wait for its time limit (found 2026-12-05: 5 minutes,
+    then `timed_out`). The app check starts the same program and stops it."""
+    if spec.command is None or not spec.name.startswith("python "):
+        return spec
+    target = spec.name.split(" ", 1)[1].split()
+    try:
+        words = [w.removeprefix("./") for w in shlex.split(app.start)]
+    except ValueError:
+        return spec
+    width = len(target)
+    if not any(words[i : i + width] == target for i in range(len(words) - width + 1)):
+        return spec
+    return CheckSpec(
+        name=spec.name,
+        primary=False,
+        command=None,
+        cwd=spec.cwd,
+        skip_reason="started by CERTO_APP_START instead (the 'app start' check)",
+    )
+
+
+def app_outcome(
+    app: AppCheck,
+    root: str,
+    runner: CommandRunner,
+    python_env: PythonEnvState | None = None,
+) -> CheckOutcome:
+    """The run-the-app check (app_check.py) as a check of the plan: never
+    the primary one, so it can fail a run and can't verify one by itself.
+    Local execution only: under Docker the app would have to start inside
+    the container, which Certo can't do yet, and the check says so."""
+    if not isinstance(runner, LocalRunner):
+        return CheckOutcome(
+            name=APP_CHECK_NAME,
+            command=app.start,
+            primary=False,
+            status="unavailable",
+            exit_code=None,
+            project_root=root,
+            summary=(
+                "CERTO_APP_START is set, but Certo can't start the app under "
+                "--execution docker yet, so it was not checked"
+            ),
+            output="",
+        )
+    env = (python_env.env_vars() if python_env else None) or {"PATH": runner.base_path()}
+    result = run_app_check(app, root, env)
+    return CheckOutcome(
+        name=APP_CHECK_NAME,
+        command=result.command,
+        primary=False,
+        status="passed" if result.passed else "failed",
+        exit_code=0 if result.passed else (result.exit_code if result.exit_code else 1),
+        project_root=root,
+        summary=result.summary,
+        output=result.output if result.passed else f"{result.summary}\n\n{result.output}".strip(),
+    )
+
+
+def run_full_verification(
+    working_dir: str, runner: CommandRunner | None = None, app: AppCheck | None = None
+) -> VerificationRun:
     """The full pipeline: detect → set up (Python: the project environment)
     → discover plan → execute every check → aggregate. This is the
     language-neutral entry point `runner.py`'s post-hoc verification loop
     and `certo verify` call; the agent-facing `run_tests` tool above reuses
     stages 1-3 directly for non-Python/Node languages instead of duplicating
     detection (see `RunTestsExecutor.__call__`).
+
+    `app` (CERTO_APP_START) adds the run-the-app check after the plan's
+    own (`app_outcome`).
 
     `runner` decides where commands run: host subprocesses by default, or
     the Docker container (project_env.WorkspaceRunner). Detection and
@@ -1264,8 +1334,15 @@ def run_full_verification(working_dir: str, runner: CommandRunner | None = None)
     if detection.language == "python":
         python_env = prepare_python_env(detection.root, runner, stop_at=working_dir)
     plan = discover_verification_plan(detection, python_env=python_env, runner=runner)
+    if app is not None:
+        plan = [_left_to_the_app_check(spec, app) for spec in plan]
+    checks = [execute_check(spec, runner=runner) for spec in plan]
+    if app is not None:
+        # In the folder Certo was pointed at, where the user's command is
+        # meant to run, not a project found below it.
+        checks.append(app_outcome(app, working_dir, runner, python_env))
     return VerificationRun(
-        checks=[execute_check(spec, runner=runner) for spec in plan],
+        checks=checks,
         notices=tuple(python_env.notices) if python_env else (),
     )
 

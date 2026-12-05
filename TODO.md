@@ -192,9 +192,21 @@ first item is the suggested next one.
 
 ## 3. Languages and verification
 
-- **Run-the-app verification.** Start a server and probe an HTTP
-  endpoint; build a frontend and load it in a headless browser (the SDK
-  ships a browser tool) for a blank page or console errors.
+- **Run-the-app verification: what's left** (the HTTP start check,
+  `CERTO_APP_START`, is in 0.2.6, opt-in). (1) Measure it: a bench arm
+  option (`app_start:`) and an app task that serves HTTP, with and
+  without the check, local and cloud. One live run so far (2026-12-05,
+  gpt-6-luna, a notes API: verified, the agent read `PORT`, $0.0098),
+  which shows it works, not that it helps.
+  (2) Under `--execution docker`: start the app in the container
+  (today `unavailable`). (3) Readiness other than HTTP (a line of
+  output, a TCP port) for workers and non-HTTP servers. (4) A start
+  command per milestone, and from the task file instead of a setting?
+  Only if users ask. (5) Windows: the tests run in CI; a real app there
+  is untried. (6) A frontend: build it and load it in a headless
+  browser (the SDK ships a browser tool) for a blank page or console
+  errors. Done when (1) is recorded.
+
 - **Java: a Maven/Gradle toolchain** in the Docker image and the dev
   environment. Java is detection-only in both today.
 - **Java: no tests probably counts as `verified`.** `mvn test` and

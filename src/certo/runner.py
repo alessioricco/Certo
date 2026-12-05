@@ -51,6 +51,7 @@ from .slow_tests import attach as attach_slow_tests
 from .slow_tests import take_note as take_slow_test_note
 from .wrap_up import acceptance_brief, pause_for_wrap_up, take_due_message, wrap_up_for
 from .wrap_up import register as register_wrap_up
+from .app_check import AppCheck
 from .agent import build_agent, project_root
 from .artifacts import resolve_run_artifacts_dir, write_run_artifacts
 from .catalog_check import load_checked_catalog
@@ -427,7 +428,16 @@ def _slow_test_watch(cfg: Config, budget_seconds: float) -> SlowTestWatch | None
     return new_watch(budget_seconds) if cfg.slow_test_note else None
 
 
-def _run_verification(working_dir: str, runner: CommandRunner | None = None) -> VerificationRun:
+def _app_check(cfg: Config) -> AppCheck | None:
+    """CERTO_APP_START: the run-the-app check of this run, if any."""
+    if not cfg.app_start:
+        return None
+    return AppCheck(start=cfg.app_start, url=cfg.app_url, ready_seconds=cfg.app_ready_seconds)
+
+
+def _run_verification(
+    working_dir: str, runner: CommandRunner | None = None, app: AppCheck | None = None
+) -> VerificationRun:
     """Run the project's full verification directly — no LLM/tool-call round
     trip. A verification-step glitch (a check hangs past its own timeout, or
     something else genuinely unexpected) must not abort an otherwise-
@@ -436,7 +446,7 @@ def _run_verification(working_dir: str, runner: CommandRunner | None = None) -> 
     container (see `_command_runner`).
     """
     try:
-        return run_full_verification(working_dir, runner)
+        return run_full_verification(working_dir, runner, app)
     except Exception:  # noqa: BLE001 - a verification glitch must not abort the task
         return VerificationRun(checks=[])
 
@@ -1300,7 +1310,7 @@ def _verify_after_budget(
         and conversation not in _CUT_AT_DEADLINE
     ):
         return exhausted
-    run = _run_verification(os.path.abspath(cfg.workspace), runner)
+    run = _run_verification(os.path.abspath(cfg.workspace), runner, _app_check(cfg))
     _emit_verification_notices(emit, run)
     checks_ran(conversation, run)
     if on_verification is not None:
@@ -1461,7 +1471,7 @@ def _verify_and_report(
     working_dir = os.path.abspath(cfg.workspace)
     attempts_left = cfg.max_verify_retries
     retries_used = 0
-    run = _run_verification(working_dir, runner)
+    run = _run_verification(working_dir, runner, _app_check(cfg))
     _emit_verification_notices(emit, run)
     checks_ran(conversation, run)
     if on_verification is not None:
@@ -1554,7 +1564,7 @@ def _verify_and_report(
                 checks=tuple(run.checks),
                 retries_used=retries_used,
             )
-        run = _run_verification(working_dir, runner)
+        run = _run_verification(working_dir, runner, _app_check(cfg))
         _emit_verification_notices(emit, run)
         checks_ran(conversation, run)
         if on_verification is not None:
@@ -1566,7 +1576,7 @@ def _verify_and_report(
         if restore_point is not None and _is_worse(run, before_fix):
             undone_note = _undo_worse_fix(cfg, emit, restore_point, before_fix, run)
             if undone_note:
-                run = _run_verification(working_dir, runner)
+                run = _run_verification(working_dir, runner, _app_check(cfg))
                 _emit_verification_notices(emit, run)
                 checks_ran(conversation, run)
                 if on_verification is not None:

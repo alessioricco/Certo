@@ -274,3 +274,20 @@ def test_the_agent_is_told_where_scratch_output_goes_unless_an_arm_turns_it_off(
     assert ".certo/scratch/" in _SCRATCH_SUFFIX
     off = build_agent(_cfg(scratch_folder=False)).agent_context.system_message_suffix
     assert _SCRATCH_SUFFIX not in off
+
+
+def test_the_agent_is_told_how_certo_will_start_the_app():
+    plain = build_agent(_cfg()).agent_context.system_message_suffix
+    assert "Certo starts the app itself" not in plain
+
+    told = build_agent(
+        _cfg(app_start="node server.js", app_url="/health", app_ready_seconds=20)
+    ).agent_context.system_message_suffix
+    assert "with this command: `node server.js`" in told
+    assert "the `PORT` environment variable" in told
+    assert "at the path `/health`" in told and "within 20 seconds" in told
+
+    full = build_agent(
+        _cfg(app_start="node server.js", app_url="http://localhost:{port}/")
+    ).agent_context.system_message_suffix
+    assert "at `http://localhost:{port}/`" in full

@@ -136,6 +136,14 @@ A missing tool makes its check `unavailable`, and the verdict
 `inconclusive`. See
 [What CI needs installed](verify-in-ci.md#what-ci-needs-installed).
 
+### A web app or a server
+
+Tests don't show that the app starts. Set `CERTO_APP_START` to the
+command that starts it, and make the app listen on the port in the
+`PORT` environment variable: Certo then starts it after the tests,
+waits for an answer, and stops it. See
+[Check that the app starts](check-that-the-app-starts.md).
+
 ## 5. Let the agent keep it that way
 
 When Certo's agent works on the project, put the same rules in the task

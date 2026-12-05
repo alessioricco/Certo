@@ -4619,3 +4619,16 @@ def test_undo_worse_fix_without_checkpoints_does_nothing(tmp_path, monkeypatch):
     assert outcome.verification_state == "verified"
     assert conversation.seen_before_run == ["original\n", "worse\n"]
     assert not any("undone" in n for n in notices)
+
+
+def test_the_app_check_of_a_run_comes_from_its_settings(monkeypatch, tmp_path):
+    assert runner._app_check(_cfg()) is None
+    app = runner._app_check(_cfg(app_start="python app.py", app_url="/up", app_ready_seconds=9))
+    assert (app.start, app.url, app.ready_seconds) == ("python app.py", "/up", 9)
+
+    seen = []
+    monkeypatch.setattr(
+        runner, "run_full_verification", lambda *args: seen.append(args) or _run(_check())
+    )
+    runner._run_verification(str(tmp_path), None, app)
+    assert seen == [(str(tmp_path), None, app)]

@@ -142,6 +142,28 @@ _CERTO_STATE_SUFFIX = (
     "project folder and remove the empty subfolder."
 )
 
+
+def _app_start_suffix(cfg: Config) -> str:
+    """CERTO_APP_START: what Certo will do to the app after the checks, so
+    the agent builds an app that this command starts (app_check.py)."""
+    where = cfg.app_url if cfg.app_url.startswith("/") else None
+    asked = (
+        f"at the path `{where}` on that port, on 127.0.0.1"
+        if where
+        else f"at `{cfg.app_url}` (`{{port}}` there is that port)"
+    )
+    return (
+        "After the project's own checks, Certo starts the app itself, from the "
+        f"project folder, with this command: `{cfg.app_start}`. It gives the app a "
+        "free port in the `PORT` environment variable (a `{port}` in the command "
+        f"is replaced with it). The app must then answer an HTTP GET {asked}, "
+        f"within {cfg.app_ready_seconds} seconds, with a status below 400. Make "
+        "this command work, and make the app listen on the port from `PORT` "
+        "instead of a fixed one. A start that fails is a failed check, like a "
+        "failing test. Don't leave the app running when you finish."
+    )
+
+
 # Live (a user's milestone project, 2026-11-14): over five milestones the
 # agent left 38 files such as `m5-e2e.log` at the project's top, output it
 # redirected from its own checks; elsewhere a scratch script left at the
@@ -266,6 +288,8 @@ def build_agent(
     )
     if cfg.scratch_folder:
         suffixes.append(_SCRATCH_SUFFIX)
+    if cfg.app_start:
+        suffixes.append(_app_start_suffix(cfg))
     # project_env / terminal_env come from runner.py's environment setup:
     # the terminal session's extra variables, and the one policy line above.
     if project_env is not None:

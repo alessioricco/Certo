@@ -2,6 +2,19 @@
 
 Not released yet.
 
+## New: check that the app starts (opt-in)
+
+Tests can pass on an app that doesn't start. Set `CERTO_APP_START` to
+the command that starts your web app or server, and after the project's
+own checks Certo starts it on a free port (given in the `PORT`
+environment variable), waits for an HTTP answer at `CERTO_APP_URL`, and
+stops it. An app that ends, doesn't answer in `CERTO_APP_READY_SECONDS`,
+or answers only with errors is a failed check, and the agent gets a fix
+attempt with the app's output. During a run the agent is told the
+command and the port rule. `certo verify` runs the check too. HTTP
+only, not under Docker, and not measured yet. See
+[Check that the app starts](../guides/check-that-the-app-starts.md).
+
 ## Fixed: a new install failed with "No module named 'authlib'"
 
 From early December 2026, a new install of Certo ended every command

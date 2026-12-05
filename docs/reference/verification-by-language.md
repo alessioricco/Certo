@@ -181,6 +181,21 @@ Verification: inconclusive
 A test runner whose output Certo doesn't recognise is judged by its exit
 code alone, as before.
 
+## Any language: the app starts (opt-in)
+
+With `CERTO_APP_START` set, one more check runs after the ones above,
+whatever the language: `app start`. Certo runs your command from the
+project folder with a free port in the `PORT` environment variable,
+asks `CERTO_APP_URL` (default `/`) on that port until it answers with a
+status below 400, and stops the app. The app ending first, no answer
+within `CERTO_APP_READY_SECONDS` (default 30), or only error statuses,
+fail the check. It is never the main check: it can make the verdict
+`failed`, and can't make it `verified` without passing tests or a build.
+In a Python project, the `python <file>` run of the program your command
+starts is `skipped`, because a server never ends. Under `--execution
+docker` the check is `unavailable`. See
+[Check that the app starts](../guides/check-that-the-app-starts.md).
+
 ## Missing tools
 
 When the tool for a project type isn't installed (`npm`, `go`, `cargo`,

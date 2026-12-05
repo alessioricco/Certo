@@ -2481,3 +2481,18 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   now handed over too; accepted, since the last candidate gets all that
   is left and the same rule already runs under `--escalate`.
   Local execution only.
+- **Run-the-app verification: a `CERTO_*` setting, HTTP only, never the
+  primary check** (2026-12-05, the Author's yes to the sketch). The
+  start command is a setting (`CERTO_APP_START`), not part of the task
+  or of the acceptance checks: a caller of the server can't supply a
+  command to run (the reason acceptance.py has no command kind), and
+  the agent can't write or weaken it. Certo picks the port (`PORT`,
+  `{port}`), so runs don't collide and nothing the user already serves
+  is touched; an app on a fixed port fails, on purpose, and the agent is
+  told the rule. One GET, status below 400: enough to catch an app that
+  doesn't start, which tests miss; anything deeper belongs in tests.
+  Not primary: a start alone never gives `verified`. A failed start is
+  `failed`, not `timed_out`, so it gets fix attempts with the app's
+  output. The `python <file>` run of the same program is skipped: a
+  server would hold it for its whole time limit. Local execution only
+  for now.

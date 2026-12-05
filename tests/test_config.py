@@ -1017,3 +1017,41 @@ def test_the_planner_reasoning_effort_defaults_to_xhigh():
     assert cfg.planner_reasoning_effort == "xhigh"
     cfg = load_config(_base_env(CERTO_PLANNER_REASONING_EFFORT="default"))
     assert cfg.planner_reasoning_effort == "default"
+
+
+# --- CERTO_APP_START: the run-the-app check ---------------------------------
+
+
+def test_no_app_check_by_default():
+    cfg = load_config(_base_env())
+    assert (cfg.app_start, cfg.app_url, cfg.app_ready_seconds) == ("", "/", 30)
+
+
+def test_the_app_check_settings_are_read():
+    cfg = load_config(
+        _base_env(
+            CERTO_APP_START="python app.py --port {port}",
+            CERTO_APP_URL="/health",
+            CERTO_APP_READY_SECONDS="45",
+        )
+    )
+    assert cfg.app_start == "python app.py --port {port}"
+    assert (cfg.app_url, cfg.app_ready_seconds) == ("/health", 45)
+
+
+@pytest.mark.parametrize(
+    ("settings", "message"),
+    [
+        ({"CERTO_APP_START": 'python "app.py'}, "CERTO_APP_START / CERTO_APP_URL: the command"),
+        ({"CERTO_APP_START": "python app.py", "CERTO_APP_URL": "health"}, "must be a path"),
+        ({"CERTO_APP_READY_SECONDS": "0"}, "CERTO_APP_READY_SECONDS must be a positive"),
+    ],
+)
+def test_bad_app_check_settings_are_refused(settings, message):
+    with pytest.raises(ConfigError, match=message):
+        load_config(_base_env(**settings))
+
+
+def test_a_url_without_a_start_command_is_not_checked():
+    # Nothing starts, so the URL is never used.
+    assert load_config(_base_env(CERTO_APP_URL="health")).app_start == ""

@@ -23,6 +23,7 @@ FROM ${BASE_IMAGE}
 
 COPY __init__.py /certo_src/certo/__init__.py
 COPY project_env.py /certo_src/certo/project_env.py
+COPY app_check.py /certo_src/certo/app_check.py
 COPY verification.py /certo_src/certo/verification.py
 COPY custom_tools/ /certo_src/certo/custom_tools/
 

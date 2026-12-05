@@ -154,7 +154,10 @@ certo verify [PATH] [--require-verification]
 | `PATH` | `.` | The project folder. |
 | `--require-verification` | off | Exit 1 for `inconclusive` too. |
 
-It needs no settings and reads no `.env`. It may create the project's
+It needs no model settings. Of the settings, it reads only
+`CERTO_APP_START`, `CERTO_APP_URL` and `CERTO_APP_READY_SECONDS`, from
+the same places a run does, for the
+[app start check](../guides/check-that-the-app-starts.md). It may create the project's
 `.venv` and install pytest into it. It always runs locally, once, with no
 retries. Exit code: 0 for `verified` and `inconclusive`, 1 for `failed`
 and `timed_out`, and 1 if `PATH` is not a folder. See

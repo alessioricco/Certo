@@ -22,6 +22,10 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from .app_check import DEFAULT_READY_SECONDS as DEFAULT_APP_READY_SECONDS
+from .app_check import DEFAULT_URL as DEFAULT_APP_URL
+from .app_check import AppCheck, app_check_problem
+
 CONFIRM_MODES = ("never", "always")
 EXECUTION_MODES = ("local", "docker")
 DOCKER_PLATFORMS = ("linux/amd64", "linux/arm64")
@@ -251,6 +255,12 @@ class Config:
     # and tell the agent (runner.py). Off by default: it changes what the
     # agent works from, and isn't benchmarked yet. Needs checkpoints.
     undo_worse_fix: bool = False
+    # CERTO_APP_START / CERTO_APP_URL / CERTO_APP_READY_SECONDS: after the
+    # project's checks, start the app with this command, wait until it
+    # answers at the URL, stop it (app_check.py). Empty: no such check.
+    app_start: str = ""
+    app_url: str = DEFAULT_APP_URL
+    app_ready_seconds: int = DEFAULT_APP_READY_SECONDS
     # CERTO_CONDENSE: let the SDK summarize older steps when the
     # conversation nears the model's context window (agent.py).
     condense: bool = True
@@ -441,6 +451,27 @@ def _parse_positive_int(env: Mapping[str, str], suffix: str, *, default: int) ->
     if parsed <= 0:
         raise ConfigError(f"{name} must be a positive integer, got {parsed}.")
     return parsed
+
+
+def _parse_app_check(env: Mapping[str, str]) -> tuple[str, str, int]:
+    """CERTO_APP_START, CERTO_APP_URL and CERTO_APP_READY_SECONDS."""
+    start = _get(env, "APP_START") or ""
+    url = _get(env, "APP_URL") or DEFAULT_APP_URL
+    ready_seconds = _parse_positive_int(env, "APP_READY_SECONDS", default=DEFAULT_APP_READY_SECONDS)
+    if start:
+        problem = app_check_problem(start, url)
+        if problem:
+            raise ConfigError(f"{ENV_PREFIX}APP_START / {ENV_PREFIX}APP_URL: {problem}.")
+    return start, url, ready_seconds
+
+
+def load_app_check(dotenv_path: str = ".env") -> AppCheck | None:
+    """The run-the-app check from the settings alone, for `certo verify`,
+    which needs no model: the same three settings a run reads, from the
+    same places. None when CERTO_APP_START isn't set."""
+    load_settings_files(dotenv_path, settings_file_path())
+    start, url, ready_seconds = _parse_app_check(os.environ)
+    return AppCheck(start=start, url=url, ready_seconds=ready_seconds) if start else None
 
 
 def _parse_choice(
@@ -789,6 +820,7 @@ def load_config(
     independent_tests_sets = _parse_positive_int(env, "INDEPENDENT_TESTS_SETS", default=3)
     checkpoints = _parse_bool(env, "CHECKPOINTS", default=True)
     undo_worse_fix = _parse_bool(env, "UNDO_WORSE_FIX", default=False)
+    app_start, app_url, app_ready_seconds = _parse_app_check(env)
     credits = _parse_bool(env, "CREDITS", default=True)
     condense = _parse_bool(env, "CONDENSE", default=True)
     context_warn_tokens = _parse_nonnegative_int(
@@ -871,6 +903,9 @@ def load_config(
         independent_tests_model=independent_tests_model,
         checkpoints=checkpoints,
         undo_worse_fix=undo_worse_fix,
+        app_start=app_start,
+        app_url=app_url,
+        app_ready_seconds=app_ready_seconds,
         credits=credits,
         condense=condense,
         context_warn_tokens=context_warn_tokens,

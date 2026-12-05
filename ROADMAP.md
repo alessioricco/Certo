@@ -181,7 +181,8 @@ profiles, the router mode) is in `TODO.md`.
   milestones and the interactive session, was released on 2026-11-19).
 - **Next:** the remaining commands over MCP; the pull-request CI; more
   "make it verifiable" skills; the simple first run.
-- **Later:** run-the-app verification, new ecosystems, the GitHub Action,
+- **Later:** more of run-the-app verification (a first HTTP start check
+  is in 0.2.6), new ecosystems, the GitHub Action,
   local-model tuning.
 - **Possible:** an integration with Jev, TypeSafe's model for fast,
   typed decisions (choose one of a list, score, yes or no, with a

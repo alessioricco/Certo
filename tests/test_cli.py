@@ -8,6 +8,7 @@ import importlib.metadata
 import json
 import os
 import shlex
+import sys
 import tomllib
 import urllib.error
 from dataclasses import replace
@@ -1944,6 +1945,30 @@ def test_verify_inconclusive_exits_zero_unless_verification_is_required(tmp_path
     assert cli.main(["verify", str(tmp_path)]) == 0
     assert "Verification: inconclusive" in capsys.readouterr().out
     assert cli.main(["verify", str(tmp_path), "--require-verification"]) == 1
+
+
+def test_verify_starts_the_app_when_the_setting_asks(monkeypatch, tmp_path, project_venv, capsys):
+    project_venv(tmp_path)
+    (tmp_path / "test_ok.py").write_text("def test_ok():\n    assert True\n")
+    (tmp_path / "app.py").write_text("raise SystemExit('cannot start')\n")
+    monkeypatch.chdir(tmp_path)  # no .env here: only the environment is read
+    monkeypatch.setenv("CERTO_APP_START", f'"{sys.executable}" app.py')
+
+    exit_code = cli.main(["verify", str(tmp_path)])
+
+    out = capsys.readouterr().out
+    assert exit_code == 1
+    assert "failed      app start" in out
+    assert "cannot start" in out and "Verification: failed" in out
+
+
+def test_verify_refuses_app_settings_it_cannot_use(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CERTO_APP_START", "python app.py")
+    monkeypatch.setenv("CERTO_APP_URL", "health")
+
+    assert cli.main(["verify", str(tmp_path)]) == 1
+    assert "CERTO_APP_URL" in capsys.readouterr().err
 
 
 def test_verify_rejects_a_missing_directory(tmp_path, capsys):

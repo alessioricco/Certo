@@ -481,7 +481,12 @@ class RunManager:
 
         result = run_result(None, task=run.task, workspace=run.workspace, project=run.project)
         try:
-            found = (verify or run_full_verification)(run.workspace)
+            if verify is not None:
+                found = verify(run.workspace)
+            else:
+                from .config import load_app_check
+
+                found = run_full_verification(run.workspace, app=load_app_check())
         except Exception as exc:  # noqa: BLE001 - kept in the run's result, not raised
             state = "error"
             result["error"] = str(exc) or type(exc).__name__

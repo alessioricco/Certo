@@ -37,6 +37,7 @@ from .banner import format_banner
 from .config import (
     ConfigError,
     DEFAULT_PROJECTS_DIR,
+    load_app_check,
     load_config,
     load_settings_files,
 )
@@ -644,7 +645,12 @@ def verify_main(argv: list[str]) -> int:
 
     detection = detect_project(path)
     print(f"Project: {path} ({detection.language})")
-    run = run_full_verification(path)
+    try:
+        app = load_app_check()
+    except ConfigError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    run = run_full_verification(path, app=app)
     for notice in run.notices:
         print(f"Certo: {notice}")
     for check in run.checks:

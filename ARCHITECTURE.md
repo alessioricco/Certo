@@ -206,6 +206,21 @@ given design was chosen.
   `CERTO_ARTIFACTS_DIR` mints a `run_id` (or uses the caller's, e.g.
   `server.py`'s `TaskRecord.id`) and writes `metadata.json`/`transcript.json`/
   `metrics.json` via `artifacts.py`.
+- **`app_check.py`** — run-the-app verification (`CERTO_APP_START`,
+  opt-in): starts the user's command without a shell in its own session,
+  on a free port passed as `PORT` and `{port}`, polls one URL without any
+  proxy, and stops the process tree with psutil (imported inside
+  `_stop`, so config.py can import the module's settings check). No
+  certo imports: it is copied into the agent-server image with
+  verification.py, which imports it. `verification.app_outcome` turns
+  the result into a non-primary `CheckOutcome` appended by
+  `run_full_verification(..., app=)`, in the folder Certo was pointed
+  at; `_left_to_the_app_check` skips the `python <file>` run of the
+  program the command names. Under a non-local runner the outcome is
+  `unavailable`. Settings reach it from `runner._app_check(cfg)` in
+  runs, and from `config.load_app_check()` (no model needed) in
+  `certo verify` and the MCP verify tool. agent.py tells the agent the
+  command and the port rule (`_app_start_suffix`).
 - **`verification.py`** — language-neutral verification in four stages,
   with no SDK import (so `certo verify` starts without loading it; the
   agent's `run_tests` tool in `custom_tools/run_tests_tool.py` builds on

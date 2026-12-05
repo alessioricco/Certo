@@ -95,6 +95,7 @@ takes you from install to your first verified project.
 | Decide between automatic model choice and escalation | [Auto-model or escalation](concepts/auto-model-or-escalation.md) |
 | Understand which model settings Certo uses, and from which file | [Where model settings come from](concepts/where-model-settings-come-from.md) |
 | Set up my project so Certo can check it | [Make your project checkable](guides/make-a-project-checkable.md) |
+| Check that my web app or server really starts | [Check that the app starts](guides/check-that-the-app-starts.md) |
 | Check projects in CI | [Verify in CI](guides/verify-in-ci.md) |
 | Check my work before each commit | [Verify before every commit](guides/verify-before-commit.md) |
 | Check what another AI tool wrote (Claude Code, Cursor, Aider...) | [Check another AI tool's work](guides/verify-another-tools-work.md) |
