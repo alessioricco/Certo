@@ -1,6 +1,29 @@
 # Certo v0.2.6
 
-Not released yet.
+Upgrade if you install Certo on a new machine: from early December 2026
+a new install of 0.2.5 fails on every run with "No module named
+'authlib'". This release fixes that, and adds:
+
+- **Check that the app starts.** With `CERTO_APP_START`, Certo starts
+  your web app or server after the tests, waits for an HTTP answer, and
+  stops it. Opt-in.
+- **`--auto-model` moves on from a slow model.** A model that uses up
+  half of the time hands the task to the next one.
+- **Docker execution works from an installed Certo**, and has now run
+  against a real container.
+- **Node:** ESLint and TypeScript checks run from the project's own
+  configuration, without a script in `package.json`.
+- **`certo models draft-profiles`** turns a sentence such as "cheap
+  first, Sonnet only for debugging" into task profiles for you to
+  review.
+- Smaller things: a settings file for one MCP server, an opt-in undo of
+  a fix attempt that made things worse, a `best_of` benchmark strategy,
+  better benchmark cost estimates, and a guide to installing and
+  upgrading.
+
+Not measured on the benchmark yet: the app start check, the hand-over
+in `--auto-model`, the undo of a worse fix attempt, and `best_of`. Each
+section below says so.
 
 ## New: check that the app starts (opt-in)
 
@@ -35,7 +58,8 @@ slow model could use the whole time budget and the run ended
 `budget_exhausted` with no other model tried: in a benchmark run a local
 model did that on a task a cloud model finished in 8 minutes
 ([record](../benchmark/auto-fit-vs-weights-0.2.6.md)). The last model in
-the order still gets all the time that is left. Not under `--execution
+the order still gets all the time that is left. Tested, but not yet
+seen in a live run. Not under `--execution
 docker`, where Certo can't switch models during a run. See
 [Auto-model or escalation](../concepts/auto-model-or-escalation.md).
 
