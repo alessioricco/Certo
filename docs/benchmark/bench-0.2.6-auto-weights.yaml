@@ -1,0 +1,12 @@
+# Auto-model by weights: the task profiles of Certo 0.2.2
+# (task_profiles-0.2.2-weights.yaml), which rank the models by a weighted
+# sum of their ratings. The other half of bench-0.2.6-auto-fit.yaml: the
+# same models, ratings and tasks. Record: auto-fit-vs-weights-0.2.6.md.
+#   caffeinate -i certo bench --config docs/benchmark/bench-0.2.6-auto-weights.yaml --pause-between 300
+models_file: docs/benchmark/models-0.2.4-ratings.yaml
+models_list_file: docs/benchmark/models_list-0.2.4-computed.yaml
+task_profiles_file: docs/benchmark/task_profiles-0.2.2-weights.yaml
+tasks: all
+repeats: 1
+arms:
+  - {name: auto-weights, strategy: auto}

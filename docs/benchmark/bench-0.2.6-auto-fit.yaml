@@ -1,0 +1,14 @@
+# Auto-model by fit (Certo 0.2.3 on): a task profile says what the task
+# needs, and Certo starts on the least costly model that meets it. The
+# other half is bench-0.2.6-auto-weights.yaml, the rule before it: the same
+# models, ratings and tasks, with the task profiles of 0.2.2 (a weighted
+# sum of the ratings). Record: auto-fit-vs-weights-0.2.6.md.
+# A night run when a local model goes first, one at a time, with pauses:
+#   caffeinate -i certo bench --config docs/benchmark/bench-0.2.6-auto-fit.yaml --pause-between 300
+models_file: docs/benchmark/models-0.2.4-ratings.yaml
+models_list_file: docs/benchmark/models_list-0.2.4-computed.yaml
+task_profiles_file: src/certo/data/task_profiles.yaml
+tasks: all
+repeats: 1
+arms:
+  - {name: auto-fit, strategy: auto}

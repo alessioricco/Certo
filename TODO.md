@@ -227,8 +227,16 @@ layers) are done.
   profiles with needs, `certo models choose` proposing fit orders, done.
   The static comparison is in docs/benchmark/fit-vs-weights-0.2.3.md
   (4 of the 5 goals hold; debugging starts on Sol, not Terra, because
-  Terra's reasoning 3 is an estimate). Left: the live benchmark against
-  the weights rule (local + cloud).
+  Terra's reasoning 3 is an estimate).
+  *Live benchmark (0.2.6, 2026-12-05), not finished:*
+  docs/benchmark/auto-fit-vs-weights-0.2.6.md. Weights: 13 of 13
+  verified, $1.53. Fit: 5 of 13 tasks run (hidden tests 5/5, verified
+  4/5, $0.25 against $0.89 on the same tasks, 48.7 min against 14.2);
+  qwen3.8 ran out of 30 minutes on `library-loans`. Left: the other 8
+  fit tasks on a night slot (`certo bench --resume --out
+  bench-results/20261205-auto-fit`), then decide whether the default
+  profile should accept a slow local model, and whether a run that
+  ends `budget_exhausted` should move to the next model.
 - **D. No ratings for the user to keep** (the Author, 2026-11-14:
   "this is annoying"). Users keep a full copy of the model list that
   drifts from Certo's (the Author's copy rated Terra 4/4, the example
