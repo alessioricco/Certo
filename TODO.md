@@ -466,12 +466,15 @@ database).
   matters). Done when the bench shows less of the budget spent on
   repeated full runs and no milestone `budget_exhausted` for that
   reason, or the note is dropped.
-- **Measure the scratch folder** (0.2.5: the agent is told to keep logs
-  and throwaway scripts in `.certo/scratch/`, which Certo makes, in runs
-  that save their state). Bench it as two arms, `scratch_folder: true`
-  and unset, on a local and a cloud model, with milestone tasks (where
-  the 38 stray logs were seen, a user's project, 2026-11-14). Done when
-  it shows no loss and fewer files left at the project's top.
+- **Measure the scratch folder where stray files appear** (0.2.5: the
+  agent is told to keep logs and throwaway scripts in `.certo/scratch/`).
+  Measured 2026-12-05 (`docs/benchmark/scratch-folder-0.2.6.md`): no
+  harm on Haiku (6/6 both arms, same time and cost), but no run in any
+  arm left a stray file, so the tasks can't show a gain; the folder was
+  never used. Next: a task that makes the agent save output (a browser
+  suite, a server to start, as in the user's project of 2026-11-14 with
+  its 38 logs). Done when it shows fewer files left at the project's
+  top, or the instruction is dropped.
 - **Plugins with safeguards** (agreed 2026-10-24, after the independent
   tests bench arm; DECISIONS.md "Plugins: chosen by Certo, copied into the
   project"). Steps: (1) verify-first: that hooks can't fire during

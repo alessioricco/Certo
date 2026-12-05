@@ -1,0 +1,12 @@
+# The local half of bench-0.2.6-scratch-folder-cloud.yaml: qwen3.8 on the
+# expenses app task, in milestones, with and without `.certo/scratch/`.
+# A night run, one at a time, with pauses:
+#   caffeinate -i certo bench --config docs/benchmark/bench-0.2.6-scratch-folder-local.yaml --pause-between 600
+models_file: docs/benchmark/models-0.2.4-ratings.yaml
+models_list_file: docs/benchmark/models_list-0.2.4-computed.yaml
+tasks_dir: app-tasks
+tasks: [expenses]
+repeats: 2
+arms:
+  - {name: qwen-scratch, strategy: single, model: qwen3.8-27b-local, milestones: true, max_task_seconds: 1200, scratch_folder: true}
+  - {name: qwen-no-scratch, strategy: single, model: qwen3.8-27b-local, milestones: true, max_task_seconds: 1200, scratch_folder: false}

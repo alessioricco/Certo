@@ -1,0 +1,15 @@
+# The scratch folder (Certo 0.2.5): in runs that save their state, the agent
+# is told to keep its logs and throwaway scripts in `.certo/scratch/`, which
+# Certo makes. A benchmark run doesn't save state, so the "scratch" arm turns
+# it on (scratch_folder: true) and the other arm leaves it off. Two milestone
+# app tasks: stray files were first seen in a milestone project. Compared:
+# verdicts, hidden tests, and the files left at the top of each project.
+#   certo bench --config docs/benchmark/bench-0.2.6-scratch-folder-cloud.yaml --parallel 3 --max-cost 3
+models_file: docs/benchmark/models-0.2.4-ratings.yaml
+models_list_file: docs/benchmark/models_list-0.2.4-computed.yaml
+tasks_dir: app-tasks
+tasks: [expenses, job-runner]
+repeats: 3
+arms:
+  - {name: haiku-scratch, strategy: single, model: claude-haiku-5-5, milestones: true, max_task_seconds: 900, scratch_folder: true}
+  - {name: haiku-no-scratch, strategy: single, model: claude-haiku-5-5, milestones: true, max_task_seconds: 900, scratch_folder: false}
