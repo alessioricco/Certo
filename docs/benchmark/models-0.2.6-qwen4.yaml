@@ -1,0 +1,8 @@
+# The two local models of the Qwen4 benchmark (Certo 0.2.6), both from
+# Certo's own list, on the Ollama server on another machine on the local
+# network (an NVIDIA DGX Spark, 128 GB). No keys: local models only.
+models:
+  - name: qwen3.8-27b-local
+    base_url: http://turing.local:11434
+  - name: qwen4-35b-local
+    base_url: http://turing.local:11434

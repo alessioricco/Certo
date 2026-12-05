@@ -1,0 +1,16 @@
+# Qwen4 35B-A3B against qwen3.8 27B, the Ollama default of `certo init`:
+# the same bundled tasks, one model per arm, hidden tests. Decides whether
+# qwen4-35b-local's conservative ratings (code 2, as qwen3.8) go up and
+# whether it becomes the default. Before it, on the Ollama machine:
+#   ollama pull qwen4:35b-a3b-q4_K_M
+# A night run, one at a time, with pauses (turing's fan on):
+#   caffeinate -i certo bench --config docs/benchmark/bench-0.2.6-qwen4-local.yaml --out bench-results/20261205-qwen4 --pause-between 180 --stop-at 07:00 --yes
+# 26 runs, about 7 hours; if the night ends first, finish it with
+#   caffeinate -i certo bench --resume --out bench-results/20261205-qwen4 --pause-between 180 --stop-at 07:00 --yes
+models_file: docs/benchmark/models-0.2.6-qwen4.yaml
+models_list_file: src/certo/data/models_list.yaml
+tasks: all
+repeats: 1
+arms:
+  - {name: qwen4, strategy: single, model: qwen4-35b-local}
+  - {name: qwen3.8, strategy: single, model: qwen3.8-27b-local}
