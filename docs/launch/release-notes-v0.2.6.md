@@ -23,6 +23,13 @@ installs the tool: configured but not installed is `unavailable`, not
 `failed`. See
 [Node in detail](../reference/verification-by-language.md#node-in-detail).
 
+## Docs: installing, upgrading and removing Certo
+
+A new guide gathers what was spread over several pages: install with uv
+or pip (Windows too), the optional parts and what each is for,
+upgrading, and removing Certo and its settings:
+[Install, upgrade and remove Certo](../guides/install-and-upgrade.md).
+
 ## Changed: benchmark cost estimates from earlier results
 
 The plan `certo bench` prints prices a model with no measured runs on

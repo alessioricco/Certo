@@ -43,7 +43,9 @@ certo 0.1.19
 
 This page needs version 0.1.19 or newer. If you see an older version, run
 `uv tool install --upgrade certo`, or `pip install -U certo` with the
-`pip` of the environment Certo is in.
+`pip` of the environment Certo is in. Windows commands, the optional
+parts (Docker, the server), upgrading and removing Certo are in
+[Install, upgrade and remove Certo](guides/install-and-upgrade.md).
 
 ## 2. Save your settings: `certo init`
 

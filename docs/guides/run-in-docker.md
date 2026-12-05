@@ -36,7 +36,8 @@ uv tool install "certo[sandbox]"      # or: pip install "certo[sandbox]"
 If Certo is already installed without it, install it again with the
 extra: `uv tool install --force "certo[sandbox]"`, or
 `pip install "certo[sandbox]"` in the same environment. Your settings
-and model files stay as they are.
+and model files stay as they are. More on installing:
+[Install, upgrade and remove Certo](install-and-upgrade.md).
 
 **3. A model the container can reach.** Set up a model as for any run
 (`certo init`). In Docker mode the model is called from inside the

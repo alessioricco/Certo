@@ -100,6 +100,7 @@ takes you from install to your first verified project.
 | Check what another AI tool wrote (Claude Code, Cursor, Aider...) | [Check another AI tool's work](guides/verify-another-tools-work.md) |
 | Add my own pass/fail rules for a task | [Acceptance checks](guides/acceptance-checks.md) |
 | Check the work with tests written before the build | [Independent tests](guides/independent-tests.md) |
+| Install on Windows, add an optional part, upgrade or remove Certo | [Install, upgrade and remove](guides/install-and-upgrade.md) |
 | Run the agent inside a container | [Run in Docker](guides/run-in-docker.md) |
 | Call Certo over HTTP | [Run as a server](guides/run-as-a-server.md) |
 | Use Certo from an editor or an agent | [Use Certo over MCP](guides/use-certo-over-mcp.md) |
