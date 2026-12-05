@@ -136,6 +136,41 @@ counts only that model. Each run's record has its `task_profile` and the
 models it used, first the one it started on; `results.md` counts how many
 runs started on each model.
 
+### `strategy: best_of`
+
+One model, several attempts at the same task: each attempt is a normal
+Certo run that starts from the task's starting files, not from the
+attempt before, and Certo's verdict picks. The first `verified` attempt
+is kept and no more attempts run. When none is `verified`, the kept
+attempt is the first `inconclusive` or `unchanged` one, else the first
+`failed` one, else the first of the others. The hidden tests then grade
+the kept attempt, as for every arm.
+
+| Key | Meaning |
+|---|---|
+| `model` | The model, by its name in the model files. |
+| `attempts` | How many attempts at most, from 2 to 5. |
+
+```yaml
+arms:
+  - name: three-tries
+    strategy: best_of
+    model: qwen-local
+    attempts: 3
+```
+
+Each attempt has the whole time budget (`max_task_seconds`), so a run
+can take `attempts` times as long, and the run's time, tokens and cost
+count every attempt. The plan's "at most" cost counts every attempt
+too, and gives no likely cost. Each run's record lists its attempts
+under `attempts`: `number`, `verdict`, and `picked: true` on the one
+kept. With `milestones: true`, each milestone gets its own attempts,
+each from the files as they were when that milestone began.
+
+Next to a `single` arm with the same model, it shows what more attempts
+buy and what they cost. It can't help when Certo's own checks are
+fooled: a wrong attempt that ends `verified` is kept.
+
 ## How models are used
 
 - The arm's model is taken from the model files: its id, ratings,
@@ -153,8 +188,8 @@ runs started on each model.
   settings (`cost_axis`, `max_rungs`) are used only by a derived
   `escalate` arm, to build its ladder.
 
-## Strategies to come
+## More strategies
 
 Strategies are a small registry in Certo's code, so new ones can be added
-without changing how the benchmark runs, for example `best_of` (several
-attempts, the verifier picks). `single`, `escalate` and `auto` exist today.
+without changing how the benchmark runs. `single`, `escalate`, `auto`
+and `best_of` exist today.

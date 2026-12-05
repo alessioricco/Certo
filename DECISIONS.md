@@ -2403,3 +2403,15 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   qwen3.8 `todo-deps` projects of 2026-11-23: three now fail the hidden
   tests, as the replay in `docs/benchmark/cli-entry-points-0.2.6.md`
   found. Earlier `todo-deps` pass rates on qwen3.8 are too high by that.
+- **`best_of`: attempts one after the other, in the run's own folder**
+  (2026-12-05, 0.2.6, bench only). The first `verified` attempt wins and
+  stops the run, so a passing first attempt costs what `single` costs;
+  running all N and choosing among several `verified` ones would need a
+  second judge, which Certo doesn't have (the hidden tests must not
+  choose). With no `verified` attempt the kept one is ranked
+  inconclusive/unchanged, then failed, then the rest, the earlier first.
+  Every attempt runs in the same folder, with the starting files and the
+  best attempt so far set aside, because a Python environment made in a
+  copy would hold the copy's path. Each attempt has the whole time
+  budget: sharing it would change what one attempt can do, and the arm
+  next to it is a `single` run with that budget.

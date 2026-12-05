@@ -231,6 +231,7 @@ def _combined_attempt(attempts: list[AttemptResult]) -> AttemptResult:
         run_summary=combine_summaries(summaries) if summaries else None,
         models_used=tuple(dict.fromkeys(m for a in attempts for m in a.models_used)),
         rungs=tuple(r for a in attempts for r in a.rungs),
+        attempts=tuple(x for a in attempts for x in a.attempts),
         final_rung=last.final_rung,
         independent_tests=last.independent_tests,
         task_profile=last.task_profile,
@@ -430,6 +431,9 @@ def execute_run(
         # Escalation only: every rung that ran, and which one gave the verdict.
         "rungs": list(attempt.rungs) if attempt else [],
         "final_rung": attempt.final_rung if attempt else None,
+        # best_of only: every attempt that ran, and which one was kept
+        # (in milestones: each milestone's attempts, one after the other).
+        "attempts": list(attempt.attempts) if attempt else [],
         # Auto only: the task profile the task was classified as.
         "task_profile": attempt.task_profile if attempt else None,
         # Arms with independent_tests: their result (report only), or None.
@@ -674,9 +678,19 @@ def _print_plan(
             costs.append(per_run or 0.0)
             parts.append(f"{name} ({entry.model}, {price})")
         worst = sum(costs)
+        if arm.strategy == "best_of":
+            worst *= arm.params["attempts"]
         at_most += worst * runs
         note = ""
-        if arm.strategy == "escalate":
+        if arm.strategy == "best_of":
+            # A verified first attempt ends the run, so one attempt is the
+            # least a run costs, not the likely cost: no history says more.
+            likely_known = False
+            note = (
+                f" (up to {arm.params['attempts']} attempts each, stopping at the first "
+                f"verified one; at most ~${worst:.2f} per run if every attempt runs)"
+            )
+        elif arm.strategy == "escalate":
             derived = arm.params.get("models") is None
             rates = [history[n][0] / history[n][1] if n in history else None for n in names]
             expected = likely_ladder_cost(costs, rates)

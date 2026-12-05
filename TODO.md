@@ -316,9 +316,13 @@ layers) are done.
   models with no recorded runs. Starter issue:
   [#10](https://github.com/alessioricco/certo/issues/10) (say on it that
   the first part is done before someone picks it up).
-- **Bench strategy `best_of`**: N attempts, the verifier picks. Next entry
-  in `bench_strategies.STRATEGIES`. Benchmark on local and cloud before
-  release.
+- **Measure the bench strategy `best_of`** (0.2.6: one model, up to N
+  attempts from the same files, the first `verified` one kept). Built,
+  not benchmarked. Bench it next to a `single` arm of the same model, on
+  the tasks `qwen3.8` fails some of the time (task set v2's larger
+  tasks), local at night and cloud by day. Done when a record page says
+  what the extra attempts solve and cost; then decide whether a run
+  mode outside the benchmark is worth building.
 - **Per-tier tuning for small models.** Shorter prompts and stricter
   tool-call repair, gated by model tier and measured on both tiers.
 - **Measured speed and context in the catalog**, filled from real runs,

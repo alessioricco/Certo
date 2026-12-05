@@ -51,6 +51,13 @@ arms:
   # - name: picked
   #   strategy: auto
   #   models: [qwen3.8-27b-local, gpt-6-luna]
+  # strategy: best_of = one model, several attempts from the same starting
+  # files; the first one Certo says is verified is kept. Each attempt has
+  # the whole time budget, and every attempt's cost counts.
+  # - name: three-tries
+  #   strategy: best_of
+  #   model: qwen3.8-27b-local
+  #   attempts: 3
 
 # Optional: a folder of your own tasks instead of the bundled set, in the
 # same shape (task.md, starter/, hidden_tests/, reference/).

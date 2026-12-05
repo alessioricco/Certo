@@ -2,6 +2,15 @@
 
 Not released yet.
 
+## New: a benchmark strategy with several attempts
+
+`strategy: best_of` in a benchmark file gives one model up to five
+attempts at each task, each from the task's starting files; the first
+attempt Certo says is `verified` is kept. Next to a `single` arm of the
+same model it shows what more attempts solve and what they cost. Not
+measured yet. See
+[`strategy: best_of`](../reference/bench-yaml.md#strategy-best_of).
+
 ## New: a settings file for the MCP server
 
 `certo mcp --settings FILE` gives one MCP server its own settings file,

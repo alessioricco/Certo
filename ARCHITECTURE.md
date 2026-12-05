@@ -371,11 +371,13 @@ given design was chosen.
   `certo_hidden_<name>.rs` and run with `cargo test --test`. Only hidden
   tests run, and a run of zero tests is an `error`. `bench_config.py` validates `bench.yaml` against
   `models.yaml` names; `bench_strategies.STRATEGIES` is the registry
-  (`single`, `escalate`), each strategy building an explicit `Config` from the
+  (`single`, `escalate`, `auto`, `best_of`), each strategy building an explicit `Config` from the
   catalog entry (`run_config`, Certo defaults, isolated skill dirs, no
   `.env`; `arm_config` adds the arm-level `independent_tests`, which
   `bench_config` keeps out of params when off so old fingerprints still
-  match). `bench.py` runs repeat-major, one JSON per run (atomic write),
+  match). `BestOfStrategy` runs every attempt in the run's own workspace
+  (a venv holds its path), with the starting files and the best
+  unverified attempt set aside under the isolation folder. `bench.py` runs repeat-major, one JSON per run (atomic write),
   workspace snapshots, `--max-cost`, `--stop-at`, `--parallel` (cloud-only),
   `--resume` (fingerprint + task-set hash must match), each run's
   conversation in `runs/transcripts/<run_id>.json` (0.1.15). `bench_report.py`

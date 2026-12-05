@@ -1380,3 +1380,115 @@ def test_a_key_named_in_the_models_file_can_come_from_the_folder_env(tmp_path, m
     assert "Configuration error" not in out.err
     assert "Benchmark plan" in out.out
     assert code == 1  # not a terminal: shown, not started
+
+
+# --- strategy: best_of ----------------------------------------------------
+
+BEST_OF_ARM = "  - {name: b, strategy: best_of, model: cloud-a, attempts: 3}\n"
+
+
+class _Attempts:
+    """A fake pipeline for best_of: each call records the files it starts
+    from, writes `attempt.txt` with its number, and returns the next verdict."""
+
+    def __init__(self, verdicts):
+        self.verdicts = list(verdicts)
+        self.started_with: list[list[str]] = []
+
+    def __call__(self, task_text, *, cfg):
+        workspace = Path(cfg.workspace)
+        self.started_with.append(sorted(p.name for p in workspace.iterdir()))
+        number = len(self.started_with)
+        (workspace / "attempt.txt").write_text(str(number))
+        return SimpleNamespace(
+            verification_state=self.verdicts[number - 1],
+            retries_used=1,
+            run_summary=_summary(0.25),
+            tool_call_reminders=2,
+        )
+
+
+def _best_of(tmp_path, verdicts, arm=BEST_OF_ARM):
+    from certo.bench_strategies import STRATEGIES, RunContext
+
+    config = load_bench_config(_bench_file(tmp_path, arm))
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    (workspace / "starter.txt").write_text("as given")
+    stream = _Attempts(verdicts)
+    ctx = RunContext("t", str(workspace), config.catalog, str(tmp_path / "iso"), stream)
+    result = STRATEGIES["best_of"].run(ctx, config.arms[0].params)
+    return result, stream, workspace
+
+
+def test_best_of_stops_at_the_first_verified_attempt(tmp_path):
+    result, stream, workspace = _best_of(tmp_path, ["failed", "verified", "verified"])
+
+    assert result.verification_state == "verified"
+    assert (workspace / "attempt.txt").read_text() == "2"
+    # Every attempt starts from the starting files, not from the one before.
+    assert stream.started_with == [["starter.txt"], ["starter.txt"]]
+    assert [(a["verdict"], a["picked"]) for a in result.attempts] == [
+        ("failed", False),
+        ("verified", True),
+    ]
+    # Everything both attempts spent is counted.
+    assert result.run_summary.total_cost == pytest.approx(0.5)
+    assert (result.retries_used, result.tool_call_reminders) == (2, 4)
+    assert result.models_used == ("cloud-a",)
+    assert not (tmp_path / "iso" / "best_of").exists()
+
+
+def test_best_of_with_no_verified_attempt_keeps_the_best_ranked(tmp_path):
+    result, stream, workspace = _best_of(tmp_path, ["timed_out", "inconclusive", "failed"])
+
+    assert result.verification_state == "inconclusive"
+    assert (workspace / "attempt.txt").read_text() == "2"
+    assert (workspace / "starter.txt").read_text() == "as given"
+    assert len(stream.started_with) == 3
+    assert [a["picked"] for a in result.attempts] == [False, True, False]
+    assert result.run_summary.total_cost == pytest.approx(0.75)
+
+
+def test_best_of_keeps_the_earlier_of_two_equal_attempts(tmp_path):
+    result, _, workspace = _best_of(tmp_path, ["failed", "failed", "failed"])
+
+    assert (workspace / "attempt.txt").read_text() == "1"
+    assert [a["picked"] for a in result.attempts] == [True, False, False]
+
+
+def test_best_of_verified_at_once_runs_one_attempt(tmp_path):
+    result, stream, workspace = _best_of(tmp_path, ["verified"])
+
+    assert len(stream.started_with) == 1
+    assert result.attempts == ({"number": 1, "verdict": "verified", "picked": True},)
+    assert (workspace / "attempt.txt").read_text() == "1"
+
+
+@pytest.mark.parametrize("attempts", ["1", "6", "true", "2.5", "'3'"])
+def test_best_of_refuses_a_bad_attempts_number(tmp_path, attempts):
+    arm = "  - {name: b, strategy: best_of, model: cloud-a, attempts: %s}\n" % attempts
+    with pytest.raises(Exception, match="'attempts' must be a whole number from 2 to 5"):
+        load_bench_config(_bench_file(tmp_path, arm))
+    with pytest.raises(Exception, match="'attempts' must be"):
+        load_bench_config(
+            _bench_file(tmp_path, "  - {name: b, strategy: best_of, model: cloud-a}\n")
+        )
+
+
+def test_a_best_of_run_is_graded_and_recorded_with_its_attempts(tmp_path, project_venv, capsys):
+    model = FakeModel(project_venv, verdicts=("failed", "verified"))
+    out = tmp_path / "out"
+
+    assert _run(_bench_file(tmp_path, BEST_OF_ARM), out, model) == 0
+
+    (record,) = _records(out)
+    assert record["strategy"] == "best_of"
+    assert record["verdict"] == "verified" and record["hidden_tests"]["passed"]
+    assert [(a["number"], a["verdict"], a["picked"]) for a in record["attempts"]] == [
+        (1, "failed", False),
+        (2, "verified", True),
+    ]
+    assert record["cost"] == pytest.approx(0.5)
+    plan = capsys.readouterr().out
+    assert "up to 3 attempts each, stopping at the first verified one" in plan

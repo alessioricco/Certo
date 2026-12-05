@@ -101,7 +101,7 @@ def test_unknown_strategy_lists_the_known_ones(tmp_path):
     bench = "arms:\n  - {name: a, strategy: cascade, models: [cloud]}\n"
     with pytest.raises(
         BenchConfigError,
-        match="unknown strategy 'cascade'.*Known strategies: auto, escalate, single",
+        match="unknown strategy 'cascade'.*Known strategies: auto, best_of, escalate, single",
     ):
         load_bench_config(_write(tmp_path, bench))
 
@@ -356,10 +356,10 @@ def test_single_strategy_defaults_tool_call_reminders_when_the_outcome_lacks_it(
 
 
 def test_a_new_strategy_is_one_registry_entry(tmp_path, monkeypatch):
-    """The design promise: adding e.g. best_of needs no change elsewhere."""
+    """The design promise: adding one needs no change elsewhere."""
 
-    class BestOf:
-        name = "best_of"
+    class Vote:
+        name = "vote"
         description = "test only"
 
         def parse(self, arm, catalog, where):
@@ -375,8 +375,8 @@ def test_a_new_strategy_is_one_registry_entry(tmp_path, monkeypatch):
         def run(self, ctx, params):
             raise NotImplementedError
 
-    monkeypatch.setitem(STRATEGIES, "best_of", BestOf())
-    bench = "arms:\n  - {name: b, strategy: best_of, model: cloud, n: 3}\n"
+    monkeypatch.setitem(STRATEGIES, "vote", Vote())
+    bench = "arms:\n  - {name: b, strategy: vote, model: cloud, n: 3}\n"
     cfg = load_bench_config(_write(tmp_path, bench))
     assert cfg.arms[0].params == {"model": "cloud", "n": 3}
     assert cfg.arms[0].models == ["cloud"]

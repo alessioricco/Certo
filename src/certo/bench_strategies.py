@@ -3,12 +3,13 @@
 A strategy is one entry in `STRATEGIES`. It knows which keys it reads from a
 `bench.yaml` arm (`parse`), which `models.yaml` entries it uses (`models`),
 and how to run one task in a prepared workspace (`run`). The bench runner
-only uses this interface, so a later strategy, such as `best_of` (N
-attempts, the verifier picks), is one new class and one new entry here,
-with no change to the runner. `single` is one model; `escalate` climbs a
-ladder of models (escalation.py), explicit or derived from the ratings
-(the same ladder for every task); `auto` picks a model per task from the
-task profiles, with fallbacks, as `certo --auto-model` does.
+only uses this interface, so a later strategy is one new class and one new
+entry here, with no change to the runner. `single` is one model; `escalate`
+climbs a ladder of models (escalation.py), explicit or derived from the
+ratings (the same ladder for every task); `auto` picks a model per task
+from the task profiles, with fallbacks, as `certo --auto-model` does;
+`best_of` gives one model several attempts from the same files, and
+Certo's verdict picks.
 
 Models always come from the `models.yaml` catalog, by name, and reach the
 normal Certo pipeline as an explicit configuration: never through `.env`.
@@ -19,6 +20,7 @@ caller, so this module is testable with a fake.
 from __future__ import annotations
 
 import os
+import shutil
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any, Protocol
@@ -27,6 +29,7 @@ from .bench_tasks import copy_fresh
 from .config import DEFAULT_MAX_ITERATIONS, ESCALATION_HANDOFFS, Config, override_llm
 from .escalation import derive_ladder, ladder_from_models
 from .model_catalog import ModelCatalog, ModelCatalogEntry
+from .run_summary import combine_summaries
 
 
 class BenchConfigError(ValueError):
@@ -74,6 +77,8 @@ class AttemptResult:
     # How many tool-call reminders the run's conversation(s) were sent
     # (TaskOutcome.tool_call_reminders; summed over rungs for an escalation).
     tool_call_reminders: int = 0
+    # best_of only: one dict per attempt that ran (number, verdict, picked).
+    attempts: tuple[dict[str, Any], ...] = ()
 
 
 class Strategy(Protocol):
@@ -345,7 +350,98 @@ class AutoStrategy:
         )
 
 
+BEST_OF_MAX_ATTEMPTS = 5
+
+# Which unverified attempt to keep when none is `verified`: one Certo
+# couldn't confirm before one whose checks failed, and both before a run
+# that ended some other way. Equal ranks keep the earlier attempt.
+_BEST_OF_RANK = {"verified": 0, "inconclusive": 1, "unchanged": 1, "failed": 2}
+
+
+def _verdict_rank(verdict: str) -> int:
+    return _BEST_OF_RANK.get(verdict, 3)
+
+
+class BestOfStrategy:
+    """One model, up to `attempts` normal Certo runs, each from the same
+    starting files; Certo's verdict picks. The first `verified` attempt
+    wins and no more run; with none, the best-ranked attempt's files are
+    kept (`_BEST_OF_RANK`). Each attempt has the whole time budget, and
+    everything every attempt spent is counted.
+
+    Every attempt runs in the run's own folder, never in a copy: a Python
+    environment made there holds its full path. The starting files and
+    the best attempt so far wait in the run's isolation folder."""
+
+    name = "best_of"
+    description = "one model, several attempts from the same files; Certo's verdict picks"
+
+    def parse(self, arm, catalog, where):
+        reject_unknown_keys(arm, {"model", "attempts"}, where)
+        attempts = arm.get("attempts")
+        if (
+            isinstance(attempts, bool)
+            or not isinstance(attempts, int)
+            or not 2 <= attempts <= BEST_OF_MAX_ATTEMPTS
+        ):
+            raise BenchConfigError(
+                f"{where}: 'attempts' must be a whole number from 2 to {BEST_OF_MAX_ATTEMPTS}."
+            )
+        return {"model": model_name(arm, "model", catalog, where), "attempts": attempts}
+
+    def models(self, params):
+        return [params["model"]]
+
+    def run(self, ctx, params):
+        entry = ctx.catalog[params["model"]]
+        cfg = arm_config(entry, ctx, params)
+        store = os.path.join(ctx.isolation_dir, "best_of")
+        start, kept = os.path.join(store, "start"), os.path.join(store, "kept")
+        shutil.rmtree(store, ignore_errors=True)
+        copy_fresh(ctx.workspace, start, symlinks=True)
+
+        outcomes: list[Any] = []
+        best: int | None = None  # index in outcomes of the attempt in `kept`
+        picked: int | None = None
+        for number in range(1, params["attempts"] + 1):
+            if number > 1:
+                copy_fresh(start, ctx.workspace, symlinks=True)
+            outcome = ctx.stream(ctx.task_text, cfg=cfg)
+            outcomes.append(outcome)
+            if outcome.verification_state == "verified":
+                picked = number - 1
+                break
+            better = best is None or _verdict_rank(outcome.verification_state) < _verdict_rank(
+                outcomes[best].verification_state
+            )
+            if better:
+                shutil.rmtree(kept, ignore_errors=True)
+                shutil.move(ctx.workspace, kept)
+                best = number - 1
+            else:
+                shutil.rmtree(ctx.workspace, ignore_errors=True)
+        if picked is None:
+            picked = best
+            shutil.move(kept, ctx.workspace)
+        shutil.rmtree(store, ignore_errors=True)
+
+        chosen = outcomes[picked]
+        summaries = [o.run_summary for o in outcomes if o.run_summary is not None]
+        return AttemptResult(
+            verification_state=chosen.verification_state,
+            retries_used=sum(o.retries_used for o in outcomes),
+            run_summary=combine_summaries(summaries) if summaries else None,
+            models_used=(entry.name,),
+            independent_tests=getattr(chosen, "independent_tests", None),
+            tool_call_reminders=sum(getattr(o, "tool_call_reminders", 0) for o in outcomes),
+            attempts=tuple(
+                {"number": i + 1, "verdict": o.verification_state, "picked": i == picked}
+                for i, o in enumerate(outcomes)
+            ),
+        )
+
+
 # The registry. A new strategy is one more entry.
 STRATEGIES: dict[str, Strategy] = {
-    s.name: s for s in (SingleStrategy(), EscalateStrategy(), AutoStrategy())
+    s.name: s for s in (SingleStrategy(), EscalateStrategy(), AutoStrategy(), BestOfStrategy())
 }
