@@ -259,7 +259,14 @@ given design was chosen.
 - **`model_selection.py`** — the SDK-touching layer: `ModelChain` is a
   forward-only cursor over one task's ranked candidates (scored once, never
   re-scored mid-task), `.advance()` logs a `ModelDecisionRecord` (never
-  carries secrets). `config_for_entry()` passes `""` (not `None`) for an
+  carries secrets). `.share_stop()` fixes when a candidate with another
+  after it must hand over (half of the time left when it first runs, per
+  deadline, so each milestone shares its own budget); runner.py's
+  `_model_stop` gives that to `stop_at_deadline` instead of the run's
+  deadline, and at the end of a share switches the model in the same
+  conversation and sends `_OUT_OF_SHARE_MESSAGE` (decision kind
+  `escalation_out_of_time`). The wrap-up message still follows the run's
+  own deadline, so only the last model gets it. `config_for_entry()` passes `""` (not `None`) for an
   unset field so a keyless local model can't inherit a stale API key.
   `write_model_decisions()` rewrites `MODEL_DECISIONS.md` from the full list
   every time (never appends). With a `probe`, `.skip_unreachable()` (also

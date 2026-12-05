@@ -33,7 +33,7 @@ class ModelDecisionRecord:
     `MODEL_DECISIONS.md` or attach to `TaskOutcome`."""
 
     # "initial" | "escalation_api_failure" | "escalation_quality_failure" |
-    # "skipped_unreachable" (--auto-model), or "ladder" | "climb_quality_failure" |
+    # "escalation_out_of_time" | "skipped_unreachable" (--auto-model), or "ladder" | "climb_quality_failure" |
     # "climb_provider_failure" | "escalation_stop" (--escalate)
     kind: str
     timestamp: str  # ISO-8601 UTC
@@ -100,6 +100,8 @@ class ModelChain:
         # how far it is below them (0: it fits), not a weighted score.
         self._needs = dict(needs or {})
         self.decisions: list[ModelDecisionRecord] = []
+        # When each candidate must hand the task on (`share_stop`).
+        self._share_stops: dict[tuple[int, float], float] = {}
 
     @property
     def candidates(self) -> tuple[ModelCatalogEntry, ...]:
@@ -112,6 +114,20 @@ class ModelChain:
     @property
     def exhausted(self) -> bool:
         return self._index >= len(self._ranked) - 1
+
+    def share_stop(self, now: float, deadline: float, share: float) -> tuple[float, bool]:
+        """When the current candidate must hand the task to the next one:
+        after `share` of the time left before `deadline` when it first
+        runs, or `deadline` itself for the last candidate. Fixed per
+        candidate and deadline; the second value says it was set by this
+        call. Times are `time.monotonic()` timestamps."""
+        if self.exhausted or deadline == float("inf"):
+            return deadline, False
+        key = (self._index, deadline)
+        new = key not in self._share_stops
+        if new:
+            self._share_stops[key] = now + max(0.0, deadline - now) * share
+        return self._share_stops[key], new
 
     def _scored_ranking(self) -> tuple[tuple[str, float], ...]:
         if self._needs:

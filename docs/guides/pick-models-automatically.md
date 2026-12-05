@@ -272,7 +272,7 @@ Models, in the order --auto-model tries them (the least costly of the models tha
   2. claude-haiku (below: reasoning 3 < 4, cost 4.9)
   3. gpt-luna (below: reasoning 3 < 4, code 3 < 4, cost 4.9)
   4. qwen-local (below: reasoning 3 < 4, code 2 < 4, cost 5)
-The first model runs the task. The next one takes over if its provider fails, or makes the fix attempt when the current model's work fails Certo's checks.
+The first model runs the task. The next one takes over if its provider fails or it uses up its share of the time (half of what is left), or makes the fix attempt when the current model's work fails Certo's checks.
 ```
 
 For a task file written in milestones, it also gives each milestone's
@@ -371,7 +371,8 @@ removes those of the milestones after it.
 ## Automatic choice or escalation?
 
 `--auto-model` picks the best fit for each task up front and switches only
-on errors or failed fix attempts, inside one conversation. To run a task
+on errors, failed fix attempts, or when a model uses up its share of the
+time (half of what is left when it starts), inside one conversation. To run a task
 on a list of models in order, moving to the next only when a model's work
 fails verification or its provider fails (for example a cheap model
 first), use [escalation](escalate-between-models.md) instead:

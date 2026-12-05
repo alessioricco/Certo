@@ -2,6 +2,20 @@
 
 Not released yet.
 
+## Changed: `--auto-model` moves on when a model is too slow
+
+With `--auto-model`, a model that has another one after it now gets half
+of the time left when it starts, as a rung of `--escalate` does. When it
+uses that up without finishing, the next model goes on in the same
+conversation, from the files and steps the first one left. Before, a
+slow model could use the whole time budget and the run ended
+`budget_exhausted` with no other model tried: in a benchmark run a local
+model did that on a task a cloud model finished in 8 minutes
+([record](../benchmark/auto-fit-vs-weights-0.2.6.md)). The last model in
+the order still gets all the time that is left. Not under `--execution
+docker`, where Certo can't switch models during a run. See
+[Auto-model or escalation](../concepts/auto-model-or-escalation.md).
+
 ## New: a benchmark strategy with several attempts
 
 `strategy: best_of` in a benchmark file gives one model up to five

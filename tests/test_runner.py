@@ -17,6 +17,7 @@ import json
 import logging
 import os
 import threading
+import time
 from contextlib import nullcontext
 from types import SimpleNamespace
 from typing import ClassVar
@@ -3019,6 +3020,86 @@ def test_quality_failure_escalates_during_verify_retry(monkeypatch, tmp_path):
     kinds = [d.kind for d in outcome.model_decisions]
     assert kinds == ["initial", "escalation_quality_failure"]
     assert outcome.verification_state == "verified"
+
+
+class _OutOfShareConversation(_SwitchableConversation):
+    """Its first run goes on until Certo pauses it; later runs finish."""
+
+    def pause(self) -> None:
+        self.state.execution_status = ConversationExecutionStatus.PAUSED
+
+    def run(self) -> None:
+        self.run_calls += 1
+        if self.run_calls > 1:
+            self.state.execution_status = ConversationExecutionStatus.FINISHED
+            return
+        self.state.execution_status = ConversationExecutionStatus.RUNNING
+        waited_until = time.monotonic() + 5
+        while (
+            self.state.execution_status != ConversationExecutionStatus.PAUSED
+            and time.monotonic() < waited_until
+        ):
+            time.sleep(0.01)
+
+
+def test_auto_model_hands_over_when_a_model_uses_up_its_share_of_the_time(monkeypatch, tmp_path):
+    conversation = _OutOfShareConversation([])
+    _stub_stream_task_dependencies(monkeypatch, conversation, tmp_path)
+    notices: list[str] = []
+
+    outcome = runner.stream_task(
+        "do the thing",
+        cfg=_cfg(
+            workspace=str(tmp_path),
+            model_selection="auto",
+            max_task_seconds=2,
+            **_catalog_files(tmp_path),
+        ),
+        on_message=lambda m: notices.append(str(getattr(m, "content", m))),
+    )
+
+    assert conversation.run_calls == 2
+    assert len(conversation.switched_llms) == 1
+    assert [d.kind for d in outcome.model_decisions] == ["initial", "escalation_out_of_time"]
+    assert "used up its share of the time" in conversation.sent_messages[-1]
+    assert outcome.verification_state == "verified"
+
+
+def test_a_model_with_no_other_after_it_has_the_whole_time(tmp_path):
+    from certo.model_selection import ModelChain
+
+    files = _catalog_files(tmp_path)
+    catalog = runner.load_checked_catalog(files["models_file"], files["models_list_file"])
+    chain = ModelChain(list(catalog.models[:2]), task_profile="default", weights={})
+    stop, new = chain.share_stop(100.0, 200.0, 0.5)
+    assert (stop, new) == (150.0, True)
+    # Fixed once set, whatever the time of the later call.
+    assert chain.share_stop(140.0, 200.0, 0.5) == (150.0, False)
+    # Another deadline (the next milestone) starts a new share.
+    assert chain.share_stop(300.0, 400.0, 0.5) == (350.0, True)
+    chain.advance(kind="escalation_out_of_time", reason="x")
+    assert chain.share_stop(160.0, 200.0, 0.5) == (200.0, False)
+    # No time limit: nothing to share.
+    first = ModelChain(list(catalog.models[:2]), task_profile="default", weights={})
+    assert first.share_stop(1.0, float("inf"), 0.5) == (float("inf"), False)
+
+
+def test_execution_in_docker_gives_the_model_the_whole_time(tmp_path):
+    from certo.model_selection import ModelChain
+
+    files = _catalog_files(tmp_path)
+    catalog = runner.load_checked_catalog(files["models_file"], files["models_list_file"])
+    chain = ModelChain(list(catalog.models[:2]), task_profile="default", weights={})
+    deadline = time.monotonic() + 60
+    cfg = _cfg(execution="docker")
+    assert (
+        runner._model_stop(_SwitchableConversation([]), cfg, lambda _m: None, chain, deadline)
+        == deadline
+    )
+    assert (
+        runner._model_stop(_SwitchableConversation([]), _cfg(), lambda _m: None, None, deadline)
+        == deadline
+    )
 
 
 def test_auto_model_switches_after_a_step_limit_stop_with_failing_checks(monkeypatch, tmp_path):

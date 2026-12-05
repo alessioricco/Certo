@@ -318,7 +318,8 @@ def print_task_routing(out: TextIO, task_text: str, project_dir: str = "") -> bo
         print(f"  {i}. {name} ({note})", file=out)
     print(
         "The first model runs the task. The next one takes over if its provider "
-        "fails, or makes the fix attempt when the current model's work fails Certo's checks.",
+        "fails or it uses up its share of the time (half of what is left), or makes the "
+        "fix attempt when the current model's work fails Certo's checks.",
         file=out,
     )
     if ranked_entries:

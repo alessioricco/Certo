@@ -234,9 +234,11 @@ layers) are done.
   4/5, $0.25 against $0.89 on the same tasks, 48.7 min against 14.2);
   qwen3.8 ran out of 30 minutes on `library-loans`. Left: the other 8
   fit tasks on a night slot (`certo bench --resume --out
-  bench-results/20261205-auto-fit`), then decide whether the default
-  profile should accept a slow local model, and whether a run that
-  ends `budget_exhausted` should move to the next model.
+  bench-results/20261205-auto-fit`). Decided 2026-12-05: the default
+  profile keeps accepting a slow local model, and a model that uses up
+  half the time now hands over to the next (DECISIONS.md). The 5 fit
+  runs were made before that change: run `library-loans` again with
+  it, to see the hand-over live (never seen live yet).
 - **D. No ratings for the user to keep** (the Author, 2026-11-14:
   "this is annoying"). Users keep a full copy of the model list that
   drifts from Certo's (the Author's copy rated Terra 4/4, the example

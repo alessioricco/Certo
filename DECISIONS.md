@@ -2467,3 +2467,17 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   and never replaces an existing `task_profiles.yaml`. `--with-model`,
   not `--model`, so it can't be mistaken for the model the profiles
   choose.
+- **`--auto-model`: a model that uses up half the time hands over; the
+  default profile still accepts a slow local model** (2026-12-05, the
+  Author's two answers after docs/benchmark/auto-fit-vs-weights-0.2.6.md,
+  where qwen3.8 used the whole 30 minutes of `library-loans`). The
+  default profile keeps `needs: {code: 3}` with no `speed`, so a local
+  model still goes first where it fits: cheaper, and its code passed the
+  hidden tests. The cost of a slow model is bounded instead: a candidate
+  with another after it gets `RUNG_TIME_SHARE` of the time left, as an
+  `--escalate` rung does, and the next one goes on in the same
+  conversation (no new conversation or handoff note: the context is
+  already there). A cloud model that needs more than half the budget is
+  now handed over too; accepted, since the last candidate gets all that
+  is left and the same rule already runs under `--escalate`.
+  Local execution only.

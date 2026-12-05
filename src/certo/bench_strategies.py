@@ -304,8 +304,8 @@ def auto_catalog(catalog: ModelCatalog, names: list[str]) -> ModelCatalog:
 class AutoStrategy:
     """What `certo --auto-model` does: classify the task by its first line
     (task_profiles.yaml), start on the best-rated model for that profile,
-    and fall back to the next on a provider failure or a failed fix
-    attempt. `models: [a, b, ...]` limits the candidates; without it, every
+    and fall back to the next on a provider failure, a failed fix
+    attempt, or when it uses up its share of the time. `models: [a, b, ...]` limits the candidates; without it, every
     active model is one."""
 
     name = "auto"

@@ -98,6 +98,7 @@ from .verification import (
     run_full_verification,
 )
 from .escalation import (
+    RUNG_TIME_SHARE,
     FileChanges,
     ResolvedLadder,
     Rung,
@@ -986,6 +987,63 @@ def _tool_parameters(conversation: Conversation) -> dict[str, set[str]] | None:
         return None
 
 
+_OUT_OF_SHARE_MESSAGE = (
+    "Certo: the model that worked on this task until now used up its share of the time, "
+    "so you go on from here. The task is the same. First look at what is already in the "
+    "project and what the last steps did, then finish what is missing; don't start again."
+)
+
+
+def _out_of_model_share(stop: float, deadline: float) -> bool:
+    """The current model's share of the time is over and the run's isn't."""
+    return stop < deadline and stop <= time.monotonic() < deadline
+
+
+def _model_stop(
+    conversation: Conversation,
+    cfg: Config,
+    emit: Callable[[Message], None],
+    model_chain: ModelChain | None,
+    deadline: float,
+) -> float:
+    """When the conversation's current model must stop: `deadline`, or with
+    `--auto-model` and another candidate left, the end of its share of the
+    time (escalation.RUNG_TIME_SHARE of what is left when it starts, as for
+    a rung of `--escalate`). A model already past its share is replaced
+    here by the next one, which is told to go on: found live 2026-12-05,
+    when a local model used the whole budget of a benchmark task and no
+    other model was tried. Local execution only, like every switch."""
+    if model_chain is None or cfg.execution != "local" or deadline == float("inf"):
+        return deadline
+    while True:
+        now = time.monotonic()
+        stop, new = model_chain.share_stop(now, deadline, RUNG_TIME_SHARE)
+        if new:
+            _emit_notice(
+                emit,
+                f"Certo: {model_chain.current.name} gets {format_duration(stop - now)} of the "
+                f"{format_duration(deadline - now)} left; if it runs out, the next model "
+                "goes on.",
+            )
+        if not _out_of_model_share(stop, deadline):
+            return stop
+        used_up = model_chain.current.name
+        next_entry = model_chain.advance(
+            kind="escalation_out_of_time",
+            reason=f"{used_up} used up its share of the time budget without finishing.",
+        )
+        if next_entry is None:
+            return deadline
+        _emit_notice(
+            emit,
+            f"Certo: {used_up} used up its share of the time budget without finishing; "
+            f"{next_entry.name} goes on.",
+        )
+        conversation.switch_llm(llm_for_entry(cfg, next_entry, usage_id=f"certo:{next_entry.name}"))
+        model_changed(conversation, next_entry.name)
+        conversation.send_message(_OUT_OF_SHARE_MESSAGE)
+
+
 def _run_conversation_once(
     conversation: Conversation,
     cfg: Config,
@@ -1031,11 +1089,14 @@ def _run_conversation_once(
     """
     while True:
         raise_if_cancelled()
+        # With --auto-model, a model with another one after it has a share
+        # of the time; at the end of it the next model goes on.
+        stop = _model_stop(conversation, cfg, emit, model_chain, deadline)
         try:
-            # The run can't outlast `deadline` or the cost limit, and stops
+            # The run can't outlast `stop` or the cost limit, and stops
             # when cancelled: see deadline.py, cost_limit.py and cancel.py.
             with (
-                stop_at_deadline(conversation, deadline),
+                stop_at_deadline(conversation, stop),
                 pause_for_wrap_up(conversation),
                 pause_for_slow_tests(conversation),
                 pause_at_cost_limit(conversation),
@@ -1044,6 +1105,11 @@ def _run_conversation_once(
             ):
                 conversation.run()
             raise_if_cancelled()
+            if (
+                conversation.state.execution_status == ConversationExecutionStatus.PAUSED
+                and _out_of_model_share(stop, deadline)
+            ):
+                continue  # _model_stop hands the task to the next model
             # Paused for the wrap-up message (wrap_up.py): send it, go on.
             if conversation.state.execution_status == ConversationExecutionStatus.PAUSED:
                 wrap_message = take_due_message(conversation)
@@ -1083,6 +1149,8 @@ def _run_conversation_once(
                 # model didn't fail. The work so far is still checked.
                 _CUT_AT_DEADLINE.add(conversation)
                 return
+            if _out_of_model_share(stop, deadline) and isinstance(exc.original_exception, LLMError):
+                continue  # a call cut short at the end of the model's share
             if (
                 model_chain is None
                 or cfg.execution != "local"

@@ -86,7 +86,9 @@ No run in either arm passed Certo's checks and failed the hidden tests.
 - `--auto-model` moves to the next model after a provider failure or a
   failed fix attempt, not when the time runs out, so `library-loans`
   stayed on the local model to the end. No run in either arm moved to
-  a second model.
+  a second model. (After this benchmark Certo was changed: a model with
+  another one after it now hands the task on when it uses up half of
+  the time. These runs were made before that.)
 
 To finish the fit arm, on a night with the local machine free:
 

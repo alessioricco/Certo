@@ -951,7 +951,7 @@ Models, in the order --auto-model tries them (the least costly of the models tha
   1. claude-sonnet-5-5 (fits, cost 3)
   2. gpt-6-luna (below: reasoning 3 < 4, code 3 < 4, cost 4.9)
   3. qwen3.8-27b-local (below: reasoning 3 < 4, code 2 < 4, cost 5)
-The first model runs the task. The next one takes over if its provider fails, or makes the fix attempt when the current model's work fails Certo's checks.
+The first model runs the task. The next one takes over if its provider fails or it uses up its share of the time (half of what is left), or makes the fix attempt when the current model's work fails Certo's checks.
 Measured: fewer than 3 task runs of claude-sonnet-5-5 recorded, so cost estimates are a fixed guess.
 ```
 
