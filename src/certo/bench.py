@@ -628,6 +628,37 @@ def likely_ladder_cost(costs: list[float], climb_rates: list[float | None]) -> f
     return total
 
 
+def earlier_costs(results_root: Path, skip: Path | None = None) -> dict[str, tuple[float, int]]:
+    """From the `cost.json` of earlier benchmarks under `results_root`: for
+    each model id, (average cost of a run, runs it is taken from). Only
+    entries whose cost is complete count; a missing or unreadable file is
+    skipped. `skip` is the folder being planned (its own file on --resume)."""
+    totals: dict[str, list[float]] = {}
+    if not results_root.is_dir():
+        return {}
+    for folder in sorted(results_root.iterdir()):
+        if skip is not None and folder.resolve() == skip.resolve():
+            continue
+        try:
+            data = json.loads((folder / "cost.json").read_text(encoding="utf-8"))
+            entries = data.get("per_model") or []
+        except (OSError, ValueError, AttributeError):
+            continue
+        for entry in entries if isinstance(entries, list) else []:
+            try:
+                model, runs, cost = entry["model"], int(entry["runs"]), float(entry["cost"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not isinstance(model, str) or runs <= 0 or cost < 0:
+                continue
+            if entry.get("complete") is not True:
+                continue
+            total = totals.setdefault(model, [0.0, 0])
+            total[0] += cost
+            total[1] += runs
+    return {model: (cost / runs, int(runs)) for model, (cost, runs) in totals.items()}
+
+
 def _print_plan(
     cfg: BenchConfig, todo: list[PlannedRun], total: int, out_dir: Path
 ) -> dict[str, float | None]:
@@ -643,17 +674,24 @@ def _print_plan(
     at_most, likely, unknown = 0.0, 0.0, []
     likely_known = True
     stats = read_rows()
+    earlier = earlier_costs(out_dir.parent, skip=out_dir)
     guessed = False
+    used_earlier = False
 
     def per_run_cost(entry: ModelCatalogEntry) -> tuple[float | None, MeasuredEstimate | None]:
-        # Measured bench runs of the model when there are enough, else
-        # the fixed guess; a local model costs nothing either way.
-        nonlocal guessed
+        # Measured bench runs of the model when there are enough; else the
+        # average in earlier results next to this one (a results folder
+        # copied from another computer, or runs from before run_stats.csv);
+        # else the fixed guess. A local model costs nothing either way.
+        nonlocal guessed, used_earlier
         measured = measured_estimate(entry.model, "bench", rows=stats)
         if is_local(entry):
             return 0.0, measured
         if measured is not None:
             return measured.cost, measured
+        if entry.model in earlier:
+            used_earlier = True
+            return earlier[entry.model][0], None
         guessed = True
         return estimate_run_cost(entry), None
 
@@ -671,6 +709,11 @@ def _print_plan(
                 unknown.append(name)
             elif measured is not None:
                 price = f"~${per_run:.2f} per run, measured over {measured.runs} runs"
+            elif entry.model in earlier:
+                price = (
+                    f"~${per_run:.2f} per run, the average of {earlier[entry.model][1]} "
+                    "run(s) in earlier results here"
+                )
             else:
                 price = f"~${per_run:.2f} per run"
             if measured is not None and measured.seconds is not None:
@@ -748,7 +791,11 @@ def _print_plan(
             f"and ~{ESTIMATE_OUTPUT_TOKENS // 1000}k output tokens per run)"
         )
     else:
-        line += " (from your measured bench runs)"
+        line += (
+            " (from your measured bench runs and the earlier results here)"
+            if used_earlier
+            else " (from your measured bench runs)"
+        )
     if unknown:
         line += f"; no price known for {', '.join(sorted(set(unknown)))}"
     print(line)

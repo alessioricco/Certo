@@ -23,6 +23,14 @@ installs the tool: configured but not installed is `unavailable`, not
 `failed`. See
 [Node in detail](../reference/verification-by-language.md#node-in-detail).
 
+## Changed: benchmark cost estimates from earlier results
+
+The plan `certo bench` prints prices a model with no measured runs on
+this computer from the earlier results next to the new ones (each
+folder's `cost.json`), before falling back to the fixed guess of 500k
+input tokens a run. See
+[the cost estimate](../guides/benchmark.md#run-it).
+
 ## New: a model drafts your task profiles
 
 `certo models draft-profiles "cheap first, Sonnet only for debugging"`

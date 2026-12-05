@@ -737,6 +737,50 @@ def test_the_plan_uses_measured_bench_runs_when_there_are_enough(
     assert "rough where not measured" in out
 
 
+def _cost_folder(tmp_path, name, per_model, text=None):
+    folder = tmp_path / "results" / name
+    folder.mkdir(parents=True)
+    (folder / "cost.json").write_text(
+        text if text is not None else json.dumps({"per_model": per_model})
+    )
+    return folder
+
+
+def test_earlier_costs_average_complete_entries_and_skip_the_rest(tmp_path):
+    def entry(model, runs, cost, complete=True):
+        return {"name": "x", "model": model, "runs": runs, "cost": cost, "complete": complete}
+
+    _cost_folder(tmp_path, "a", [entry("openai/m", 2, 0.20), entry("openai/n", 1, 9.0, False)])
+    _cost_folder(tmp_path, "b", [entry("openai/m", 6, 1.00), entry("openai/zero", 0, 0.0)])
+    _cost_folder(tmp_path, "broken", None, text="{not json")
+    _cost_folder(tmp_path, "odd", None, text='{"per_model": [{"model": 3}, "x"]}')
+    (tmp_path / "results" / "no-cost-file").mkdir()
+    mine = _cost_folder(tmp_path, "mine", [entry("openai/m", 100, 100.0)])
+
+    costs = bench.earlier_costs(tmp_path / "results", skip=mine)
+
+    assert costs == {"openai/m": (pytest.approx(0.15), 8)}
+    assert bench.earlier_costs(tmp_path / "nowhere") == {}
+
+
+def test_the_plan_prices_an_unmeasured_model_from_earlier_results(tmp_path, monkeypatch, capsys):
+    _cost_folder(
+        tmp_path,
+        "old",
+        [{"name": "b", "model": "openai/test-model-b", "runs": 4, "cost": 0.48, "complete": True}],
+    )
+
+    out = _plan(tmp_path, monkeypatch, capsys)
+
+    assert (
+        "cloud-b (openai/test-model-b, ~$0.12 per run, the average of 4 run(s) in earlier "
+        "results here)" in out
+    )
+    # cloud-a has no history of either kind: still the fixed guess, said as such.
+    assert "cloud-a (anthropic/test-model-a, ~$1.00 per run)" in out
+    assert "rough where not measured" in out
+
+
 def test_meta_keeps_a_derived_arms_ladder_outside_the_fingerprint(tmp_path):
     from certo.bench_config import load_bench_config
 

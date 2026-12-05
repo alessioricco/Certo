@@ -114,8 +114,12 @@ rough cost estimate for paid models where LiteLLM knows the price. Answer
 **The cost estimate.** A model with 3 or more benchmark runs recorded on
 this computer is priced at the median cost of its last 20, with their
 median time: `~$0.03 per run, measured over 3 runs, ~45s each` (see
-[Measured runs](run-records-and-costs.md#measured-runs)). Any other model
-is priced at about 500k input and 20k output tokens, from LiteLLM's price
+[Measured runs](run-records-and-costs.md#measured-runs)). A model without
+them, but with results in earlier benchmark folders next to the new one
+(the `cost.json` of each, for example results copied from another
+computer), is priced at its average there:
+`~$0.12 per run, the average of 4 run(s) in earlier results here`. Any
+other model is priced at about 500k input and 20k output tokens, from LiteLLM's price
 list, and the estimate line says it is rough where not measured. Local
 models cost nothing. Each run records the estimate it had, so
 `certo check` can say how far off the estimates were.

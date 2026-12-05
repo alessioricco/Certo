@@ -306,13 +306,6 @@ layers) are done.
   the model's build (bench results record the digest from 0.1.26 on).
   Done when the cause is known, or a setting that avoids it is
   measured.
-- **Bench estimates from recorded cost: the rest.** Since 0.2.3 the plan
-  uses the measured bench runs in `run_stats.csv` (run_stats.py), but a
-  computer with no recorded runs still gets the fixed ~500k/~20k guess.
-  Earlier `cost.json` files in the same results folder could fill in for
-  models with no recorded runs. Starter issue:
-  [#10](https://github.com/alessioricco/certo/issues/10) (say on it that
-  the first part is done before someone picks it up).
 - **Measure the bench strategy `best_of`** (0.2.6: one model, up to N
   attempts from the same files, the first `verified` one kept). Built,
   not benchmarked. Bench it next to a `single` arm of the same model, on
