@@ -237,6 +237,9 @@ fn hidden_usage_errors() {
         vec!["done", "1.5"],
         vec!["done", "abc"],
         vec!["remove", "1", "--hard"],
+        vec!["done", "1", "--bogus"],
+        vec!["list", "--bogus"],
+        vec!["next", "--bogus"],
         vec!["block", "1"],
         vec!["block", "1", "2"],
     ] {

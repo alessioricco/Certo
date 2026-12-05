@@ -2392,3 +2392,14 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   uv. A process-wide override rather than a new `CERTO_*` setting: the
   file is chosen where the server is started, and a setting naming a
   settings file could itself sit in a settings file.
+- **Two hidden tests brought in line with their tasks** (2026-12-05,
+  the Author's OK). `todo-deps`: three unknown-option cases added
+  (`done 1 --bogus`, `list --bogus`, `next --bogus`; the task says exit
+  code 2). `room-bookings`: an empty body is no longer parsed as JSON,
+  so a `204` marked `application/json` passes ("`204` with no body" is
+  all the task says). The tasks' text is unchanged, so the task set
+  stays version 2; its hash changes, so runs from before this aren't
+  compared with later ones automatically. Checked on the four saved
+  qwen3.8 `todo-deps` projects of 2026-11-23: three now fail the hidden
+  tests, as the replay in `docs/benchmark/cli-entry-points-0.2.6.md`
+  found. Earlier `todo-deps` pass rates on qwen3.8 are too high by that.

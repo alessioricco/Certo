@@ -26,7 +26,9 @@ async function app(fn) {
     const text = await res.text();
     const type = res.headers.get('content-type') || '';
     let json;
-    if (type.startsWith('application/json')) json = JSON.parse(text);
+    // An empty body is no JSON to read, whatever the header says: the task
+    // asks for "204 with no body" and says nothing about its content type.
+    if (type.startsWith('application/json') && text !== '') json = JSON.parse(text);
     if (res.status >= 400) {
       assert.ok(type.startsWith('application/json'), `${method} ${path}: error as ${type}`);
       assert.equal(typeof json.error, 'string', `${method} ${path}: ${text}`);

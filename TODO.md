@@ -157,18 +157,6 @@ first item is the suggested next one.
   (2026-10-25) caught 2 of 8 fooled runs with the vote (Haiku: 7 of 8),
   and the Author keeps qwen away from high-effort work, so its own tests
   aren't the answer for local users.
-- **`todo-deps` hidden tests miss unknown options** (2026-11-24, replay
-  in `docs/benchmark/cli-entry-points-0.2.6.md`). The task says an
-  unknown option exits with code 2; 3 of 4 qwen3.8 programs accept
-  `todo list --bogus` and exit 0, and the hidden tests pass them. Add the
-  case with the next task-set change (it changes the hash).
-- **`room-bookings` hidden test is stricter than the task** (2026-10-25,
-  live Haiku arm). A `204` sent with `Content-Type: application/json`
-  and no body fails the hidden tests (they parse any JSON-marked
-  response), though the task only says "`204` with no body". One fooled
-  run of 39 came from it. Either say it in the task or skip parsing an
-  empty body in the hidden test; both change the task set's hash, so do
-  it with the next task-set change.
 - **Find the best use of local models for coding.** The Author doesn't
   know yet what `qwen3.8` is best at among Certo's coding activities
   (not high-effort ones such as writing independent tests). Look for it
