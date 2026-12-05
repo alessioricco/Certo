@@ -15,28 +15,26 @@ container, while the project files stay in a normal folder on your disk.
   uv tool install "certo[sandbox]"      # or: pip install "certo[sandbox]"
   ```
 
-- The Certo agent image, `certo/agent-server:local`. See the next section.
+## The image
 
-## Build the image (once)
-
-The image adds Certo's own tools to the published OpenHands agent-server
-image. Certo builds it the first time you use Docker mode, but it needs the
-Dockerfile and source from a checkout of the repository. **From a
-`pip install`, the automatic build fails**, so build it once from a
-checkout:
-
-```bash
-git clone https://github.com/alessioricco/certo.git
-cd certo
-docker build -f docker/agent-server.Dockerfile -t certo/agent-server:local .
-```
+The agent runs in the image `certo/agent-server:local`, which adds
+Certo's own tools to the published OpenHands agent-server image. Certo
+builds it the first time you use Docker mode; the first build downloads
+the base image, so it takes a few minutes. Everything the build needs is
+in the installed package, so it works the same from `pip install`,
+`uv tool install` and a checkout of the repository. (Before Certo 0.2.6
+the build needed a checkout.)
 
 Once the image exists, Certo uses it and doesn't rebuild it. To use an
 image with another name, set `CERTO_DOCKER_IMAGE`.
 
-**After upgrading Certo, rebuild the image.** It holds a copy of Certo's
-tool code, and an old image keeps the old code. Remove it
-(`docker rmi certo/agent-server:local`) and build again.
+**After upgrading Certo, remove the image**, so the next Docker run
+builds it again. It holds a copy of Certo's tool code, and an old image
+keeps the old code:
+
+```bash
+docker rmi certo/agent-server:local
+```
 
 ## Run a task
 
@@ -73,7 +71,7 @@ Or set `CERTO_EXECUTION=docker` to make it the default.
 | Symptom | Fix |
 |---|---|
 | `CERTO_EXECUTION=docker requires the 'sandbox' extra` | Install `certo[sandbox]`. |
-| The image build fails right away | You installed from pip. Build the image from a checkout, as above. |
+| The image build fails right away | Check that Docker is running (`docker ps`). With Certo older than 0.2.6 installed from pip, the build needs a checkout of the repository: upgrade Certo. |
 | Hangs, or never becomes healthy | Check that Docker is running (`docker ps`) and that `CERTO_DOCKER_PLATFORM` is empty or matches your machine. |
 | A custom tool works locally but not in Docker | See [Add custom tools](add-custom-tools.md#write-a-tool). |
 

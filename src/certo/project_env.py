@@ -22,7 +22,7 @@ so under Docker the environment is created and used inside the container,
 by the agent and by verification alike.
 
 Stdlib only: the Docker agent-server image imports this module alongside
-`custom_tools` (see docker/agent-server.Dockerfile).
+`custom_tools` (see certo/docker/agent-server.Dockerfile).
 """
 
 from __future__ import annotations

@@ -2415,3 +2415,10 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   copy would hold the copy's path. Each attempt has the whole time
   budget: sharing it would change what one attempt can do, and the arm
   next to it is a `single` run with that budget.
+- **The Dockerfile ships in the package; the build context is the
+  package folder** (2026-12-05, 0.2.6). Docker execution from a pip
+  install failed: the Dockerfile and the paths it copied were relative
+  to the repository. Every file the image copies is already in the
+  wheel, so the Dockerfile moved to `src/certo/docker/` with paths
+  relative to the package. Chosen over publishing an image: no registry
+  to keep, and the image always matches the installed code.

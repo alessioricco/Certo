@@ -5,8 +5,11 @@
 # affects the process that calls it; under CERTO_EXECUTION=docker the agent
 # loop runs inside this container's own agent-server process, not the
 # harness's local Python process, so the tool source has to ship with the
-# image. Build from the repo root (src/certo/workspace.py does this
-# automatically on first use):
+# image. This file ships inside the certo package, and the build context is
+# the package folder itself (the one this file's folder is in), so the same
+# build works from a checkout and from an installed package.
+# src/certo/workspace.py does it automatically on first use; by hand, from
+# the package folder (`python -c "import certo, os; print(os.path.dirname(certo.__file__))"`):
 #
 #   docker build -f docker/agent-server.Dockerfile -t certo/agent-server:local .
 #
@@ -18,10 +21,10 @@
 ARG BASE_IMAGE=ghcr.io/openhands/agent-server:latest-python
 FROM ${BASE_IMAGE}
 
-COPY src/certo/__init__.py /certo_src/certo/__init__.py
-COPY src/certo/project_env.py /certo_src/certo/project_env.py
-COPY src/certo/verification.py /certo_src/certo/verification.py
-COPY src/certo/custom_tools/ /certo_src/certo/custom_tools/
+COPY __init__.py /certo_src/certo/__init__.py
+COPY project_env.py /certo_src/certo/project_env.py
+COPY verification.py /certo_src/certo/verification.py
+COPY custom_tools/ /certo_src/certo/custom_tools/
 
 # Read by openhands.agent_server.__main__.extend_python_path(). A plain
 # PYTHONPATH env var isn't enough — the entrypoint below is a PyInstaller

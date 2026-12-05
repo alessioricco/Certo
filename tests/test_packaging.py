@@ -8,6 +8,7 @@ when `uv` isn't on PATH.
 from __future__ import annotations
 
 import fnmatch
+import re
 import shutil
 import subprocess
 import tarfile
@@ -107,12 +108,23 @@ def test_sdist_ships_only_the_allowlisted_paths(built):
         "MANUAL.md",
         "LICENSE",
         ".env.example",
-        "docker/agent-server.Dockerfile",
     }
     names = _sdist_names(built["sdist"])
     unexpected = [n for n in names if n not in allowed_files and not n.startswith(allowed_prefixes)]
     assert unexpected == []
     assert "src/certo/builtin_skills/lifecycle/repository-discovery.md" in names
+
+
+def test_wheel_ships_the_dockerfile_and_what_it_copies(built):
+    """Docker execution builds its image from the installed package."""
+    names = set(_wheel_names(built["wheel"]))
+    assert "certo/docker/agent-server.Dockerfile" in names
+    dockerfile = (_REPO_ROOT / "src/certo/docker/agent-server.Dockerfile").read_text(
+        encoding="utf-8"
+    )
+    for source in re.findall(r"^COPY (\S+) ", dockerfile, re.MULTILINE):
+        path = "certo/" + source
+        assert path in names or any(n.startswith(path) for n in names), source
 
 
 def test_wheel_ships_the_builtin_skill_catalog(built):

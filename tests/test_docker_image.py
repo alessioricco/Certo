@@ -1,6 +1,6 @@
 """The agent-server image copies only the files `certo.custom_tools` needs
-(docker/agent-server.Dockerfile). A module those tools import but the image
-doesn't copy fails only inside a real container, which no test starts."""
+(src/certo/docker/agent-server.Dockerfile). A module those tools import but
+the image doesn't copy fails only inside a real container, which no test starts."""
 
 from __future__ import annotations
 
@@ -36,12 +36,13 @@ def _certo_imports(path: Path) -> set[Path]:
 
 
 def test_the_image_copies_every_module_the_custom_tools_import():
-    dockerfile = (_REPO / "docker" / "agent-server.Dockerfile").read_text(encoding="utf-8")
-    copied = re.findall(r"^COPY (src/certo/\S*) ", dockerfile, re.MULTILINE)
+    dockerfile = (_SRC / "certo" / "docker" / "agent-server.Dockerfile").read_text(encoding="utf-8")
+    # Paths in the build context, which is the package folder.
+    copied = re.findall(r"^COPY (\S+) ", dockerfile, re.MULTILINE)
     assert copied
 
     def is_copied(path: Path) -> bool:
-        rel = path.relative_to(_REPO).as_posix()
+        rel = path.relative_to(_SRC / "certo").as_posix()
         return any(rel == c or (c.endswith("/") and rel.startswith(c)) for c in copied)
 
     todo = list((_SRC / "certo" / "custom_tools").glob("*.py"))

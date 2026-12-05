@@ -4,7 +4,9 @@ Docker daemon: subprocess and DockerWorkspace are monkeypatched.
 
 from __future__ import annotations
 
+import re
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -65,6 +67,14 @@ def test_docker_execution_builds_image_when_missing(monkeypatch, tmp_path):
     assert created["server_image"] == "test/image:local"
     assert created["volumes"] == [f"{project_dir}:/workspace"]
     assert build_calls, "expected docker build to run when the image is missing"
+    # The Dockerfile and everything it copies are inside the package, so
+    # the build also works from a pip install (no repository around it).
+    (build,) = build_calls
+    dockerfile, context = Path(build[build.index("-f") + 1]), Path(build[-1])
+    assert context == Path(workspace_mod.__file__).parent
+    assert dockerfile.is_file() and context in dockerfile.parents
+    sources = re.findall(r"^COPY (\S+) ", dockerfile.read_text(encoding="utf-8"), re.MULTILINE)
+    assert sources and all((context / s).exists() for s in sources)
 
 
 def test_docker_execution_skips_build_when_image_present(monkeypatch, tmp_path):

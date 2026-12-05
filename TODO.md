@@ -364,11 +364,14 @@ cut that first run's output from 2,949 lines to 1,021.)
   the verdict and checks in its description.
 - **Docs articles still to write** (ideas from 2026-10-18):
   share your benchmark results (with the benchmark file, as `docs/benchmark/` does).
-- **Prebuilt Docker image.** Docker execution from a pip install fails:
-  `workspace.py` builds from `docker/agent-server.Dockerfile` relative to
-  the repo, which isn't in the wheel. Ship the Dockerfile and tool source
-  as package data, or publish an image. Documented in
-  `docs/guides/run-in-docker.md`.
+- **Docker: the image build from an installed package, seen live.**
+  From 0.2.6 the Dockerfile ships in the package and builds from the
+  package folder, so a pip install can build it; tested with a fake
+  `docker` only (the daemon wasn't running, 2026-12-05). Done when one
+  `--execution docker` run from a `uv tool install` builds the image and
+  ends with a verdict (also closes "Docker verification has never run
+  against a real container" above). A published image would save the
+  build; only if people ask.
 - **A secret manager for keys** (an idea, 2026-10-20). Keys live only in
   the settings file for now. Later, read them from the system keychain
   or a secret manager (1Password, Bitwarden, a cloud vault) instead.

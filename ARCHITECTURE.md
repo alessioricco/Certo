@@ -745,8 +745,10 @@ given design was chosen.
 - **`workspace.py`** — `build_workspace(cfg)` single dispatch point;
   `local` returns a path, `docker` returns a `DockerWorkspace`, both context
   managers.
-- **`docker/agent-server.Dockerfile`** — layers our tool source onto
-  `ghcr.io/openhands/agent-server`.
+- **`src/certo/docker/agent-server.Dockerfile`** — layers our tool source
+  onto `ghcr.io/openhands/agent-server`. It ships in the wheel, and the
+  build context is the package folder, so `workspace.py` can build the
+  image from a pip install too.
 - **`server.py`** — `GET /health`, `POST /tasks`, `GET /tasks/{id}`,
   `WS /tasks/stream`, `GET /v1/models` + `POST /v1/chat/completions`
   (OpenAI-compatible, streaming and non-streaming). All task-facing

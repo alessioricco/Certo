@@ -122,7 +122,6 @@ exclude = [
 include = [
     "/src/certo",
     "/tests",
-    "/docker/agent-server.Dockerfile",
     "/README.md",
     "/MANUAL.md",
     "/LICENSE",

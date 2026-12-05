@@ -11,6 +11,14 @@ same model it shows what more attempts solve and what they cost. Not
 measured yet. See
 [`strategy: best_of`](../reference/bench-yaml.md#strategy-best_of).
 
+## Fixed: Docker execution from an installed Certo
+
+`--execution docker` builds its image on first use, and until now that
+build only worked from a checkout of the repository. The Dockerfile now
+ships in the package, so the build also works after `pip install` or
+`uv tool install`. Not yet tried against a real container from an
+installed package. See [Run in Docker](../guides/run-in-docker.md).
+
 ## New: a settings file for the MCP server
 
 `certo mcp --settings FILE` gives one MCP server its own settings file,

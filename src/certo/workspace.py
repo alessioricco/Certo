@@ -15,8 +15,10 @@ from typing import Any
 
 from .config import Config
 
-_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-_DOCKERFILE = os.path.join(_REPO_ROOT, "docker", "agent-server.Dockerfile")
+# The Dockerfile ships in the package and builds from the package folder,
+# so it works from a pip install as from a checkout.
+_PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
+_DOCKERFILE = os.path.join(_PACKAGE_DIR, "docker", "agent-server.Dockerfile")
 
 
 def _ensure_docker_image(image: str) -> None:
@@ -24,7 +26,7 @@ def _ensure_docker_image(image: str) -> None:
     if check.returncode == 0:
         return
     print(f"Building agent-server image '{image}' (first run only)...")
-    subprocess.run(["docker", "build", "-f", _DOCKERFILE, "-t", image, _REPO_ROOT], check=True)
+    subprocess.run(["docker", "build", "-f", _DOCKERFILE, "-t", image, _PACKAGE_DIR], check=True)
 
 
 def build_workspace(cfg: Config) -> Any:
