@@ -468,6 +468,36 @@ def _node_scripts(run_dir: str) -> dict[str, str]:
         return {}
 
 
+_ESLINT_CONFIG_FILES = (
+    *(f"eslint.config.{ext}" for ext in ("js", "mjs", "cjs", "ts", "mts", "cts")),
+    ".eslintrc",
+    *(f".eslintrc.{ext}" for ext in ("js", "cjs", "json", "yaml", "yml")),
+)
+
+
+def _eslint_configured(run_dir: str) -> bool:
+    """An ESLint config file in the project's folder (flat or legacy), or
+    `eslintConfig` in its package.json."""
+    if any(os.path.isfile(os.path.join(run_dir, name)) for name in _ESLINT_CONFIG_FILES):
+        return True
+    try:
+        with open(os.path.join(run_dir, "package.json"), encoding="utf-8") as f:
+            return "eslintConfig" in json.load(f)
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def _typescript_configured(run_dir: str) -> bool:
+    return os.path.isfile(os.path.join(run_dir, "tsconfig.json"))
+
+
+def _node_bin_installed(run_dir: str, name: str) -> bool:
+    """Whether the project itself has the tool: npm puts `NAME` (and
+    `NAME.cmd` on Windows) in `node_modules/.bin`."""
+    bin_dir = os.path.join(run_dir, "node_modules", ".bin")
+    return any(os.path.exists(os.path.join(bin_dir, n)) for n in (name, f"{name}.cmd"))
+
+
 def _real_node_script(scripts: dict[str, str], key: str) -> str | None:
     """A `package.json` script worth running, or None — filters out
     `npm init`'s default placeholder test script
@@ -830,7 +860,10 @@ def _python_plan(root: str, state: PythonEnvState | None = None) -> list[CheckSp
 # compile/parse error, per this tool's own history — see module docstring);
 # else a real `test` script → test is primary. `lint`/`typecheck` are always
 # secondary when present. Nothing here is invented: a script only becomes a
-# check if the project's own package.json defines it.
+# check if the project's own package.json defines it. Without a `lint` or
+# type-check script, a project that configures ESLint or TypeScript and has
+# it installed gets `eslint .` or `tsc --noEmit`, as a Python project that
+# configures ruff gets `ruff check .`.
 def _node_plan(root: str, runner: CommandRunner) -> list[CheckSpec]:
     npm = runner.which("npm")
     scripts = _node_scripts(root)
@@ -887,7 +920,58 @@ def _node_plan(root: str, runner: CommandRunner) -> list[CheckSpec]:
         specs.append(spec_for("lint", primary=False, use_ci_env=True))
     if typecheck:
         specs.append(spec_for(typecheck_key, primary=False, use_ci_env=True))
+    if not lint and _eslint_configured(root):
+        specs.append(_node_tool_spec(root, runner, "eslint", ["eslint", "."], "lint"))
+    if not typecheck and _typescript_configured(root):
+        specs.append(_node_tool_spec(root, runner, "tsc", ["tsc", "--noEmit"], "type checking"))
     return specs
+
+
+# From real runs (npm 10, ESLint 10): npx without the package, and an
+# ESLint that no longer reads the project's `.eslintrc`.
+_NPX_NOT_INSTALLED = "npx canceled due to missing packages"
+_ESLINT_NO_FLAT_CONFIG = "ESLint couldn't find an eslint.config"
+
+
+def _node_tool_spec(
+    root: str, runner: CommandRunner, tool: str, args: list[str], what: str
+) -> CheckSpec:
+    """A check that runs a tool the project configures and has installed in
+    its own `node_modules`, with no script for it. Certo never installs
+    it: `npx --no-install` refuses to download (without it, `npx tsc`
+    would fetch an unrelated package named `tsc`)."""
+    name = " ".join(args)
+
+    def unavailable(reason: str) -> CheckSpec:
+        return CheckSpec(
+            name=name, primary=False, command=None, cwd=root, unavailable_reason=reason
+        )
+
+    if not _node_bin_installed(root, tool):
+        return unavailable(
+            f"{tool} is configured but not installed in the project (node_modules); "
+            f"{what} was not verified"
+        )
+    npx = runner.which("npx")
+    if npx is None:
+        return unavailable("npx not found on PATH")
+    markers = (_NPX_NOT_INSTALLED,)
+    reason = f"{tool} is configured but not installed in the project; {what} was not verified"
+    if tool == "eslint":
+        markers += (_ESLINT_NO_FLAT_CONFIG,)
+        reason = (
+            "eslint is not installed in the project, or the installed version doesn't read "
+            f"the project's .eslintrc config; {what} was not verified"
+        )
+    return CheckSpec(
+        name=name,
+        primary=False,
+        command=[npx, "--no-install", *args],
+        cwd=root,
+        env={"CI": "true"},
+        missing_tool_markers=markers,
+        missing_tool_reason=reason,
+    )
 
 
 # Test runners' summaries, read for how many tests `npm test` really ran:

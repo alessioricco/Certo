@@ -41,7 +41,7 @@ into a failure, never a failure into a pass.
 | Project type | Main check | Other checks |
 |---|---|---|
 | Python | `pytest -q` | `ruff check .`, if ruff is configured; `mypy .`, if mypy is configured; for every program with an `if __name__ == "__main__":` block: the entry-point order check and `python <file>` |
-| Node | `npm run build` if a `build` script exists, else `npm test` if a real `test` script exists | `npm test`, `npm run lint`, `npm run typecheck` (or `type-check`): each one only if the script exists and is not the main check |
+| Node | `npm run build` if a `build` script exists, else `npm test` if a real `test` script exists | `npm test`, `npm run lint`, `npm run typecheck` (or `type-check`): each one only if the script exists and is not the main check; `eslint .`, if ESLint is configured and there is no `lint` script; `tsc --noEmit`, if there is a `tsconfig.json` and no type-check script |
 | Go | `go test ./...` | `go vet ./...` |
 | Rust | `cargo test` | `cargo check`, `cargo clippy` |
 | Java (Maven) | `./mvnw test` (`mvnw.cmd test` on Windows) if the wrapper exists, else `mvn test` | none |
@@ -108,6 +108,50 @@ the scripts as they are; it doesn't read jest or vitest settings.
 
 If `package.json` has neither a `build` nor a real `test` script, the main
 check is `unavailable` and the verdict is `inconclusive`.
+
+**ESLint and TypeScript without a script.** A project can configure
+ESLint or TypeScript and have no script for it. Certo then runs the tool
+itself, as it runs ruff for a Python project:
+
+- `eslint .` when the project's folder has an ESLint config
+  (`eslint.config.js` and its `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`
+  forms, `.eslintrc`, `.eslintrc.js`, `.cjs`, `.json`, `.yaml`, `.yml`,
+  or `eslintConfig` in `package.json`) and `package.json` has no `lint`
+  script;
+- `tsc --noEmit` when it has a `tsconfig.json` and `package.json` has no
+  `typecheck` or `type-check` script.
+
+The project's own script always wins. Each tool runs from the project's
+`node_modules` (`npx --no-install`), with `CI=true`; Certo never
+installs it. A tool that is configured but not installed makes its
+check `unavailable`, never `failed`, and so does an ESLint that no
+longer reads the project's `.eslintrc` file (ESLint 9 and later read
+only `eslint.config.*`). From a real run, with ESLint and TypeScript
+installed and an error for each (paths shortened):
+
+```text
+--- eslint . output ---
+
+/project/bad.js
+  1:7  error  'unused' is assigned a value but never used  no-unused-vars
+
+✖ 1 problem (1 error, 0 warnings)
+
+--- tsc --noEmit output ---
+src/b.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'.
+
+Verification: failed
+```
+
+And with a `tsconfig.json` but TypeScript not installed:
+
+```text
+  passed      npm test  (npm test)
+  unavailable tsc --noEmit
+
+Verification: verified
+  - tsc --noEmit: tsc is configured but not installed in the project (node_modules); type checking was not verified
+```
 
 **No tests.** A test script can succeed without running a test:
 `node --test` with no test files, Mocha with an empty test file

@@ -585,6 +585,157 @@ def test_node_plan_uses_test_as_primary_when_no_build_script(tmp_path):
     assert plan[0].primary is True
 
 
+class _NodeTools(LocalRunner):
+    """Finds every tool at /bin/NAME, so plans don't depend on this machine."""
+
+    def which(self, name):
+        return f"/bin/{name}"
+
+
+def _node_plan_for(tmp_path, *, runner=None):
+    return discover_verification_plan(
+        ProjectDetection(language="node", root=str(tmp_path)), runner=runner or _NodeTools()
+    )
+
+
+def _install_node_bin(tmp_path, name):
+    bin_dir = tmp_path / "node_modules" / ".bin"
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    (bin_dir / name).write_text("")
+
+
+@pytest.mark.parametrize(
+    "config", ["eslint.config.js", "eslint.config.mjs", ".eslintrc.json", ".eslintrc"]
+)
+def test_node_plan_runs_eslint_when_configured_and_installed(tmp_path, config):
+    _write_package_json(tmp_path, {"test": "node --test"})
+    (tmp_path / config).write_text("")
+    _install_node_bin(tmp_path, "eslint")
+
+    plan = _node_plan_for(tmp_path)
+
+    (eslint,) = [s for s in plan if s.name == "eslint ."]
+    assert eslint.command == ["/bin/npx", "--no-install", "eslint", "."]
+    assert eslint.primary is False and eslint.env == {"CI": "true"}
+    assert [s.name for s in plan if s.primary] == ["npm test"]
+
+
+def test_node_plan_reads_eslint_config_from_package_json(tmp_path):
+    (tmp_path / "package.json").write_text(
+        json.dumps({"name": "f", "scripts": {"test": "node --test"}, "eslintConfig": {}})
+    )
+    _install_node_bin(tmp_path, "eslint.cmd")  # as npm writes it on Windows
+
+    assert "eslint ." in {s.name for s in _node_plan_for(tmp_path)}
+
+
+def test_node_plan_runs_tsc_when_configured_and_installed(tmp_path):
+    _write_package_json(tmp_path, {"test": "node --test"})
+    (tmp_path / "tsconfig.json").write_text("{}")
+    _install_node_bin(tmp_path, "tsc")
+
+    (tsc,) = [s for s in _node_plan_for(tmp_path) if s.name == "tsc --noEmit"]
+
+    assert tsc.command == ["/bin/npx", "--no-install", "tsc", "--noEmit"]
+    assert tsc.primary is False
+
+
+def test_node_tools_configured_but_not_installed_are_unavailable(tmp_path):
+    _write_package_json(tmp_path, {"test": "node --test"})
+    (tmp_path / "eslint.config.js").write_text("")
+    (tmp_path / "tsconfig.json").write_text("{}")
+
+    by_name = {s.name: s for s in _node_plan_for(tmp_path)}
+
+    for name in ("eslint .", "tsc --noEmit"):
+        assert by_name[name].command is None
+        assert "not installed in the project" in by_name[name].unavailable_reason
+        assert execute_check(by_name[name]).status == "unavailable"
+
+
+def test_a_projects_own_lint_and_typecheck_scripts_win(tmp_path):
+    _write_package_json(
+        tmp_path, {"test": "node --test", "lint": "eslint src", "type-check": "tsc -p ."}
+    )
+    (tmp_path / "eslint.config.js").write_text("")
+    (tmp_path / "tsconfig.json").write_text("{}")
+    _install_node_bin(tmp_path, "eslint")
+    _install_node_bin(tmp_path, "tsc")
+
+    assert {s.name for s in _node_plan_for(tmp_path)} == {
+        "npm test",
+        "npm run lint",
+        "npm run type-check",
+    }
+
+
+def test_node_plan_adds_no_tool_check_without_a_config(tmp_path):
+    _write_package_json(tmp_path, {"test": "node --test"})
+    _install_node_bin(tmp_path, "eslint")
+    _install_node_bin(tmp_path, "tsc")
+
+    assert {s.name for s in _node_plan_for(tmp_path)} == {"npm test"}
+
+
+def test_node_tool_checks_without_npx_are_unavailable(tmp_path):
+    class NoNpx(LocalRunner):
+        def which(self, name):
+            return None if name == "npx" else f"/bin/{name}"
+
+    _write_package_json(tmp_path, {"test": "node --test"})
+    (tmp_path / "tsconfig.json").write_text("{}")
+    _install_node_bin(tmp_path, "tsc")
+
+    (tsc,) = [s for s in _node_plan_for(tmp_path, runner=NoNpx()) if s.name == "tsc --noEmit"]
+
+    assert tsc.command is None and tsc.unavailable_reason == "npx not found on PATH"
+
+
+# Output of real runs (npm 10.9, ESLint 10.16, TypeScript 7.0, 2026-12-05).
+_ESLINT_ERROR = """
+/project/bad.js
+  1:7  error  'unused' is assigned a value but never used  no-unused-vars
+
+✖ 1 problem (1 error, 0 warnings)
+"""
+_TSC_ERROR = "src/b.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'.\n"
+_ESLINT_LEGACY_CONFIG = """
+Oops! Something went wrong! :(
+
+ESLint: 10.16.0
+
+ESLint couldn't find an eslint.config.* file.
+
+From ESLint v9.0.0, the default configuration file is now eslint.config.*.
+"""
+_NPX_MISSING = (
+    'npm error npx canceled due to missing packages and no YES option: ["eslint@10.16.0"]\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("config", "tool", "output", "code", "status"),
+    [
+        ("eslint.config.js", "eslint", "", 0, "passed"),
+        ("eslint.config.js", "eslint", _ESLINT_ERROR, 1, "failed"),
+        ("tsconfig.json", "tsc", _TSC_ERROR, 1, "failed"),
+        # An ESLint that no longer reads .eslintrc, and a tool that vanished
+        # after planning: neither says the project's code is wrong.
+        (".eslintrc.json", "eslint", _ESLINT_LEGACY_CONFIG, 2, "unavailable"),
+        ("eslint.config.js", "eslint", _NPX_MISSING, 1, "unavailable"),
+    ],
+)
+def test_node_tool_check_outcomes(tmp_path, config, tool, output, code, status):
+    _write_package_json(tmp_path, {"test": "node --test"})
+    (tmp_path / config).write_text("{}")
+    _install_node_bin(tmp_path, tool)
+    (spec,) = [s for s in _node_plan_for(tmp_path) if s.name.startswith(tool)]
+    script = f"import sys; sys.stdout.write({output!r}); sys.exit({code})"
+    spec = dataclasses.replace(spec, command=[sys.executable, "-c", script])
+
+    assert execute_check(spec).status == status
+
+
 def test_node_plan_includes_lint_and_typecheck_when_defined(tmp_path):
     _write_package_json(
         tmp_path,

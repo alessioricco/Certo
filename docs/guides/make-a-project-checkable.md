@@ -93,9 +93,11 @@ Make sure the tests:
   Then the project counts as `verified` with nothing tested. Run `npm test`
   yourself once and check that it reports some tests.
 - **Lint and types:** `npm run lint` and `npm run typecheck` (or
-  `type-check`) run when those scripts exist. For TypeScript, a
-  `"typecheck": "tsc --noEmit"` script makes Certo check the types. Certo
-  doesn't read ESLint or `tsconfig.json` settings by itself.
+  `type-check`) run when those scripts exist. Without a script, Certo
+  runs `eslint .` when the project has an ESLint config and
+  `tsc --noEmit` when it has a `tsconfig.json`, if the tool is installed
+  in the project
+  ([Node in detail](../reference/verification-by-language.md#node-in-detail)).
 - **Dependencies:** Certo doesn't install Node packages. Run `npm ci` (or
   `npm install`) before `certo verify`, for example as a CI step before it.
   Commit `package-lock.json` so CI installs the same versions.

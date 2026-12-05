@@ -11,6 +11,18 @@ same model it shows what more attempts solve and what they cost. Not
 measured yet. See
 [`strategy: best_of`](../reference/bench-yaml.md#strategy-best_of).
 
+## New: ESLint and TypeScript checks without a script
+
+For a Node project, Certo ran lint and type checks only when
+`package.json` had a script for them. Now a project that configures
+ESLint (`eslint.config.js`, `.eslintrc.*`) or TypeScript
+(`tsconfig.json`) and has the tool installed gets `eslint .` or
+`tsc --noEmit` as an extra check, as a Python project that configures
+ruff does. The project's own script still wins, and Certo never
+installs the tool: configured but not installed is `unavailable`, not
+`failed`. See
+[Node in detail](../reference/verification-by-language.md#node-in-detail).
+
 ## Fixed: Docker execution from an installed Certo
 
 `--execution docker` builds its image on first use, and until now that

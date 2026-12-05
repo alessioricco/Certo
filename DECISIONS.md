@@ -2422,3 +2422,13 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   wheel, so the Dockerfile moved to `src/certo/docker/` with paths
   relative to the package. Chosen over publishing an image: no registry
   to keep, and the image always matches the installed code.
+- **Node: ESLint and `tsc` run from the project's config, never
+  installed by Certo** (2026-12-05, 0.2.6, issue #33). With a config and
+  no matching script, `npx --no-install eslint .` and
+  `npx --no-install tsc --noEmit` are extra checks; the project's own
+  `lint`/`typecheck` script wins. `--no-install` because plain `npx tsc`
+  downloads an unrelated package named `tsc` (seen in a real run). Not
+  in `node_modules/.bin`: `unavailable`. An ESLint 9+ that finds only a
+  legacy `.eslintrc` exits 2 with "couldn't find an eslint.config": also
+  `unavailable`, since it says nothing about the code. A monorepo's
+  nested configs aren't looked for: only the project's own folder.
