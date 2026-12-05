@@ -60,6 +60,20 @@ source = "https://platform.kimi.ai/docs/pricing/chat"
 checked = "2026-11-07"
 
 [[provider]]
+# The id is LiteLLM's prefix for MiniMax models (minimax/...); LiteLLM's
+# default endpoint is the international one, api.minimax.io.
+id = "minimax"
+label = "MiniMax"
+# Cheap ($0.15 / $0.60 per 1M) and a reasonable coder. MiniMax-M4, the
+# flagship, isn't in LiteLLM's price list yet (2026-12-05): its runs
+# would show no cost and CERTO_MAX_TASK_COST couldn't stop them.
+model = "minimax/MiniMax-M3.1-Flash"
+key_env = "MINIMAX_API_KEY"
+key_url = "https://platform.minimax.io/user-center/basic-information/interface-key"
+source = "https://platform.minimax.io/docs/guides/models-intro"
+checked = "2026-12-05"
+
+[[provider]]
 id = "ollama"
 label = "Ollama (local models, no API key)"
 # Measured: 27/27 hidden tests in docs/benchmark/baseline-0.1.18-local.md,

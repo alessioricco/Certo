@@ -149,14 +149,15 @@ def test_provider_menu_lists_the_choices_in_order(tmp_path, monkeypatch, checks)
     _code, script = _run(tmp_path, monkeypatch, [], Script(answers=["", ""], secrets=[SECRET]))
 
     menu = script.text.split("Which model provider do you want to use?\n", 1)[1]
-    assert menu.splitlines()[:7] == [
+    assert menu.splitlines()[:8] == [
         "  1. OpenAI",
         "  2. Anthropic (Claude)",
         "  3. Google Gemini",
         "  4. DeepSeek",
         "  5. Kimi (Moonshot AI)",
-        "  6. Ollama (local models, no API key)",
-        "  7. Other (any LiteLLM model id)",
+        "  6. MiniMax",
+        "  7. Ollama (local models, no API key)",
+        "  8. Other (any LiteLLM model id)",
     ]
 
 
@@ -168,6 +169,7 @@ def test_provider_menu_lists_the_choices_in_order(tmp_path, monkeypatch, checks)
         ("3", "gemini/gemini-3.8-flash", ["OpenAI", "Anthropic (Claude)", "Ollama"]),
         ("4", "deepseek/deepseek-flash", ["OpenAI", "Kimi (Moonshot AI)", "Ollama"]),
         ("5", "moonshot/kimi-k3.1-pro", ["OpenAI", "DeepSeek", "Ollama"]),
+        ("6", "minimax/MiniMax-M3.1-Flash", ["OpenAI", "Kimi (Moonshot AI)", "Ollama"]),
     ],
 )
 def test_cloud_provider_env(tmp_path, monkeypatch, checks, choice, model, other_presets):
@@ -192,7 +194,7 @@ def test_a_typed_model_without_prefix_gets_the_providers(tmp_path, monkeypatch, 
 
 
 def test_ollama_lists_installed_models_and_preselects_a_coder(tmp_path, monkeypatch, checks):
-    script = Script(answers=["6", "gpu-box:11434", ""])
+    script = Script(answers=["7", "gpu-box:11434", ""])
 
     _run(tmp_path, monkeypatch, ["w"], script, models=["llama3.2:3b", "qwen3-coder:30b"])
 
@@ -212,7 +214,7 @@ def test_ollama_lists_installed_models_and_preselects_a_coder(tmp_path, monkeypa
 
 def test_ollama_offers_another_model_by_name(tmp_path, monkeypatch, checks):
     # The installed list plus one line to type a model that isn't pulled yet.
-    script = Script(answers=["6", "", "3", "qwen2.5-coder:7b", ""])
+    script = Script(answers=["7", "", "3", "qwen2.5-coder:7b", ""])
 
     _run(tmp_path, monkeypatch, ["w"], script, models=["llama3:latest", "qwen3-coder:30b"])
 
@@ -223,7 +225,7 @@ def test_ollama_offers_another_model_by_name(tmp_path, monkeypatch, checks):
 def test_ollama_preselects_the_recommended_model_over_a_coder(tmp_path, monkeypatch, checks):
     # qwen3.8:27b beat qwen3-coder:30b in the 0.1.18 local benchmark, so
     # when both are installed the recommended one is offered first.
-    script = Script(answers=["6", "", ""])
+    script = Script(answers=["7", "", ""])
 
     _run(tmp_path, monkeypatch, ["w"], script, models=["qwen3-coder:30b", "qwen3.8:27b"])
 
@@ -232,7 +234,7 @@ def test_ollama_preselects_the_recommended_model_over_a_coder(tmp_path, monkeypa
 
 
 def test_ollama_unreachable_says_so_and_still_writes(tmp_path, monkeypatch, no_check):
-    script = Script(answers=["6", "", ""])
+    script = Script(answers=["7", "", ""])
 
     _run(tmp_path, monkeypatch, ["w", "--no-check"], script, models=OSError("refused"))
 
@@ -246,7 +248,7 @@ def test_ollama_unreachable_says_so_and_still_writes(tmp_path, monkeypatch, no_c
 
 
 def test_ollama_without_models_prints_the_pull_commands(tmp_path, monkeypatch, no_check):
-    script = Script(answers=["6", "", ""])
+    script = Script(answers=["7", "", ""])
 
     _run(tmp_path, monkeypatch, ["w", "--no-check"], script, models=[])
 
@@ -255,7 +257,7 @@ def test_ollama_without_models_prints_the_pull_commands(tmp_path, monkeypatch, n
 
 
 def test_other_asks_for_any_litellm_id_and_optional_key_and_url(tmp_path, monkeypatch, checks):
-    script = Script(answers=["7", "deepseek/deepseek-chat", ""], secrets=[SECRET])
+    script = Script(answers=["8", "deepseek/deepseek-chat", ""], secrets=[SECRET])
 
     _run(tmp_path, monkeypatch, ["w"], script)
 
@@ -506,7 +508,7 @@ def test_global_with_a_used_sample_folder_saves_settings_and_skips_samples(
 def test_choosing_this_folder_for_a_used_folder_is_refused(tmp_path, monkeypatch, no_check, capsys):
     (tmp_path / "w").mkdir()
     (tmp_path / "w" / "notes.txt").write_text("mine")
-    script = Script(answers=["6", "", "", "2"], secrets=[])
+    script = Script(answers=["7", "", "", "2"], secrets=[])
 
     code, _ = _run(tmp_path, monkeypatch, ["w"], script, local=False, models=OSError("down"))
 
@@ -566,7 +568,7 @@ def test_invalid_choice_is_asked_again(tmp_path, monkeypatch, checks):
 
     _run(tmp_path, monkeypatch, ["w"], script)
 
-    assert script.text.count("Please enter a number from 1 to 7.") == 2
+    assert script.text.count("Please enter a number from 1 to 8.") == 2
 
 
 # --- the sample task at the end ---------------------------------------------------
@@ -640,7 +642,7 @@ def test_not_now_keeps_the_next_steps(tmp_path, monkeypatch, checks):
 
 def test_a_local_model_is_said_to_be_free_and_slower(tmp_path, monkeypatch, checks):
     _code, text, _ran = _with_sample(
-        tmp_path, monkeypatch, ["6", "", "", str(len(init_cmd.SAMPLES) + 1)], models=["qwen3.8:27b"]
+        tmp_path, monkeypatch, ["7", "", "", str(len(init_cmd.SAMPLES) + 1)], models=["qwen3.8:27b"]
     )
 
     assert (

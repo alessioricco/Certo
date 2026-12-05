@@ -28,7 +28,8 @@ def home(tmp_path, monkeypatch):
         monkeypatch.delenv(name, raising=False)
     for name in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.delenv("MOONSHOT_API_KEY", raising=False)
+    for name in ("MOONSHOT_API_KEY", "MINIMAX_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
     settings = config / "certo" / ".env"
     settings.write_text(
         "CERTO_LLM_MODEL=ollama/qwen3.8:27b\nCERTO_LLM_BASE_URL=http://gpu-box:11434\n"

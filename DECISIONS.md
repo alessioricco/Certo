@@ -2496,3 +2496,10 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   output. The `python <file>` run of the same program is skipped: a
   server would hold it for its whole time limit. Local execution only
   for now.
+
+- **`certo init` offers MiniMax, with M3.1 Flash as default, not M4
+  (2026-12-05).** The Author asked for MiniMax. M4 is the stronger coder
+  but isn't in LiteLLM's price list: a first run would show no cost and
+  `CERTO_MAX_TASK_COST` couldn't stop it. M3.1 Flash is priced, cheap
+  ($0.15 / $0.60) and a fair coder; its low precision is in its ratings.
+  Switch the default to M4 when LiteLLM prices it (TODO.md, same item).

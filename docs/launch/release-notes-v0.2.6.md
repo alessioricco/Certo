@@ -39,7 +39,8 @@ models. Enable one in your `models.yaml` by its name to let
 | `qwen4-35b-local` | `ollama/qwen4:35b-a3b-q4_K_M` | Alibaba's new open model (4 December). Clearly stronger than `qwen3.8:27b` on published agent benchmarks, with 3B active parameters. Needs about 40 GB of free memory. Rated as conservatively as `qwen3.8:27b` until benchmarked in Certo. |
 | `minimax-m3.1-flash` | `minimax/MiniMax-M3.1-Flash` | Cheap and fast, $0.15 / $0.60, but it often answers confidently when it doesn't know: rated low on precision. |
 
-MiniMax needs `MINIMAX_API_KEY`. MiniMax M4, its new flagship, joins
+MiniMax needs `MINIMAX_API_KEY`, and `certo init` now offers MiniMax
+as a provider, with M3.1 Flash as its default. MiniMax M4, its new flagship, joins
 the list once LiteLLM can price it, so that its runs show a cost and a
 cost limit can stop them. The third-party scores and prices
 behind `certo models refresh` were updated on 5 December too. See

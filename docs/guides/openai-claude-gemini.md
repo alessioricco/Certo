@@ -1,7 +1,7 @@
 # OpenAI, Claude and Gemini
 
 This guide shows how to use a cloud model: OpenAI, Anthropic (Claude),
-Google Gemini, DeepSeek, Kimi, or any other provider that LiteLLM
+Google Gemini, DeepSeek, Kimi, MiniMax, or any other provider that LiteLLM
 supports. It also shows
 how to switch provider and how to try another model for one run only.
 
@@ -21,9 +21,16 @@ the API key. The default models are:
 | Google Gemini | `gemini` | `gemini/gemini-3.8-flash` | `GEMINI_API_KEY` |
 | DeepSeek | `deepseek` | `deepseek/deepseek-flash` | `DEEPSEEK_API_KEY` |
 | Kimi (Moonshot AI) | `moonshot` | `moonshot/kimi-k3.1-pro` | `MOONSHOT_API_KEY` |
+| MiniMax | `minimax` | `minimax/MiniMax-M3.1-Flash` | `MINIMAX_API_KEY` |
 
 With DeepSeek, the run summary may show the cost as unknown: LiteLLM's
 price list doesn't know the name `deepseek-flash` yet.
+
+MiniMax's default is MiniMax M3.1 Flash: cheap and a reasonable coder,
+but it often answers confidently when it doesn't know. MiniMax M4, the
+stronger model, isn't in LiteLLM's price list yet, so its runs would
+show no cost and a cost limit couldn't stop them. Certo uses MiniMax's
+international endpoint, `api.minimax.io`.
 
 You can type any model id. If you type it without the provider prefix,
 `init` adds it: `claude-sonnet-5-5` becomes `anthropic/claude-sonnet-5-5`.

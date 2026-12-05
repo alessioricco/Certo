@@ -230,8 +230,9 @@ first item is the suggested next one.
   3, code 5, writing 4, speed 3, cost 3.8. Left out on 2026-12-05 because
   LiteLLM's price list (installed and current) doesn't have it, so its
   runs would show no cost and CERTO_MAX_TASK_COST couldn't stop them;
-  `tests/test_model_price_check.py` refuses such an id. Done when the
-  entry is in models_list.yaml and that test passes.
+  `tests/test_model_price_check.py` refuses such an id. Then also make
+  it MiniMax's default in `starter/providers.toml` (M3.1 Flash for now).
+  Done when the entry is in models_list.yaml and that test passes.
 - **Benchmark `qwen4-35b-local`** (added 2026-12-05, rated as
   conservatively as qwen3.8-27b-local: code 2). Published numbers say it
   is far stronger for agent work (Terminal-Bench 4.1 21.2 against 5.6 for

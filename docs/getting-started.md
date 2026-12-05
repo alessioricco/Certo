@@ -9,7 +9,7 @@ steps in order.
 - **Python 3.12 or newer.**
 - **A model.** Either [Ollama](https://ollama.com) running on your own
   machine, or an API key for a cloud provider (OpenAI, Anthropic,
-  Google Gemini, DeepSeek or Kimi). A local model keeps your code on your machine and costs
+  Google Gemini, DeepSeek, Kimi or MiniMax). A local model keeps your code on your machine and costs
   nothing per run; a cloud model is faster and costs money per run, and
   Certo prints the cost at the end. Later you can use more than one: for
   example a local model first, and a cloud model only for the tasks it
@@ -68,8 +68,9 @@ Which model provider do you want to use?
    3. Google Gemini
    4. DeepSeek
    5. Kimi (Moonshot AI)
-   6. Ollama (local models, no API key)
-   7. Other (any LiteLLM model id)
+   6. MiniMax
+   7. Ollama (local models, no API key)
+   8. Other (any LiteLLM model id)
 
 Model [openai/gpt-6.1-sol]:
 API key (hidden):
