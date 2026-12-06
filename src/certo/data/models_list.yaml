@@ -302,11 +302,12 @@ models:
       DeepSWE v1.1 61.8, GPQA Diamond 86.9 (model card); Terminal-Bench
       4.1 21.2% (Artificial Analysis), where Qwen's chart puts
       Qwen3.8-27B at 5.6; AA Intelligence Index 25, first of 17 open
-      models of its size, non-hallucination rate 79.6%. Those numbers
-      would earn code 3 at full precision; it is rated 2, as
-      qwen3.8-27b-local, until measured at 4-bit with `certo bench`.
-      Not measured in Certo yet.
-    ratings: {reasoning: 2, precision: 3, code: 2, writing: 3, speed: 2, cost: 5}
+      models of its size, non-hallucination rate 79.6%. Code 3: those
+      numbers, and in Certo at 4-bit (bench 2026-12-05, one run per task)
+      hidden tests passed on 10 of the 13 bundled tasks against 8 for
+      qwen3.8-27b-local, never fooling Certo
+      (docs/benchmark/qwen4-vs-qwen38-0.2.6.md).
+    ratings: {reasoning: 2, precision: 3, code: 3, writing: 3, speed: 2, cost: 5}
 
   # ===========================================================================
   # OPENAI — CURRENT (GPT-6 family)

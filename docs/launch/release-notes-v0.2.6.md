@@ -36,7 +36,7 @@ models. Enable one in your `models.yaml` by its name to let
 
 | Name | Model | Notes |
 |---|---|---|
-| `qwen4-35b-local` | `ollama/qwen4:35b-a3b-q4_K_M` | Alibaba's new open model (4 December). Clearly stronger than `qwen3.8:27b` on published agent benchmarks, with 3B active parameters. Needs about 40 GB of free memory. Rated as conservatively as `qwen3.8:27b` until benchmarked in Certo. |
+| `qwen4-35b-local` | `ollama/qwen4:35b-a3b-q4_K_M` | Alibaba's new open model (4 December). Clearly stronger than `qwen3.8:27b` on published agent benchmarks, with 3B active parameters. Needs about 40 GB of free memory. In Certo's benchmark it passed the hidden tests on 10 of 13 tasks, against 8 for `qwen3.8:27b` ([record](../benchmark/qwen4-vs-qwen38-0.2.6.md)). |
 | `minimax-m3.1-flash` | `minimax/MiniMax-M3.1-Flash` | Cheap and fast, $0.15 / $0.60, but it often answers confidently when it doesn't know: rated low on precision. |
 
 MiniMax needs `MINIMAX_API_KEY`, and `certo init` now offers MiniMax
