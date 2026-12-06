@@ -60,10 +60,11 @@ How to read it:
   `verified`: its own tests missed rules the task stated.
 - **`qwen2.5-coder:7b`**, the suggestion for smaller machines, hasn't
   been benchmarked. Expect it to be weaker.
-- **`qwen4:35b-a3b`** (December 2026) hasn't been benchmarked in Certo
-  yet. On published numbers it is a clear step up from `qwen3.8:27b`
-  for agent work, and with 3B active parameters it answers faster. It
-  is much larger, though: the 4-bit download is 36-37 GB, and it needs
+- **`qwen4:35b-a3b`** (December 2026) passed the hidden tests on 10 of
+  the 13 bundled tasks, against 8 for `qwen3.8:27b` on the same night,
+  in about the same time, and never fooled Certo (one run per task:
+  [the benchmark](../benchmark/qwen4-vs-qwen38-0.2.6.md)). It is much
+  larger, though: the 4-bit download is 36-37 GB, and it needs
   about 40 GB of free memory, twice `qwen3.8:27b`. Its large context
   window costs less memory than on other models. In Certo's model list
   it is `qwen4-35b-local`.

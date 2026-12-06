@@ -251,10 +251,10 @@ first item is the suggested next one.
   easily. Night slot, fan on: the bundled tasks against qwen3.8, with
   hidden tests; watch for tool calls written as text (qwen3.6, its
   predecessor of the same shape, failed that way). Raise its ratings, and
-  consider it for the `certo init` default, if it wins. Ready (agreed
-  2026-12-05): docs/benchmark/bench-0.2.6-qwen4-local.yaml, 26 runs,
-  ~7 h (two nights likely, `--resume`); first `ollama pull
-  qwen4:35b-a3b-q4_K_M` on turing. Record page when it has run.
+  consider it for the `certo init` default, if it wins. Ran 2026-12-05/06
+  (docs/benchmark/qwen4-vs-qwen38-0.2.6.md): hidden tests 10/13 against
+  8/13, fooled 0 against 1, similar time, one run each. Waiting for the
+  Author: raise its ratings (code 2 → 3?) and/or make it the default.
 
 **Model configuration you can trust** (ROADMAP theme 7, the Author's
 request 2026-11-14). In this order: B, C, then 5b (5a, a model
