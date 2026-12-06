@@ -365,5 +365,5 @@ def test_the_independent_tests_writer_is_the_named_model_else_the_default(tmp_pa
     assert independent_tests_writer(run, run) is run
     writer = independent_tests_writer(replace(run, independent_tests_model="cheap"), run)
     assert (writer.model, writer.api_key) == ("openai/cheap", "k")
-    with pytest.raises(ConfigError, match="isn't a model enabled"):
+    with pytest.raises(ConfigError, match="isn't one of your models"):
         independent_tests_writer(replace(run, independent_tests_model="parked"), run)

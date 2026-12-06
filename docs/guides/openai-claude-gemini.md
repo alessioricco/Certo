@@ -92,6 +92,10 @@ certo "Add input validation to the signup form" --model openai/gpt-5.6-terra --a
 certo "Try a local model" --model ollama/qwen3.8:27b --base-url http://localhost:11434
 ```
 
+`--model` also takes the name of a model enabled in your `models.yaml`,
+such as `--model claude-haiku-5-5`: the run then uses that entry's key,
+address and settings, and a misspelt name is refused with the closest one.
+
 | Flag | Replaces, for this run |
 |---|---|
 | `--model` | `CERTO_LLM_MODEL` |

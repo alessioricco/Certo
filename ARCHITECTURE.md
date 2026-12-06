@@ -562,6 +562,13 @@ given design was chosen.
   write. `tests/test_cli.py` stubs `write_report` (autouse
   `written_reports`), as it does `append_run`: its workspace is the
   checkout.
+- **`named_models.py`** — models by their `models.yaml` name, no SDK
+  import. `config_for_model_flag` makes `--model NAME` (CLI, API, server,
+  the session's `/model`) bring the enabled entry whole, via
+  `config_for_entry` (also used by `model_selection`); a value with a `/`
+  is a LiteLLM id and replaces only the model; without a models.yaml any
+  value is an id. `model_choices` gives the session its `/model` list and
+  Tab completions (read once at session start).
 - **`session.py`** — the interactive session. `cli._main` opens it
   (`_session`) when stdin and stdout are terminals and argv is empty or
   `-i [...]` without `--json`. Logic is plain functions on

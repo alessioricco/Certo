@@ -24,7 +24,7 @@ import queue
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -57,7 +57,7 @@ COMMANDS: tuple[Command, ...] = (
     Command("/report", "[NOTE]", "write the last run's problems to a file"),
     Command("/checkpoints", "", "list the checkpoints"),
     Command("/rollback", "N", "go back to checkpoint N (asks first)"),
-    Command("/model", "NAME", "use this model for the next tasks"),
+    Command("/model", "[NAME|N|default]", "list your models, or use one for the next tasks"),
     Command("/mode", "manual|auto|escalate", "the model mode"),
     Command("/effort", "default|low|medium|high", "the reasoning effort"),
     Command("/clear", "", "clear the screen"),
@@ -145,6 +145,8 @@ class SessionState:
     folder: str  # where the session started
     model: str = ""  # the configured model, for the header and status line
     model_override: str = ""  # /model NAME
+    # The models models.yaml enables (named_models.ModelChoice), for /model.
+    models: tuple[Any, ...] = ()
     project: str | None = None  # the task's project, once a run named one
     workspace: str = ""  # the last run's project folder
     continuing: bool = False  # the next message continues the last task
@@ -402,10 +404,7 @@ def handle(state: SessionState, line: str, actions: Actions) -> bool:
         else:
             actions.command("rollback", [rest, *here])
     elif name == "/model":
-        state.model_override = rest
-        if rest and state.mode != "manual":
-            state.set_mode("manual")
-        actions.say(f"Model for the next tasks: {rest or state.model or 'the configured one'}.")
+        _model_command(state, rest, actions)
     elif name == "/mode":
         if rest not in MODES:
             actions.say(f"Usage: /mode {'|'.join(MODES)}")
@@ -421,6 +420,59 @@ def handle(state: SessionState, line: str, actions: Actions) -> bool:
     else:
         actions.say(f"Unknown command {name}. /help lists them.")
     return True
+
+
+def model_list_lines(state: SessionState) -> list[str]:
+    """What `/model` alone says: the models models.yaml enables, numbered,
+    the one the next tasks use marked."""
+    current = state.model_override or ""
+    if not state.models:
+        return [
+            f"Model for the next tasks: {current or state.model or 'the configured one'}.",
+            "No models enabled in models.yaml, so /model takes a LiteLLM model id "
+            "(provider/model). certo init models sets up the list.",
+        ]
+    configured = next((c.name for c in state.models if c.model == state.model), "")
+    marked = current or configured
+    width = max(len(c.name) for c in state.models)
+    lines = [f"Your models (now: {marked or current or state.model or 'the configured one'}):"]
+    for number, choice in enumerate(state.models, 1):
+        mark = "▸" if choice.name == marked else " "
+        lines.append(f"  {number:>2}. {choice.name:<{width}} {mark} {choice.where}")
+    lines.append(
+        "/model NAME or /model N uses one for the next tasks; /model default goes back "
+        f"to the configured one ({configured or state.model or 'none set'})."
+    )
+    return lines
+
+
+def _model_command(state: SessionState, rest: str, actions: Actions) -> None:
+    """`/model`: list the models; `/model N|NAME`: use one; `/model default`:
+    back to the configured model. A name that isn't an enabled model is
+    refused, with the closest one; a LiteLLM id (with a `/`) is taken."""
+    from .named_models import is_model_id, unknown_name_message
+
+    if not rest:
+        for line in model_list_lines(state):
+            actions.say(line)
+        return
+    names = [c.name for c in state.models]
+    if rest == "default":
+        state.model_override = ""
+        actions.say(f"Model for the next tasks: {state.model or 'the configured one'}.")
+        return
+    if rest.isdigit() and names:
+        if not 1 <= int(rest) <= len(names):
+            actions.say(f"Pick a number from 1 to {len(names)} (/model lists them).")
+            return
+        rest = names[int(rest) - 1]
+    elif rest not in names and not is_model_id(rest) and names:
+        actions.say(unknown_name_message(rest, names) + " The model is unchanged.")
+        return
+    state.model_override = rest
+    if state.mode != "manual":
+        state.set_mode("manual")
+    actions.say(f"Model for the next tasks: {rest}.")
 
 
 def _run(state: SessionState, argv: list[str], actions: Actions) -> None:
@@ -486,11 +538,17 @@ def _end(state: SessionState, actions: Actions) -> None:
         live.thread.join()
 
 
-def completions(text: str) -> Iterable[tuple[str, str]]:
-    """(command, help) for the commands starting with `text` (a `/` word)."""
+def completions(text: str, models: Sequence[Any] = ()) -> list[tuple[str, str, int]]:
+    """(completion, help, how many typed characters it replaces) for what is
+    typed: commands for a `/` word, model names after `/model `."""
+    if text.startswith("/model "):
+        typed = text[len("/model ") :].lstrip()
+        if " " in typed:
+            return []
+        return [(c.name, c.where, len(typed)) for c in models if c.name.startswith(typed)]
     if not text.startswith("/") or " " in text:
         return []
-    return [(c.name, c.help) for c in COMMANDS if c.name.startswith(text)]
+    return [(c.name, c.help, len(text)) for c in COMMANDS if c.name.startswith(text)]
 
 
 def run_loop(
@@ -531,6 +589,9 @@ def session_main(
         state.model = cfg.model
         state.mode = cfg.model_selection if cfg.model_selection in MODES else "manual"
         state.ask_before = cfg.confirm_mode == "always"
+        from .named_models import model_choices
+
+        state.models = model_choices(cfg, state.folder)
     except ConfigError:
         pass
     return run_loop(state, Actions(run=run, command=command), first=list(first))

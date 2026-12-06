@@ -26,6 +26,7 @@ from .config import (
     resolve_project_dir,
 )
 from .escalation import ResolvedLadder, load_ladder, workspace_listing
+from .named_models import config_for_model_flag
 
 if TYPE_CHECKING:
     from .milestones import MilestoneState
@@ -95,15 +96,24 @@ def resolve_config(
     # can satisfy them (issue #11).
     with defer_llm_check():
         cfg = load()
+    if options.project is not None:
+        folder = resolve_project_dir(cfg.projects_dir, options.project)
+    else:
+        folder = options.workspace or cfg.workspace
+    # `--model NAME`: a model models.yaml enables brings its whole entry (key,
+    # address, effort); a LiteLLM id replaces only the model (named_models.py).
+    named = False
+    if options.model is not None:
+        cfg, named = config_for_model_flag(
+            cfg, options.model, project_dir=folder, setting=spell("model")
+        )
     if (
-        options.model is not None
-        or options.api_key is not None
+        options.api_key is not None
         or options.base_url is not None
         or options.reasoning_effort is not None
     ):
         cfg = override_llm(
             cfg,
-            model=options.model,
             api_key=options.api_key,
             base_url=options.base_url,
             reasoning_effort=options.reasoning_effort,
@@ -111,10 +121,6 @@ def resolve_config(
     # The project's own model choice (certo-models.yaml in the --project
     # folder, or the folder given, or the current one): its strategy
     # applies when no flag or CERTO_MODEL_SELECTION chose one.
-    if options.project is not None:
-        folder = resolve_project_dir(cfg.projects_dir, options.project)
-    else:
-        folder = options.workspace or cfg.workspace
     cfg = apply_project_models(
         cfg,
         folder,
@@ -122,7 +128,13 @@ def resolve_config(
     )
     # With a ladder or --auto-model the model files name every model and its
     # key, so CERTO_LLM_MODEL isn't needed (DECISIONS.md).
-    if options.escalate is None and not options.auto_model and cfg.model_selection == "manual":
+    # A models.yaml entry is a complete model spec, as in --auto-model.
+    if (
+        options.escalate is None
+        and not options.auto_model
+        and cfg.model_selection == "manual"
+        and not named
+    ):
         cfg = ensure_llm_configured(cfg)
 
     if options.execution is not None:

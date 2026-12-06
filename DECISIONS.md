@@ -2511,3 +2511,16 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   ~20 GB, so qwen3.8 stays the next suggestion: init preselects the first
   of the three that is installed, and the pull hints say each one's
   memory. `small_model` became `smaller_models`, an ordered list.
+
+- **`--model` takes a `models.yaml` name as well as a LiteLLM id
+  (2026-12-06, 0.2.7).** The Author wanted `/model` in the session to
+  offer only their models, to avoid mistakes. `--model NAME` used to be
+  taken as a raw id with `.env`'s key and address, so a list name failed
+  at run time and an Ollama id went to the wrong server. Now a name
+  brings its whole entry (as `--auto-model` and `CERTO_PLANNER_MODEL`
+  already did), a name that isn't enabled is refused with the closest
+  one, and a value with a `/` stays a raw id for one-off tries (the
+  Author chose this over names only). Without a models.yaml, any value
+  is still an id, so setups without model files keep working. The
+  session reads the list once at start; a models.yaml edited during a
+  session shows at the next session.

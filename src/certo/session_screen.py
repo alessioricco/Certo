@@ -210,9 +210,9 @@ def run_screen(
 
     class SlashCompleter(Completer):
         def get_completions(self, document, complete_event):
-            word = document.text_before_cursor
-            for name, meta in completions(word):
-                yield Completion(name, start_position=-len(word), display_meta=meta)
+            typed = document.text_before_cursor
+            for name, meta, replaced in completions(typed, state.models):
+                yield Completion(name, start_position=-replaced, display_meta=meta)
 
     class PaneControl(FormattedTextControl):
         """The transcript; its last line stays in view unless scrolled."""

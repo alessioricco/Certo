@@ -168,7 +168,7 @@ def test_the_planner_setting_names_a_model_in_models_yaml(tmp_path):
 @pytest.mark.parametrize("name", ["spare", "nowhere"])
 def test_a_planner_model_not_enabled_is_refused(tmp_path, name):
     cfg = _cfg(planner_model=name, **_files(tmp_path))
-    with pytest.raises(ConfigError, match="isn't a model enabled in models.yaml"):
+    with pytest.raises(ConfigError, match="isn't one of your models"):
         choose_planner(cfg)
 
 

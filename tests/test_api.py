@@ -259,7 +259,72 @@ def test_an_independent_tests_model_not_enabled_refuses_the_run(tmp_path):
         tmp_path, "models:\n  - name: cheap\n    model: openai/cheap\n    api_key: k\n"
     )
     load = lambda **o: lambda: _cfg(independent_tests_model="nowhere", **files, **o)  # noqa: E731
-    with pytest.raises(ConfigError, match="CERTO_INDEPENDENT_TESTS_MODEL is 'nowhere'"):
+    with pytest.raises(
+        ConfigError, match="CERTO_INDEPENDENT_TESTS_MODEL: 'nowhere' isn't one of your models"
+    ):
         resolve_config(RunOptions(independent_tests=True), load=load())
     # Without independent tests the setting isn't looked at.
     assert resolve_config(RunOptions(), load=load()).independent_tests is False
+
+
+_TWO_MODELS = (
+    "models:\n"
+    "  - name: qwen4-local\n    model: ollama/qwen4:35b\n    base_url: http://gpu-box:11434\n"
+    "    timeout_seconds: 900\n"
+    "  - name: haiku\n    model: anthropic/claude-haiku-5-5\n    api_key: hk\n"
+    "    reasoning_effort: low\n"
+)
+
+
+def test_model_flag_with_a_name_uses_the_whole_models_yaml_entry(tmp_path):
+    from model_file_helpers import model_file_config
+
+    files = model_file_config(tmp_path, _TWO_MODELS)
+    cfg = resolve_config(RunOptions(model="qwen4-local"), load=lambda: _cfg(**files))
+    # The entry's address and timeout, and not the OpenAI key of the settings.
+    assert (cfg.model, cfg.base_url, cfg.api_key, cfg.llm_timeout_seconds) == (
+        "ollama/qwen4:35b",
+        "http://gpu-box:11434",
+        None,
+        900,
+    )
+    cfg = resolve_config(RunOptions(model="haiku"), load=lambda: _cfg(**files))
+    assert (cfg.model, cfg.api_key, cfg.reasoning_effort) == (
+        "anthropic/claude-haiku-5-5",
+        "hk",
+        "low",
+    )
+    # Flags still go on top of the entry.
+    cfg = resolve_config(
+        RunOptions(model="haiku", reasoning_effort="high"), load=lambda: _cfg(**files)
+    )
+    assert cfg.reasoning_effort == "high"
+
+
+def test_model_flag_with_a_model_id_replaces_only_the_model(tmp_path):
+    from model_file_helpers import model_file_config
+
+    files = model_file_config(tmp_path, _TWO_MODELS)
+    cfg = resolve_config(RunOptions(model="openai/gpt-6-luna"), load=lambda: _cfg(**files))
+    assert (cfg.model, cfg.api_key) == ("openai/gpt-6-luna", "key")
+
+
+def test_model_flag_refuses_a_name_not_enabled_with_the_closest_one(tmp_path):
+    from model_file_helpers import model_file_config
+
+    files = model_file_config(tmp_path, _TWO_MODELS)
+    with pytest.raises(
+        ConfigError, match="'qwen4' isn't one of your models. Did you mean qwen4-local?"
+    ):
+        resolve_config(RunOptions(model="qwen4"), load=lambda: _cfg(**files))
+
+
+def test_model_flag_without_a_models_yaml_takes_any_name_as_a_model_id(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    cfg = resolve_config(
+        RunOptions(model="gpt-6-luna"),
+        load=lambda: _cfg(models_file=str(tmp_path / "none.yaml"), workspace=str(tmp_path)),
+    )
+    assert (cfg.model, cfg.api_key) == ("gpt-6-luna", "key")

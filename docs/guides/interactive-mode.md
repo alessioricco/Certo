@@ -132,11 +132,31 @@ The commands:
 | `/report [NOTE]` | Write the last run's problems to a file (`certo report`). |
 | `/checkpoints` | List the checkpoints. |
 | `/rollback N` | Go back to checkpoint `N` (asks first). |
-| `/model NAME` | Use this model for the next tasks. |
+| `/model` | List the models enabled in `models.yaml`, numbered, the one the next tasks use marked. |
+| `/model NAME`, `/model N` | Use this model for the next tasks: a name from the list (Tab completes it), its number, or a LiteLLM id (`provider/model`). |
+| `/model default` | Back to the configured model (`CERTO_LLM_MODEL`). |
 | `/mode manual\|auto\|escalate` | Set the mode, as Ctrl+T. |
 | `/effort default\|low\|medium\|high` | Set the effort, as Ctrl+O. |
 | `/clear` | Clear the screen. |
 | `/quit` | End the session (also `/exit`, Ctrl-D). |
+
+`/model` alone lists your models, with where each one runs and its price
+per 1M tokens in / out:
+
+```text
+Your models (now: claude-haiku-5-5):
+   1. qwen4-35b-local     local, turing.local:11434
+   2. claude-haiku-5-5  ▸ cloud, $0.1/$0.5
+   3. claude-sonnet-5-5   cloud, $2/$10
+/model NAME or /model N uses one for the next tasks; /model default goes back to the configured one (claude-haiku-5-5).
+```
+
+A name from the list brings its whole `models.yaml` entry: its key,
+address and settings, so `/model qwen4-35b-local` runs on the server that
+entry names. A name that isn't in the list is refused, and the model
+stays as it was: `'qwen4-35b' isn't one of your models. Did you mean
+qwen4-35b-local? The model is unchanged.` Choosing a model switches the
+mode to manual.
 
 `/verify`, `/report`, `/checkpoints` and `/rollback` work on the last
 task's project. Without a terminal (a pipe, CI) or with `--json`, no

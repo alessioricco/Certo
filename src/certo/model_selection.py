@@ -20,9 +20,10 @@ from datetime import UTC, datetime
 
 from openhands.sdk import LLM
 
-from .config import Config, override_llm
+from .config import Config
 from .llm import build_llm
 from .model_catalog import ModelCatalogEntry, current_milestone, score_entry, shortfall
+from .named_models import config_for_entry, unknown_name_message
 from .run_summary import effort_label
 
 
@@ -189,30 +190,6 @@ def _label(entry: ModelCatalogEntry) -> str:
     return f"{entry.name} (effort {effort_label(entry.reasoning_effort or None)})"
 
 
-def config_for_entry(cfg: Config, entry: ModelCatalogEntry) -> Config:
-    """Return a copy of `cfg` with the LLM fields fully replaced by one
-    catalog entry — reuses `override_llm()` exactly as it already exists,
-    not a separate builder.
-
-    Passes `""` (not `None`) for a field the entry leaves unset. This
-    matters: `override_llm()`'s own contract treats `None` as "leave `cfg`'s
-    existing value alone" (right for its per-request-override use case) and
-    `""` as "clear it" (via its internal `_clean()`). A catalog entry is a
-    *complete*, self-contained model spec, not a partial override — a
-    keyless local model (e.g. Ollama) must not silently inherit whatever
-    provider API key `cfg` already had for a completely different provider.
-    """
-    return override_llm(
-        cfg,
-        model=entry.model,
-        api_key=entry.api_key or "",
-        base_url=entry.base_url or "",
-        reasoning_effort=entry.reasoning_effort or "",
-        timeout_seconds=entry.timeout_seconds,
-        context_tokens=entry.context_tokens,
-    )
-
-
 def config_for_named_model(cfg: Config, name: str, setting: str) -> Config:
     """`cfg` with the model `models.yaml` enables under `name`, for a setting
     that names one (`CERTO_PLANNER_MODEL`, `CERTO_ASK_MODEL`). Raises
@@ -237,10 +214,7 @@ def config_for_named_model(cfg: Config, name: str, setting: str) -> Config:
     enabled = [m for m in catalog.models if m.activated]
     entry = next((m for m in enabled if m.name == name), None)
     if entry is None:
-        names = ", ".join(m.name for m in enabled) or "none"
-        raise ConfigError(
-            f"{setting} is {name!r}, which isn't a model enabled in models.yaml (enabled: {names})."
-        )
+        raise ConfigError(f"{setting}: {unknown_name_message(name, [m.name for m in enabled])}")
     return config_for_entry(cfg, entry)
 
 

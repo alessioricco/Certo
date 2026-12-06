@@ -162,8 +162,87 @@ def test_help_clear_and_quit():
 
 
 def test_slash_completes_the_commands():
-    assert [name for name, _ in completions("/re")] == ["/resume", "/report"]
+    assert [name for name, _, _ in completions("/re")] == ["/resume", "/report"]
     assert completions("hello") == [] and completions("/ask how") == []
+
+
+def _with_models(**kw) -> SessionState:
+    from certo.named_models import ModelChoice
+
+    models = (
+        ModelChoice("qwen4-35b-local", "ollama/qwen4:35b-a3b-q4_K_M", "local, turing.local:11434"),
+        ModelChoice("claude-haiku-5-5", "anthropic/claude-haiku-5-5", "cloud, $0.1/$0.5"),
+        ModelChoice("claude-sonnet-5-5", "anthropic/claude-sonnet-5-5", "cloud, $2/$10"),
+    )
+    return _state(models=models, **kw)
+
+
+def test_model_alone_lists_the_enabled_models_and_marks_the_current_one():
+    state = _with_models()
+    actions, runs, _, said = _actions()
+    handle(state, "/model", actions)
+    assert said == [
+        "Your models (now: claude-haiku-5-5):",
+        "   1. qwen4-35b-local     local, turing.local:11434",
+        "   2. claude-haiku-5-5  ▸ cloud, $0.1/$0.5",
+        "   3. claude-sonnet-5-5   cloud, $2/$10",
+        "/model NAME or /model N uses one for the next tasks; /model default goes back "
+        "to the configured one (claude-haiku-5-5).",
+    ]
+    assert runs == [] and state.model_override == ""
+
+
+def test_model_picks_by_number_or_name_and_the_tasks_get_it():
+    state = _with_models(mode="auto")
+    actions, runs, _, said = _actions()
+    handle(state, "/model 1", actions)
+    assert state.model_override == "qwen4-35b-local" and state.mode == "manual"
+    assert said[-1] == "Model for the next tasks: qwen4-35b-local."
+    handle(state, "Build a ledger", actions)
+    assert runs[-1][:2] == ["--model", "qwen4-35b-local"]
+    handle(state, "/model claude-sonnet-5-5", actions)
+    assert state.model_override == "claude-sonnet-5-5"
+    handle(state, "/model", actions)
+    assert "   3. claude-sonnet-5-5 ▸ cloud, $2/$10" in said
+    handle(state, "/model default", actions)
+    assert state.model_override == ""
+    assert said[-1] == "Model for the next tasks: anthropic/claude-haiku-5-5."
+
+
+def test_model_refuses_a_typo_or_a_wrong_number_and_keeps_the_model():
+    state = _with_models(model_override="claude-haiku-5-5")
+    actions, _, _, said = _actions()
+    handle(state, "/model qwen4-35b", actions)
+    assert said[-1] == (
+        "'qwen4-35b' isn't one of your models. Did you mean qwen4-35b-local? "
+        "The model is unchanged."
+    )
+    handle(state, "/model 9", actions)
+    assert said[-1] == "Pick a number from 1 to 3 (/model lists them)."
+    assert state.model_override == "claude-haiku-5-5"
+
+
+def test_model_takes_a_litellm_id_and_without_models_any_name():
+    state = _with_models()
+    actions, _, _, said = _actions()
+    handle(state, "/model openai/gpt-6-luna", actions)
+    assert state.model_override == "openai/gpt-6-luna"
+    bare = _state()
+    handle(bare, "/model", actions)
+    assert said[-1].startswith("No models enabled in models.yaml")
+    handle(bare, "/model whatever", actions)
+    assert bare.model_override == "whatever"
+
+
+def test_model_completes_the_names_of_the_enabled_models():
+    models = _with_models().models
+    assert [(n, r) for n, _, r in completions("/model cl", models)] == [
+        ("claude-haiku-5-5", 2),
+        ("claude-sonnet-5-5", 2),
+    ]
+    assert completions("/model qwen", models)[0][1] == "local, turing.local:11434"
+    assert [n for n, _, _ in completions("/model ", models)][0] == "qwen4-35b-local"
+    assert [n for n, _, _ in completions("/mo", models)] == ["/model", "/mode"]
 
 
 def test_the_input_loop_reads_lines_and_keys():
