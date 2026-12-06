@@ -182,8 +182,9 @@ def test_cloud_provider_env(tmp_path, monkeypatch, checks, choice, model, other_
     # The chosen provider's preset isn't repeated below.
     assert text.count(model) == 1
     # Every preset is two lines a user uncomments.
-    assert "# CERTO_LLM_MODEL=ollama/qwen3.8:27b\n# CERTO_LLM_BASE_URL=http://localhost:11434" in (
-        text
+    assert (
+        "# CERTO_LLM_MODEL=ollama/qwen4:35b-a3b-q4_K_M\n# CERTO_LLM_BASE_URL=http://localhost:11434"
+        in (text)
     )
 
 
@@ -233,6 +234,17 @@ def test_ollama_preselects_the_recommended_model_over_a_coder(tmp_path, monkeypa
     assert _active(tmp_path / "w")[0] == "CERTO_LLM_MODEL=ollama/qwen3.8:27b"
 
 
+def test_ollama_preselects_the_default_over_the_smaller_ones(tmp_path, monkeypatch, checks):
+    # Qwen4 is the default, qwen3.8 the first smaller suggestion: with both
+    # installed, the default is offered first.
+    script = Script(answers=["7", "", ""])
+
+    _run(tmp_path, monkeypatch, ["w"], script, models=["qwen3.8:27b", "qwen4:35b-a3b-q4_K_M"])
+
+    assert script.prompts[-1] == "Choice [2]: "
+    assert _active(tmp_path / "w")[0] == "CERTO_LLM_MODEL=ollama/qwen4:35b-a3b-q4_K_M"
+
+
 def test_ollama_unreachable_says_so_and_still_writes(tmp_path, monkeypatch, no_check):
     script = Script(answers=["7", "", ""])
 
@@ -241,7 +253,7 @@ def test_ollama_unreachable_says_so_and_still_writes(tmp_path, monkeypatch, no_c
     assert "Couldn't reach Ollama at http://localhost:11434" in script.text
     assert "OLLAMA_HOST=0.0.0.0" in script.text
     assert _active(tmp_path / "w") == [
-        "CERTO_LLM_MODEL=ollama/qwen3.8:27b",
+        "CERTO_LLM_MODEL=ollama/qwen4:35b-a3b-q4_K_M",
         "CERTO_LLM_BASE_URL=http://localhost:11434",
         "CERTO_LLM_TIMEOUT_SECONDS=1200",
     ]
@@ -252,8 +264,9 @@ def test_ollama_without_models_prints_the_pull_commands(tmp_path, monkeypatch, n
 
     _run(tmp_path, monkeypatch, ["w", "--no-check"], script, models=[])
 
-    assert "ollama pull qwen3.8:27b" in script.text
-    assert "ollama pull qwen2.5-coder:7b" in script.text
+    assert "ollama pull qwen4:35b-a3b-q4_K_M   (needs about 40 GB of free memory)" in script.text
+    assert "ollama pull qwen3.8:27b   (smaller: about 20 GB of free memory)" in script.text
+    assert "ollama pull qwen2.5-coder:7b   (smaller: for machines" in script.text
 
 
 def test_other_asks_for_any_litellm_id_and_optional_key_and_url(tmp_path, monkeypatch, checks):
@@ -497,7 +510,7 @@ def test_global_with_a_used_sample_folder_saves_settings_and_skips_samples(
     )  # fmt: skip
 
     assert code == 0
-    assert _active_lines(_user_file(tmp_path))[0] == "CERTO_LLM_MODEL=ollama/qwen3.8:27b"
+    assert _active_lines(_user_file(tmp_path))[0] == "CERTO_LLM_MODEL=ollama/qwen4:35b-a3b-q4_K_M"
     # Live 2026-10-22: with the default 300 seconds, qwen3.8:27b's slow
     # answers timed out and restarted.
     assert "CERTO_LLM_TIMEOUT_SECONDS=1200" in _active_lines(_user_file(tmp_path))

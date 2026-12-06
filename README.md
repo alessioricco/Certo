@@ -220,12 +220,12 @@ certo "Build a CLI todo app in Python, with tests" --project todo
 With a local model (no API key):
 
 ```bash
-ollama pull qwen3.8:27b
-export CERTO_LLM_MODEL=ollama/qwen3.8:27b
+ollama pull qwen4:35b-a3b-q4_K_M
+export CERTO_LLM_MODEL=ollama/qwen4:35b-a3b-q4_K_M
 export CERTO_LLM_BASE_URL=http://localhost:11434
 ```
 
-`qwen3.8:27b` passed all 27 runs of Certo's [local benchmark](https://github.com/alessioricco/certo/blob/main/docs/benchmark/baseline-0.1.18-local.md) and needs roughly 20 GB of GPU or unified memory. With less, try a smaller coder model such as `qwen2.5-coder:7b` (`CERTO_LLM_MODEL=ollama/qwen2.5-coder:7b`); Certo hasn't benchmarked it, so expect weaker results on multi-step tasks.
+`qwen4:35b-a3b-q4_K_M` passed 10 of 13 tasks in Certo's [latest local benchmark](https://github.com/alessioricco/certo/blob/main/docs/benchmark/qwen4-vs-qwen38-0.2.6.md), against 8 for `qwen3.8:27b`, and needs about 40 GB of free GPU or unified memory. With about 20 GB, use `qwen3.8:27b`, which passed all 27 runs of an [earlier benchmark](https://github.com/alessioricco/certo/blob/main/docs/benchmark/baseline-0.1.18-local.md). With less, try a smaller coder model such as `qwen2.5-coder:7b` (`CERTO_LLM_MODEL=ollama/qwen2.5-coder:7b`); Certo hasn't benchmarked it, so expect weaker results on multi-step tasks.
 
 ## What the verdict means
 

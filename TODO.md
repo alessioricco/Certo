@@ -244,12 +244,6 @@ first item is the suggested next one.
   `tests/test_model_price_check.py` refuses such an id. Then also make
   it MiniMax's default in `starter/providers.toml` (M3.1 Flash for now).
   Done when the entry is in models_list.yaml and that test passes.
-- **Qwen4 as the Ollama default of `certo init`?** Benchmarked
-  2026-12-05/06 (docs/benchmark/qwen4-vs-qwen38-0.2.6.md): hidden tests
-  10/13 against 8/13 for qwen3.8, fooled 0 against 1, similar time, one
-  run each; its code rating is now 3. It needs ~40 GB free against ~20 GB
-  for qwen3.8, so a default must not break smaller machines. Done when
-  the Author has decided and `starter/providers.toml` matches.
 
 **Model configuration you can trust** (ROADMAP theme 7, the Author's
 request 2026-11-14). In this order: B, C, then 5b (5a, a model

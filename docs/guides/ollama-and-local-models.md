@@ -12,11 +12,12 @@ The agent needs a model that is good at code and supports tool calling.
 
 | Model | Memory needed | Notes |
 |---|---|---|
-| `qwen3.8:27b` | about 20 GB of GPU or unified memory | The default in `certo init`. Passed 27 of 27 tasks in Certo's [0.1.18 benchmark](../benchmark/baseline-0.1.18-local.md). |
+| `qwen4:35b-a3b-q4_K_M` | about 40 GB of free GPU or unified memory | The default in `certo init`. Passed 10 of 13 tasks, against 8 for `qwen3.8:27b`, in Certo's [0.2.6 benchmark](../benchmark/qwen4-vs-qwen38-0.2.6.md). |
+| `qwen3.8:27b` | about 20 GB | For machines that can't hold Qwen4. Passed 27 of 27 tasks in Certo's [0.1.18 benchmark](../benchmark/baseline-0.1.18-local.md). |
 | `qwen2.5-coder:7b` | much less | For smaller machines. Never benchmarked by Certo; expect it to be weaker on multi-step tasks. |
 
 ```bash
-ollama pull qwen3.8:27b
+ollama pull qwen4:35b-a3b-q4_K_M      # or, with less memory: ollama pull qwen3.8:27b
 ```
 
 Small local models often struggle with long, multi-step tasks. Expect
@@ -28,7 +29,8 @@ own benchmark, and how to test one on your setup:
 
 With `certo init`, choose **Ollama**. It asks for the server address
 (default `http://localhost:11434`) and lists the models installed there,
-with the recommended model preselected when it is installed. If the server can't be reached, or has no
+with the recommended model preselected when it is installed (Qwen4,
+then `qwen3.8:27b`, then `qwen2.5-coder:7b`). If the server can't be reached, or has no
 models yet, it says so and prints the `ollama pull` command to run.
 
 `certo init` also sets `CERTO_LLM_TIMEOUT_SECONDS=1200`, so a slow
@@ -38,7 +40,7 @@ answer has 20 minutes instead of the default 5 (see
 By hand:
 
 ```bash
-CERTO_LLM_MODEL=ollama/qwen3.8:27b
+CERTO_LLM_MODEL=ollama/qwen4:35b-a3b-q4_K_M
 CERTO_LLM_BASE_URL=http://localhost:11434
 CERTO_LLM_TIMEOUT_SECONDS=1200
 ```

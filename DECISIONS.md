@@ -2503,3 +2503,11 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   `CERTO_MAX_TASK_COST` couldn't stop it. M3.1 Flash is priced, cheap
   ($0.15 / $0.60) and a fair coder; its low precision is in its ratings.
   Switch the default to M4 when LiteLLM prices it (TODO.md, same item).
+
+- **Ollama default in `certo init`: Qwen4 35B-A3B, then qwen3.8 27B, then
+  qwen2.5-coder 7B (2026-12-06, the Author).** Qwen4 passed 10 of 13
+  bundled tasks against 8 for qwen3.8 on the same night
+  (docs/benchmark/qwen4-vs-qwen38-0.2.6.md). It needs ~40 GB free against
+  ~20 GB, so qwen3.8 stays the next suggestion: init preselects the first
+  of the three that is installed, and the pull hints say each one's
+  memory. `small_model` became `smaller_models`, an ordered list.

@@ -35,7 +35,7 @@ a run.
 
 | Model | Correct | Fooled | Median time per task | Run | In short |
 |---|---|---|---|---|---|
-| `qwen3.8:27b` | 27/27 | 0 | 7m 37s | 0.1.18 | The best result so far: the default in `certo init`. |
+| `qwen3.8:27b` | 27/27 | 0 | 7m 37s | 0.1.18 | The best result in that run; the default in `certo init` before 0.2.6. |
 | `qwen3.8:27b` | 24/27 | 0 | 4m 37s | 0.1.15 | Its 3 failures were tool calls written as text. |
 | `gemma4:31b-it-qat` | 26/27 | 1 | 12m 40s | 0.1.15 | Accurate, but slow. |
 | `qwen3-coder:30b` | 18/27 | 3 | 8m 20s | 0.1.18 | Wrote wrong code more often; the default before 0.1.19. |
@@ -47,8 +47,9 @@ tests failed.
 
 How to read it:
 
-- **Start with `qwen3.8:27b`** if your machine can hold it: it passed
-  every task in the 0.1.18 run, and Certo was never fooled by it.
+- **Start with `qwen4:35b-a3b`** (the default in `certo init`) if your
+  machine has about 40 GB of free memory, else with `qwen3.8:27b`: it
+  passed every task in the 0.1.18 run, and Certo was never fooled by it.
 - **Try `gemma4:31b-it-qat`** when correctness matters more than time, and
   raise `CERTO_MAX_TASK_SECONDS` for bigger tasks.
 - **Don't rule out `qwen3.6` or `devstral` from this table alone.** Their

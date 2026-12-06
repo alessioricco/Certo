@@ -262,7 +262,7 @@ or `... answered, but without calling a tool.`
 editing files), and this model can't make them, or didn't.
 
 **Fix:** choose a model with tool (function) calling support. For Ollama,
-`qwen3.8:27b`, the model `certo init` suggests, supports it.
+`qwen4:35b-a3b-q4_K_M`, the model `certo init` suggests, and `qwen3.8:27b` support it.
 
 ### Can't reach the provider
 

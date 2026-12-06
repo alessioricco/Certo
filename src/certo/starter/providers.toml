@@ -76,20 +76,28 @@ checked = "2026-12-05"
 [[provider]]
 id = "ollama"
 label = "Ollama (local models, no API key)"
-# Measured: 27/27 hidden tests in docs/benchmark/baseline-0.1.18-local.md,
-# against 18/27 for qwen3-coder:30b, the default before 0.1.19.
-model = "ollama/qwen3.8:27b"
-# For machines with less than about 20 GB of GPU or unified memory. Never
-# benchmarked; expect it to be weaker than the default on multi-step tasks.
-small_model = "ollama/qwen2.5-coder:7b"
+# Measured (docs/benchmark/qwen4-vs-qwen38-0.2.6.md): hidden tests on 10
+# of 13 bundled tasks, against 8 for qwen3.8:27b, the default before it
+# (chosen by the Author, 2026-12-06). It needs about 40 GB of free memory,
+# so qwen3.8:27b stays the next suggestion, and init picks whichever of
+# them is installed, in this order.
+model = "ollama/qwen4:35b-a3b-q4_K_M"
+model_note = "needs about 40 GB of free memory"
+# qwen3.8:27b: 27/27 hidden tests in docs/benchmark/baseline-0.1.18-local.md.
+# qwen2.5-coder:7b: never benchmarked; expect it to be weaker on
+# multi-step tasks.
+smaller_models = [
+  { model = "ollama/qwen3.8:27b", note = "about 20 GB of free memory" },
+  { model = "ollama/qwen2.5-coder:7b", note = "for machines with less memory than that" },
+]
 base_url = "http://localhost:11434"
 # Written as CERTO_LLM_TIMEOUT_SECONDS. The default, 300, is too short for
 # a local model that thinks at length: on qwen3.8:27b (2026-10-22) calls
 # took longer, failed and restarted from scratch (hanoi lost about 20 of
 # 42 minutes; space-rocks gave up after 5). Same value as models_list.yaml.
 llm_timeout_seconds = 1200
-source = "https://ollama.com/library/qwen3.8"
-checked = "2026-10-19"
+source = "https://ollama.com/library/qwen4"
+checked = "2026-12-06"
 
 [[provider]]
 id = "other"

@@ -62,7 +62,10 @@ class Provider:
     key_env: str | None = None
     key_url: str | None = None
     base_url: str | None = None
-    small_model: str | None = None
+    # Said next to `ollama pull <model>` (e.g. how much memory it needs).
+    model_note: str | None = None
+    # Smaller models to suggest after `model`, in order: (model, note).
+    smaller_models: tuple[tuple[str, str], ...] = ()
     # Written as CERTO_LLM_TIMEOUT_SECONDS when the provider is chosen.
     llm_timeout_seconds: int | None = None
 
@@ -70,7 +73,14 @@ class Provider:
 def load_providers() -> list[Provider]:
     data = tomllib.loads(_STARTER.joinpath("providers.toml").read_text(encoding="utf-8"))
     fields = Provider.__dataclass_fields__
-    return [Provider(**{k: v for k, v in p.items() if k in fields}) for p in data["provider"]]
+    providers = []
+    for p in data["provider"]:
+        values = {k: v for k, v in p.items() if k in fields}
+        values["smaller_models"] = tuple(
+            (m["model"], m.get("note", "")) for m in p.get("smaller_models", ())
+        )
+        providers.append(Provider(**values))
+    return providers
 
 
 @dataclass(frozen=True)
@@ -310,12 +320,11 @@ def _ask_ollama(
         installed = None
     if installed == []:
         prompter.say("This Ollama server has no models yet. Pull one, then run: certo check")
-        prompter.say(f"  ollama pull {_ollama_name(provider.model)}")
-        if provider.small_model:
-            prompter.say(
-                f"  ollama pull {_ollama_name(provider.small_model)}"
-                "   (smaller, for machines with less memory)"
-            )
+        note = f"   ({provider.model_note})" if provider.model_note else ""
+        prompter.say(f"  ollama pull {_ollama_name(provider.model)}{note}")
+        for smaller, note in provider.smaller_models:
+            note = f"smaller: {note}" if note else "smaller"
+            prompter.say(f"  ollama pull {_ollama_name(smaller)}   ({note})")
     if not installed:
         model = prompter.ask("Model", provider.model) if ask else provider.model
         return Settings(provider, _with_prefix(provider, model or ""), base_url=base_url)
@@ -333,8 +342,8 @@ def _ask_ollama(
 
 def _preferred_installed(provider: Provider, installed: list[str]) -> int:
     """The installed model to offer first: the recommended one, then the
-    smaller one, then any coder model, else the first."""
-    for wanted in (provider.model, provider.small_model):
+    smaller ones in order, then any coder model, else the first."""
+    for wanted in (provider.model, *(m for m, _ in provider.smaller_models)):
         if wanted and _ollama_name(wanted) in installed:
             return installed.index(_ollama_name(wanted))
     return next((i for i, name in enumerate(installed) if "coder" in name.lower()), 0)
