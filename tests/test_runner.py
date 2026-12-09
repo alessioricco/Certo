@@ -3716,6 +3716,34 @@ def test_still_no_change_after_the_follow_up_is_unchanged(monkeypatch, tmp_path)
     assert any("reported as unchanged, not verified" in n for n in notices)
 
 
+def test_in_the_session_no_change_is_unchanged_at_once_with_no_follow_up(monkeypatch, tmp_path):
+    """The interactive session (`ask_for_change` off): the user is there and
+    the message may be a question, so the agent isn't pressed to edit."""
+    monkeypatch.setattr(runner, "_agent_changed_files", _REAL_AGENT_CHANGED_FILES)
+    monkeypatch.setattr(
+        runner, "_run_verification", lambda _dir, *_a: _run(_check(summary="3 passed"))
+    )
+    (tmp_path / "app.py").write_text("print('starter')\n")
+    conversation = _EditingConversation(tmp_path, [{}])
+    emitted: list = []
+    outcome = runner._run_stream_task_phases(
+        conversation,
+        _cfg(workspace=str(tmp_path), verify_tests="always", ask_for_change=False),
+        emitted.append,
+        "What does app.py print?",
+        None,
+        None,
+        float("inf"),
+        None,
+        [],
+    )
+    assert outcome.verification_state == "unchanged"
+    assert conversation.run_calls == 1 and conversation.sent_messages == ["What does app.py print?"]
+    assert outcome.retries_used == 0
+    assert runner.UNCHANGED_IN_SESSION in outcome.completion_contract.limitations
+    assert any("nothing to check for this message" in m.content[0].text for m in emitted)
+
+
 def test_certos_own_files_are_not_a_change(monkeypatch, tmp_path):
     outcome, _, _ = _phases(
         monkeypatch, tmp_path, [{"MODEL_DECISIONS.md": "x"}, {"MODEL_DECISIONS.md": "y"}]

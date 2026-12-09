@@ -10,6 +10,28 @@ Not released yet.
   and `certo "task"` in a terminal offers the same instead of stopping
   with "CERTO_LLM_MODEL is required". A key typed in the session is
   hidden and never kept in the transcript or the history.
+- **A session that feels like the agent terminals you know.** A new
+  header with the model, the folder and its git branch, and how the last
+  run here ended; `@` completes a file's path; `!command` runs a shell
+  command of yours in the project folder; `/diff` shows what the last
+  task changed and `/undo` puts it back; `/check` tests the model;
+  Alt+Enter starts a new line; what you typed comes back with the Up key
+  in later sessions.
+- **Quieter turns.** After the first run in a folder the banner is one
+  line and the note about uncommitted changes isn't repeated. A message
+  that changes no file (a question) ends `unchanged` at once: Certo no
+  longer presses the agent to edit something when you are there to say
+  what you wanted, and such a message isn't sent up an escalation
+  ladder.
+- **Colors where they help.** The banner, a green `✓ verified`, a red
+  failing verdict and a yellow unproven one, on a terminal only; never
+  in a pipe or a file, and never with `NO_COLOR` set.
+- **Fixed: the session's screen could stop with "list index out of
+  range"** and a "Press ENTER to continue" line, when a run printed a
+  line at the moment the screen was drawn.
+- **Fixed: `certo check` run twice in one process** (the session's
+  `/check`) named "environment variable" as the source of settings that
+  came from a settings file.
 - **Pick a model from your list in the interactive session.** `/model`
   alone lists the models you enabled in `models.yaml`, numbered, with
   where each runs and its price; `/model 2` or `/model NAME` picks one,

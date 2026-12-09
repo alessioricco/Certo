@@ -92,3 +92,30 @@ def test_auto_model_docker_no_checks_and_modes():
     assert "Checks   off (CERTO_VERIFY_TESTS=never)" in text
     assert "Limits   1m 30s · 100 steps" in text
     assert "Mode     interactive: the agent may ask you questions; confirm:" in text
+
+
+def test_the_compact_banner_is_one_line_for_a_later_run_in_the_session(tmp_path):
+    work = tmp_path / "my-app"
+    lines = format_banner(_cfg(workspace=str(work), max_task_cost=0.3), compact=True)
+    assert lines == ["── openai/gpt-4o · my-app · 30 min · 100 steps · $0.30 ──"]
+    lines = format_banner(
+        _cfg(workspace=str(work), confirm_mode="always", verify_tests="never"),
+        project="todo",
+        compact=True,
+    )
+    assert lines == [
+        "── openai/gpt-4o · todo · checks off · you approve every action · 30 min · 100 steps ──"
+    ]
+    assert "sk-very-secret" not in format_banner(_cfg(api_key="sk-very-secret"), compact=True)[0]
+
+
+def test_the_colored_banner_says_the_same_as_the_plain_one(tmp_path):
+    import re
+
+    cfg = _cfg(workspace=str(tmp_path), confirm_mode="always")
+    plain = format_banner(cfg, project="todo")
+    colored = format_banner(cfg, project="todo", color=True)
+    stripped = [re.sub(r"\x1b\[[0-9;]*m", "", line) for line in colored]
+    assert stripped[1:] == plain[1:]
+    assert stripped[0].startswith(f"── ✓ Certo {__version__} ─")
+    assert len(stripped[0]) == len(plain[0])

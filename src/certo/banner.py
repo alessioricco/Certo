@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from . import __version__
 from .config import Config
 from .escalation import ResolvedLadder
+from .style import paint
 
 _RULE_WIDTH = 60
 
@@ -42,8 +43,16 @@ def _duration(seconds: int) -> str:
 
 
 def format_banner(
-    cfg: Config, *, ladder: ResolvedLadder | None = None, project: str | None = None
+    cfg: Config,
+    *,
+    ladder: ResolvedLadder | None = None,
+    project: str | None = None,
+    compact: bool = False,
+    color: bool = False,
 ) -> list[str]:
+    """The run's settings, printed before it starts. `compact`: one line,
+    for a later run in a folder the interactive session already showed
+    the whole banner for."""
     title = f"── Certo {__version__} "
     folder = os.path.abspath(cfg.workspace)
     if project:
@@ -58,13 +67,32 @@ def format_banner(
         cost = cfg.max_task_cost
         # Cents, unless that would hide part of the limit ($0.004).
         limits.append(f"${cost:.2f}" if round(cost, 2) == cost else f"${cost:g}")
+    if compact:
+        facts = [_model_line(cfg, ladder), project or os.path.basename(folder) or folder]
+        if cfg.execution != "local":
+            facts.append(runs_in)
+        if cfg.verify_tests == "never":
+            facts.append("checks off")
+        if cfg.confirm_mode == "always":
+            facts.append("you approve every action")
+        line = "── " + " · ".join([*facts, *limits]) + " ──"
+        return [paint(line, "dim", on=color)]
+
+    def row(label: str, value: str, *styles: str) -> str:
+        return f"  {paint(f'{label:<8}', 'dim', on=color)} {paint(value, *styles, on=color)}"
+
+    rule = "─" * max(0, _RULE_WIDTH - len(title))
     lines = [
-        title + "─" * max(0, _RULE_WIDTH - len(title)),
-        f"  Model    {_model_line(cfg, ladder)}",
-        f"  Folder   {folder}",
-        f"  Runs on  {runs_in}",
-        f"  Checks   {checks}",
-        f"  Limits   {' · '.join(limits)}",
+        paint("── ", "blue", on=color)
+        + paint(
+            f"✓ Certo {__version__}" if color else f"Certo {__version__}", "bold", "green", on=color
+        )
+        + paint(" " + (rule[2:] if color else rule), "blue", on=color),
+        row("Model", _model_line(cfg, ladder), "bold"),
+        row("Folder", folder),
+        row("Runs on", runs_in),
+        row("Checks", checks),
+        row("Limits", " · ".join(limits)),
     ]
     modes = []
     if cfg.interactive:
@@ -72,6 +100,6 @@ def format_banner(
     if cfg.confirm_mode == "always":
         modes.append("confirm: you approve every action")
     if modes:
-        lines.append(f"  Mode     {'; '.join(modes)}")
-    lines.append("─" * _RULE_WIDTH)
+        lines.append(row("Mode", "; ".join(modes), "yellow"))
+    lines.append(paint("─" * _RULE_WIDTH, "blue", on=color))
     return lines

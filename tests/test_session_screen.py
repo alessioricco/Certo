@@ -146,3 +146,56 @@ def test_with_no_model_the_session_starts_with_the_setup_and_hides_the_key(monke
     assert "API key (hidden): (hidden)\n" in printed and "sk-SECRET-123" not in printed
     assert "Ready. Type what you want done" in printed
     assert state.model == "openai/some-model" and not state.setup_needed and not runs
+
+
+def test_messages_are_kept_between_sessions_but_answers_are_not(monkeypatch, tmp_path):
+    """The input history is a file: what was typed as a message comes back
+    in the next session; an answer to a question never goes in."""
+    history = tmp_path / "session_history"
+    state = session.SessionState(folder="/work", workspace="/work/p")
+
+    def command(name, argv):
+        input("Go ahead? [y/N] ")
+        return 0
+
+    actions = session.Actions(
+        run=lambda argv, live: None,
+        command=command,
+        say=lambda _l: None,
+        history_file=str(history),
+    )
+    monkeypatch.setattr(sys, "stdout", io.StringIO())
+    with create_pipe_input() as pipe:
+
+        def feed():
+            pipe.send_text("/rollback 2\r")
+            _wait_for(lambda: state.live is not None and state.live.question)
+            pipe.send_text("secret-answer\r")
+            _wait_for(lambda: state.live is None)
+            pipe.send_text("/quit\r")
+
+        threading.Thread(target=feed, daemon=True).start()
+        assert session.run_loop(state, actions, input=pipe, output=DummyOutput()) == 0
+    saved = history.read_text(encoding="utf-8")
+    assert "+/rollback 2" in saved and "secret-answer" not in saved
+
+
+def test_a_line_printed_during_a_redraw_never_puts_the_view_past_the_text():
+    """The pane's text and the row to show come from one read: a run's
+    thread printing between two reads made a redraw fail (seen live)."""
+    from certo.session_screen import PaneView
+
+    pane = OutputPane()
+    pane.write("one\ntwo\n")
+    view = PaneView(pane)
+    shown = "".join(text for _, text in view.text()).split("\n")
+    pane.write("three\nfour\nfive\n")  # a run prints before the row is asked for
+    assert view.row() == len(shown) - 1 == 1
+    assert view.row() < len(shown)
+    # Scrolled further than this redraw's text is long: still inside it.
+    pane.scroll = 4
+    assert 0 <= view.row() < len(shown)
+    # The next redraw sees everything.
+    pane.scroll = 0
+    assert view.row() == 1 and len(view.text()) and view.row() == 4
+    assert PaneView(OutputPane()).row() == 0

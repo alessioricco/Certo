@@ -515,3 +515,210 @@ def test_read_settings_says_why_no_task_can_run(monkeypatch, tmp_path):
     monkeypatch.setenv("CERTO_LLM_BASE_URL", "http://localhost:11434")
     session.read_settings(state)
     assert state.setup_needed == "" and state.model == "openai/some-model"
+
+
+# --- the header, files, the shell, /diff and /undo (0.2.7) -------------------
+
+
+def test_the_header_has_the_logo_and_what_the_session_uses(tmp_path):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/feature/x\n")
+    state = SessionState(
+        folder=str(tmp_path),
+        model="anthropic/claude-haiku-5-5",
+        models=(object(), object()),
+        last_here="verified, 2 hours ago · /resume continues it",
+    )
+    lines = header(state)
+    text = "\n".join(lines)
+    assert session.LOGO[0] in lines[2] and f"✓ certo {__version__}" in lines[2]
+    assert "(feature/x)" in text and "2 in your list" in text
+    assert "last run verified, 2 hours ago" in text
+    assert "@ files · ! shell" in text
+    assert len({len(line) for line in lines}) == 1  # a box: every line as wide
+    assert "\x1b[" not in text
+
+    colored = header(state, color=True)
+    assert "\x1b[32m" + session.LOGO[0] in colored[2]
+    from certo.session_screen import without_controls
+
+    # The colors change nothing but the colors.
+    import re
+
+    assert [re.sub(r"\x1b\[[0-9;]*m", "", line) for line in colored] == lines
+    assert without_controls(colored[0]) == colored[0]  # the pane keeps them
+
+    # A narrow terminal: the same facts, without the big letters.
+    narrow = header(state, width=len(lines[0]) - 1)
+    assert session.LOGO[0] not in "\n".join(narrow) and f"✓ certo {__version__}" in narrow[2]
+    assert session.git_branch(str(tmp_path / "nowhere")) == ""
+
+
+def test_the_header_says_how_the_last_run_here_ended(tmp_path):
+    from certo.project_state import RunRecord, save_record
+
+    assert session.last_run_here(str(tmp_path)) == ""
+    record = RunRecord(
+        task="t", conversation_id="0" * 32, model="m", execution="local",
+        started_at="2026-12-08T10:00:00+00:00", updated_at="", status="finished",
+        verdict="verified",
+    )  # fmt: skip
+    save_record(str(tmp_path), record)
+    from datetime import datetime
+
+    then = datetime.fromisoformat(record.updated_at).timestamp()
+    assert session.last_run_here(str(tmp_path), now=then + 7300) == (
+        "verified, 2 hours ago · /resume continues it"
+    )
+    assert session._ago(20) == "just now" and session._ago(60) == "1 minute ago"
+    assert session._ago(3 * 86400) == "3 days ago"
+
+
+def test_at_completes_files_one_level_at_a_time(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "app.py").write_text("")
+    (tmp_path / "src" / "api.py").write_text("")
+    (tmp_path / "setup.cfg").write_text("")
+    (tmp_path / ".env").write_text("")
+    for skipped in (".git", "node_modules", ".venv"):
+        (tmp_path / skipped).mkdir()
+    folder = str(tmp_path)
+    assert session.file_completions("", folder) == [("setup.cfg", ""), ("src/", "folder")]
+    assert session.file_completions("S", folder) == [("setup.cfg", ""), ("src/", "folder")]
+    assert session.file_completions("src/a", folder) == [("src/api.py", ""), ("src/app.py", "")]
+    assert session.file_completions(".", folder) == [(".env", "")]  # hidden: only when asked
+    assert session.file_completions("../", folder) == []
+    assert session.file_completions("/etc/", folder) == []
+    assert session.file_completions("nowhere/", folder) == []
+
+    assert completions("fix @src/app", folder=folder) == [("@src/app.py", "", 8)]
+    assert completions("fix @", folder=folder)[0] == ("@setup.cfg", "", 1)
+    assert completions("fix @src/ap") == []  # no folder: nothing to complete
+    assert completions("/he", folder=folder)[0][0] == "/help"  # commands as before
+    assert completions("!ls @s", folder=folder) == []
+
+
+def test_an_at_before_a_real_file_is_dropped_from_the_task(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "app.py").write_text("")
+    folder = str(tmp_path)
+    assert session.expand_mentions("fix @src/app.py, then run it", folder) == (
+        "fix src/app.py, then run it"
+    )
+    assert session.expand_mentions("mail me@example.com about @decorator", folder) == (
+        "mail me@example.com about @decorator"
+    )
+    state = _state(workspace=folder)
+    actions, runs, _commands, _said = _actions()
+    handle(state, "explain @src/app.py", actions)
+    assert runs == [["explain src/app.py"]]
+
+
+def test_bang_runs_a_shell_command_and_the_new_commands_are_dispatched():
+    state = _state(workspace="/work/p")
+    actions, runs, commands, said = _actions()
+    handle(state, "!git status", actions)
+    handle(state, "/diff", actions)
+    handle(state, "/diff src/app.py", actions)
+    handle(state, "/undo", actions)
+    handle(state, "/check", actions)
+    assert not runs
+    assert commands == [
+        ("shell", ["git status"]),
+        ("diff", []),
+        ("diff", ["src/app.py"]),
+        ("undo", []),
+        ("check", []),
+    ]
+    assert handle(state, "!", actions) and runs == [["!"]]  # a bare ! is a message
+    # While a run works, a shell command waits: the agent is using the folder.
+    state.live = session.LiveRun()
+    handle(state, "!rm -rf build", actions)
+    assert commands[-1] == ("check", []) and "waits for the run" in said[-1]
+    names = [c.name for c in session.COMMANDS]
+    assert {"/diff", "/undo", "/check", "/setup"} <= set(names)
+    assert "@ completes a file" in "\n".join(session.help_lines())
+
+
+def test_the_shell_command_runs_in_the_project_folder(tmp_path, capsys):
+    (tmp_path / "hello.txt").write_text("hi\n")
+    state = SessionState(folder="/nowhere", workspace=str(tmp_path))
+    listing = "dir /b" if os.name == "nt" else "ls"
+    assert session._shell(state, listing) == 0
+    assert "hello.txt" in capsys.readouterr().out
+    assert session._shell(state, "exit 3") == 3
+    assert "(exit 3)" in capsys.readouterr().out
+
+
+def test_diff_and_undo_work_from_the_checkpoint_before_the_last_task(tmp_path, capsys):
+    from certo import checkpoints
+
+    if not checkpoints.git_available():
+        pytest.skip("needs git")
+    state = SessionState(folder=str(tmp_path))
+    called = []
+
+    def command(name, argv):
+        called.append((name, argv))
+        return 0
+
+    assert session._diff_or_undo(state, "diff", [], command) == 1
+    assert "No task ran here yet" in capsys.readouterr().out
+
+    (tmp_path / "app.py").write_text("print('one')\n")
+    start = checkpoints.snapshot(str(tmp_path), "before the agent", always=True)
+    assert session._diff_or_undo(state, "diff", [], command) == 0
+    assert "No file has changed since the last task started" in capsys.readouterr().out
+    # /undo only undoes a task of this session: an earlier run isn't guessed at.
+    assert session._diff_or_undo(state, "undo", [], command) == 1
+    assert "nothing to undo" in capsys.readouterr().out and not called
+    state.undo_point = (str(tmp_path), start.number)
+    assert session._diff_or_undo(state, "undo", [], command) == 0
+    assert "Nothing to undo" in capsys.readouterr().out and not called
+
+    (tmp_path / "app.py").write_text("print('two')\n")
+    (tmp_path / "new.py").write_text("x = 1\n")
+    assert session._diff_or_undo(state, "diff", [], command) == 0
+    out = capsys.readouterr().out
+    assert "app.py" in out and "new.py" in out and "2 files changed" in out
+    assert session._diff_or_undo(state, "diff", ["app.py"], command) == 0
+    out = capsys.readouterr().out
+    assert "-print('one')" in out and "+print('two')" in out and "new.py" not in out
+    assert session._diff_or_undo(state, "undo", [], command) == 0
+    assert called == [("rollback", [str(start.number), str(tmp_path)])]
+    assert "/new starts a clean task" in capsys.readouterr().out
+
+    # After a task of this session, its own start is used, not the label.
+    later = checkpoints.snapshot(str(tmp_path), "checks 1: verified")
+    (tmp_path / "app.py").write_text("print('three')\n")
+    state.undo_point = (str(tmp_path), later.number)
+    assert session._diff_or_undo(state, "diff", [], command) == 0
+    out = capsys.readouterr().out
+    assert f"Since checkpoint {later.number} (checks 1: verified" in out
+    assert "app.py" in out and "new.py" not in out and "1 file changed" in out
+
+
+def test_a_finished_run_leaves_its_start_for_diff_and_undo():
+    state = _state()
+    actions, _runs, _commands, _said = _actions([_RESULT])
+    seen = []
+    plain_run = actions.run
+
+    def run(argv, live=None):
+        live.undo_point = ("/work/projects/ledger", 4)
+        seen.append(live)
+        return plain_run(argv, live)
+
+    actions.run = run
+    handle(state, "Build it", actions)
+    assert state.undo_point == ("/work/projects/ledger", 4)
+
+
+def test_the_history_file_is_private_and_next_to_the_settings(tmp_path, monkeypatch):
+    import stat
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    path = session.history_path()
+    assert path == str(tmp_path / "certo" / "session_history")
+    if os.name != "nt":
+        assert stat.S_IMODE(os.stat(path).st_mode) == 0o600

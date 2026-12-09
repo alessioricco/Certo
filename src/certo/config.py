@@ -339,6 +339,11 @@ class Config:
     # CERTO_SAVE_STATE: the CLI keeps the last run's state in the project's
     # .certo/ folder, for `certo --resume` (see project_state.py).
     save_state: bool = True
+    # A `verified` run that changed no file: ask the agent once to do the
+    # task or say why not (runner._require_a_change). False in the
+    # interactive session, where the user is there to say so and a message
+    # may be a question: the verdict is `unchanged` at once. Not a setting.
+    ask_for_change: bool = True
 
 
 # Certo's LLM settings. Up to 0.1.1 Certo read the bare LLM_* names, which other

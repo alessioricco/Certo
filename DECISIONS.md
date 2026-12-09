@@ -2542,3 +2542,33 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   model. The sample folder and several models stay in `certo init`.
   Settings files are read once per process into the environment, so
   `forget_settings_files` exists for the session to read them again.
+
+- **In the interactive session, a message that changes no file is
+  `unchanged` at once (2026-12-09, 0.2.7).** Seen in a live session: a
+  plain question got Certo's follow-up pressing the agent to change
+  something, then `unchanged` with a line that read as a fault. The
+  follow-up exists for runs nobody watches (a model that stops early);
+  in the session the user reads the answer and says what they wanted.
+  So `Config.ask_for_change` (not a setting; the session turns it off)
+  skips the follow-up, and an `unchanged` rung doesn't climb an
+  escalation ladder there. The verdict stays `unchanged`, never
+  `verified`: nothing about the rule "checks that passed before prove
+  nothing" changes. Not done: guessing which messages are questions (no
+  LLM router, and a guess would decide whether work is checked), and a
+  read-only mode with a shorter prompt; both are in TODO.md.
+
+- **The session's `/undo` undoes only a task of the same session
+  (2026-12-09).** A run that starts on unchanged files takes no "before"
+  checkpoint (a checkpoint equal to the last is skipped), so a run's
+  start can't be found from the labels alone. The session counts the
+  checkpoints before each run and derives the start (`run_start`).
+  `/diff` before the first task falls back to the last labelled start
+  and says which checkpoint it compares with; `/undo` refuses instead,
+  since a guess could put back more than one run's work.
+
+- **Colors only for Certo's own lines, and only on a terminal
+  (2026-12-09).** The Author asked for better graphics. The header got
+  a logo and the facts a user checks first; the banner and the verdict
+  got colors (`style.py`). The words didn't change, so docs, tests and
+  scripts that read the output stay true; `NO_COLOR`, `TERM=dumb`, a
+  pipe and `--json` give plain text.

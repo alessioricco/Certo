@@ -3054,6 +3054,13 @@ def _agent_changed_files(workspace: str, before: dict[str, tuple[int, int]]) -> 
     return any(p not in _CERTO_OWN_FILES for p in paths)
 
 
+UNCHANGED_IN_SESSION = (
+    "The agent changed no file in the project folder. The checks pass, as they did "
+    "before this message, so they show nothing about it. If you asked for a change, "
+    "say so: your next message continues the task."
+)
+
+
 def _unchanged_followup(workspace: str) -> str:
     return (
         "Certo checked the project folder after you finished: no file in it "
@@ -3089,6 +3096,19 @@ def _require_a_change(
     starter's own tests passed."""
     if _agent_changed_files(cfg.workspace, before):
         return outcome
+    if not cfg.ask_for_change:
+        # The interactive session: the user reads the answer and says what
+        # they want next, and the message may have been a question.
+        _emit_notice(
+            emit,
+            "Certo: no file changed, so there was nothing to check for this message.",
+        )
+        limitations = [*outcome.completion_contract.limitations, UNCHANGED_IN_SESSION]
+        return replace(
+            outcome,
+            verification_state="unchanged",
+            completion_contract=replace(outcome.completion_contract, limitations=limitations),
+        )
     _emit_notice(
         emit,
         "Certo: the agent changed no file in the project folder, so the passing "
@@ -3560,6 +3580,16 @@ def _stream_escalation(
                         rung.label,
                         f"{rung.name} ({result.ended}) and {previous.name} ({previous.ended}) "
                         "both changed no file.",
+                    )
+                    break
+                if result.verdict == "unchanged" and not cfg.ask_for_change:
+                    # The interactive session: the user says what they want
+                    # next; a question isn't sent up the ladder.
+                    decide(
+                        "escalation_stop",
+                        rung.label,
+                        f"{rung.name} changed no file, in the interactive session: the "
+                        "user decides what comes next.",
                     )
                     break
                 if (

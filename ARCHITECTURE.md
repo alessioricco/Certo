@@ -595,6 +595,27 @@ given design was chosen.
   `CERTO_CONFIRM_MODE` in the session's own environment. Limitation:
   `cli._asker` and that variable are process-wide, which is fine for
   one run at a time.
+- **Session conveniences (0.2.7).** `session.header` builds rows of
+  (plain, shown) pieces so the box width comes from the plain text and
+  colors never move it; `git_branch` reads `.git/HEAD` itself (no git
+  call at start-up). `completions` offers files after `@`
+  (`file_completions`, one `scandir` per level, `_SKIP_DIRS` left out);
+  `expand_mentions` drops the `@` before a path that exists.
+  `session_main.session_command` handles what isn't a `certo`
+  subcommand: `shell` (`_shell`, `Popen(shell=True)` with no stdin, a
+  watcher thread ending it on the label `LiveRun`'s cancel), `diff` and
+  `undo` (`_diff_or_undo`), `setup`. `cli._session_run["checkpoints"]`
+  holds (folder, checkpoint count) from just before a session run;
+  `cli._undo_point` turns it into `LiveRun.undo_point` with
+  `checkpoints.run_start`, and `_finished` keeps it on the state.
+  `cli._session_folders` makes a folder's later runs print the compact
+  banner and skip the worktree note. The input history is a
+  `FileHistory` next to the user settings file; `accept` empties the
+  buffer before answering a question, so no answer is appended.
+  **Gotcha found live:** `FormattedTextControl` asks for the text and
+  the cursor position separately; a writer thread between the two put
+  the cursor past the text and the redraw raised `IndexError`.
+  `PaneView` takes both from one `OutputPane.snapshot()`.
 - **`quick_setup.py`** — one model chosen where the user is
   (DECISIONS.md, 2026-12-08). `detect` lists what is ready (providers
   whose `key_env` is set, an Ollama on `localhost:11434` answering

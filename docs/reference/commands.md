@@ -83,6 +83,14 @@ current folder, the file is read instead.
 | `--milestone-count N` | none | With `--make-milestones`, and turning it on: the model splits the task into exactly `N` milestones, from 2 to 20, instead of choosing how many (and may not keep it as one). A plan with another number is asked for once more; if it still has another number, it runs as written, and Certo says so. See [Choose how many](../guides/run-in-milestones.md#choose-how-many). |
 | `--resume` | off | Continue the last run in this folder (or in `--project NAME`) from the state in its `.certo/` folder. `TASK` is optional and is sent as an extra instruction. Errors when there is no saved state; does nothing (exit 0) when the last run ended `verified` and no `TASK` is given, unless a step, time or cost limit stopped the agent before it said it was done (then it continues the task). After `--milestones`, it continues the first milestone not `verified`, reading the task file again; it refuses when the file is gone or was edited, and does nothing (exit 0) when every milestone is `verified`. With `--escalate`, the milestone starts again on the ladder's first rung in a fresh conversation, told how the last try ended. It keeps how the run it continues chose its models (`--auto-model`, or `--escalate` with its ladder), its time budget and its step limit, and so does a milestone file run again; `--model NAME`, another of those flags or `CERTO_MODEL_SELECTION` chooses the models otherwise, and `--max-time`, `--max-steps`, `CERTO_MAX_TASK_SECONDS` or `CERTO_MAX_ITERATIONS` the budget. Its tokens and cost are only the resumed run's own. When it starts on another model than the session it continues, the terminal and the report say so, and why. See [Resume an interrupted run](../guides/resume-a-run.md). |
 
+**Colors.** On a terminal, the banner and the verdict are colored: a
+green `✓ verified`, a red failing verdict, a yellow `inconclusive` or
+`unchanged` (since 0.2.7). Output sent to a pipe or a file, and `--json`,
+stay plain text, and so does everything when the
+[`NO_COLOR`](https://no-color.org) environment variable is set or `TERM`
+is `dumb`. The words are the same either way. In the interactive
+session, the banner of a folder's later runs is one line.
+
 **Output.** A run starts with a banner: the Certo version, then one
 line each for the model (with `--auto-model` or `--escalate`, how it is
 chosen, or the ladder), the project folder, where the commands run

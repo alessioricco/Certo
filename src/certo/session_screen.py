@@ -125,6 +125,12 @@ class OutputPane(io.TextIOBase):
 
     def fragments(self) -> list[tuple[str, str]]:
         """Every line, as the screen shows them."""
+        return self.snapshot()[0]
+
+    def snapshot(self) -> tuple[list[tuple[str, str]], int]:
+        """Every line as the screen shows them, and how many there are,
+        read together: runs write from their threads, so two separate
+        reads can disagree."""
         with self._lock:
             lines = list(self._lines)
             partial = self._partial
@@ -135,7 +141,7 @@ class OutputPane(io.TextIOBase):
             if i:
                 out.append(("", "\n"))
             out.extend(line)
-        return out
+        return out, len(lines)
 
     def scroll_by(self, lines: int) -> None:
         self.scroll = max(0, min(self.line_count() - 1, self.scroll + lines))
@@ -149,6 +155,25 @@ class OutputPane(io.TextIOBase):
     def transcript(self) -> str:
         with self._lock:
             return "".join(self._raw)
+
+
+class PaneView:
+    """What one redraw shows of the pane: its text, and the row to keep in
+    view (the last one, unless scrolled). The row comes from the same read
+    as the text. Read apart, a line printed by a run's thread between the
+    two put the row past the end of the text, and the redraw failed with
+    "list index out of range" (seen live, 2026-12-09)."""
+
+    def __init__(self, pane: OutputPane) -> None:
+        self.pane = pane
+        self._lines = 0
+
+    def text(self) -> list[tuple[str, str]]:
+        fragments, self._lines = self.pane.snapshot()
+        return fragments
+
+    def row(self) -> int:
+        return max(0, self._lines - 1 - min(self.pane.scroll, max(0, self._lines - 1)))
 
 
 @contextlib.contextmanager
@@ -207,7 +232,7 @@ def run_screen(
     from prompt_toolkit.data_structures import Point
     from prompt_toolkit.document import Document
     from prompt_toolkit.filters import Condition
-    from prompt_toolkit.history import InMemoryHistory
+    from prompt_toolkit.history import FileHistory, InMemoryHistory
     from prompt_toolkit.key_binding import KeyBindings
     from prompt_toolkit.layout import Float, FloatContainer, HSplit, Layout, Window
     from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
@@ -223,24 +248,29 @@ def run_screen(
     from prompt_toolkit.styles import Style
     from prompt_toolkit.widgets import Frame
 
+    from .style import use_color
+
     pane = OutputPane()
+    color = use_color()  # of the terminal, before stdout moves to the pane
     output = output or create_output(stdout=sys.stdout)  # the terminal, before stdout moves
 
     class SlashCompleter(Completer):
         def get_completions(self, document, complete_event):
             typed = document.text_before_cursor
-            for name, meta, replaced in completions(typed, state.models):
+            folder = state.workspace or state.folder
+            for name, meta, replaced in completions(typed, state.models, folder):
                 yield Completion(name, start_position=-replaced, display_meta=meta)
 
     class PaneControl(FormattedTextControl):
         """The transcript; its last line stays in view unless scrolled."""
 
         def __init__(self) -> None:
+            view = PaneView(pane)
             super().__init__(
-                pane.fragments,
+                view.text,
                 focusable=False,
                 show_cursor=False,
-                get_cursor_position=lambda: Point(0, max(0, pane.line_count() - 1 - pane.scroll)),
+                get_cursor_position=lambda: Point(0, view.row()),
             )
 
         def mouse_handler(self, mouse_event):
@@ -257,12 +287,10 @@ def run_screen(
         pane.scroll = 0
         live = state.live
         if live is not None and live.question:
-            if live.secret:
-                # Never on screen, in the transcript or in the history.
-                print(f"{live.question}{'(hidden)' if text else ''}")
-                buffer.set_document(Document(""), bypass_readonly=True)
-            else:
-                print(f"{live.question}{text}")
+            # A secret is never on screen or in the transcript; no answer
+            # ("y", "2", a key) goes into the history of messages.
+            print(f"{live.question}{('(hidden)' if text else '') if live.secret else text}")
+            buffer.set_document(Document(""), bypass_readonly=True)
             live.answer(text)
             return False
         if text.strip():
@@ -278,7 +306,7 @@ def run_screen(
         multiline=False,
         completer=SlashCompleter(),
         complete_while_typing=True,
-        history=InMemoryHistory(),
+        history=FileHistory(actions.history_file) if actions.history_file else InMemoryHistory(),
         accept_handler=accept,
     )
 
@@ -331,6 +359,11 @@ def run_screen(
     @keys.add("c-o")
     def _effort(event) -> None:
         state.cycle("effort")
+
+    @keys.add("escape", "enter")
+    @keys.add("c-j")
+    def _newline(event) -> None:
+        buffer.insert_text("\n")
 
     @keys.add("c-c")
     def _interrupt(event) -> None:
@@ -418,7 +451,7 @@ def run_screen(
     try:
         with printing_to(pane, ask):
             if show_header:
-                for line in header(state):
+                for line in header(state, color=color, width=output.get_size().columns):
                     actions.say(line)
             if state.setup_needed:
                 # No model yet: the setup first, here, instead of an error at

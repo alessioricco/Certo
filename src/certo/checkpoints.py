@@ -188,6 +188,41 @@ def changed_files(project: str, checkpoint: Checkpoint) -> list[str]:
     return [line.replace("\t", " ") for line in result.stdout.splitlines()]
 
 
+_BEFORE = ("before the agent", "before the resumed run")
+
+
+def last_run_start(project: str) -> Checkpoint | None:
+    """The last snapshot taken as a run started, or None. A run whose
+    start found the files as the snapshot before it left them takes none
+    (`snapshot` skips it), so this can be an earlier run's: `run_start`
+    is exact, for a caller that counted the snapshots before the run."""
+    starts = [c for c in list_checkpoints(project) if c.label in _BEFORE]
+    return starts[-1] if starts else None
+
+
+def run_start(project: str, count_before: int) -> Checkpoint | None:
+    """The snapshot holding the files as a run found them, given how many
+    snapshots the project had before that run: the one the run took as it
+    started, or, when it took none because nothing had changed, the last
+    one before it. None with no snapshot at all (checkpoints off, no git)."""
+    checkpoints = list_checkpoints(project)
+    if len(checkpoints) > count_before and checkpoints[count_before].label.startswith("before "):
+        return checkpoints[count_before]
+    return checkpoints[count_before - 1] if 0 < count_before <= len(checkpoints) else None
+
+
+def diff_since(project: str, checkpoint: Checkpoint, path: str | None = None) -> str:
+    """What changed in the project's files since `checkpoint`: a summary by
+    file (`git diff --stat`), or with `path` that file's changes line by
+    line. Empty when nothing changed."""
+    project = os.path.abspath(project)
+    _write_excludes(project)
+    _git(project, "add", "--all", "--", ".")
+    if path is None:
+        return _git(project, "diff", "--cached", "--stat", checkpoint.commit).stdout
+    return _git(project, "diff", "--cached", "--no-color", checkpoint.commit, "--", path).stdout
+
+
 def rollback(project: str, number: int) -> tuple[Checkpoint | None, Checkpoint]:
     """Put the project's files back as they were at snapshot `number`.
     First snapshots the files as they are (returned first; None when they

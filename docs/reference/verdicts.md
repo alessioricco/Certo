@@ -79,6 +79,11 @@ Some files never count as a change: Certo's own (`MODEL_DECISIONS.md`,
 `node_modules`), caches, and build output (`dist`, `build`, `target`,
 `.gradle`).
 
+In the [interactive session](../guides/interactive-mode.md#a-question-instead-of-a-task)
+Certo doesn't ask: no file changed means `unchanged` at once, since the
+message may have been a question and you are there to say what you
+wanted. With escalation, the task isn't moved to the next model then.
+
 `unchanged` is not a failure, because some tasks really need no change,
 for example "check that the tests pass". Use `--require-verification` (or
 `"require_verification": true` in server mode) to treat it as a failure.

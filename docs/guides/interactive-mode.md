@@ -15,21 +15,35 @@ transcript at the top, starting with a header, an input box under it, and
 a status line at the bottom:
 
 ```text
-╭─────────────────────────────────────────────╮
-│ ✓ certo 0.2.4                               │
-│   the coding agent that checks its own work │
-│                                             │
-│   model    anthropic/claude-haiku-5-5       │
-│   folder   ~/certo-projects                 │
-│   /help for commands · shift+tab: switches  │
-╰─────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────╮
+│                                                                  │
+│  █▀▀ █▀▀ █▀█ ▀█▀ █▀█   ✓ certo 0.2.7                             │
+│  █   █▀▀ █▀▄  █  █ █   the coding agent that checks its own work │
+│  ▀▀▀ ▀▀▀ ▀ ▀  ▀  ▀▀▀                                             │
+│                                                                  │
+│  model    anthropic/claude-haiku-5-5                             │
+│  folder   ~/code/greeter  (master)                               │
+│  last run unchanged, 9 minutes ago · /resume continues it        │
+│                                                                  │
+│  Type what you want done here.                                   │
+│  /help commands · @ files · ! shell · ? docs                     │
+│                                                                  │
+╰──────────────────────────────────────────────────────────────────╯
 
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │>                                                                             │
 └──────────────────────────────────────────────────────────────────────────────┘
- haiku-5-5 · manual · ~/certo-projects
+ haiku-5-5 · manual · ~/code/greeter
  ask before actions: off · mode: manual · effort: default   (shift+tab, ctrl+t, ctrl+o)
 ```
+
+The header names the model, the folder with its git branch, how many
+models your list has (when it has any), and how the last run in this
+folder ended. On a terminal narrower than the box, the big letters are
+left out. Colors (the header, the run banner, a green `✓ verified`, a red
+failing verdict, a yellow unproven one) are used only on a terminal, and
+never when the [`NO_COLOR`](https://no-color.org) environment variable is
+set.
 
 - **No setup first.** `cd` into your project and type `certo`. If no
   model is set up yet, the session starts by
@@ -39,7 +53,23 @@ a status line at the bottom:
   In a Certo workspace the task gets its own project folder, as usual.
 - **The next message continues it**, as `certo --resume "message"`: the
   agent gets its conversation back, and Certo checks the result again.
-  `/new` makes the next message a new task.
+  `/new` makes the next message a new task. After the first run in a
+  folder, the banner before each run is one line (`── model · folder ·
+  limits ──`), and the note about uncommitted changes isn't repeated:
+  by then they are the agent's own.
+- **A message can be a question.** When the agent changes no file, the
+  verdict is `unchanged` at once: Certo doesn't press the agent to edit
+  something, as a plain `certo "task"` does, because you are there to
+  say what you wanted ([below](#a-question-instead-of-a-task)).
+- **`@` names a file.** Type `@` and the start of a path: the files of
+  the project folder are offered, one folder level at a time (Tab or the
+  arrows choose). The agent gets the path without the `@`.
+- **`!` runs a shell command** of your own in the project folder, with
+  no agent: `!git status`, `!npm test`. Its output goes to the
+  transcript; Ctrl-C ends it. It gets no input, so a command that asks
+  something won't work. While a run works, it waits.
+- **Alt+Enter** (or Ctrl+J) starts a new line in a message; Enter sends
+  it. Pasted text keeps its lines.
 - **Ctrl-C** stops a run after its current step; the next message
   continues it. With nothing running, it clears the input box. Ctrl-D
   (on an empty box) or `/quit` ends the session; a run still working is
@@ -48,7 +78,10 @@ a status line at the bottom:
 - **Scroll the transcript** with the mouse wheel or PgUp/PgDn; pressing
   Enter goes back to the end. The window keeps the last 5,000 lines; the
   transcript printed when the session ends has all of them. Up and Down in the input box bring back
-  what you typed before. The session takes the mouse, so to select text
+  what you typed before, also in earlier sessions: the messages are
+  kept in `~/.config/certo/session_history` (readable only by you;
+  delete the file to forget them). Answers to questions, such as a key
+  or `y`, are never kept. The session takes the mouse, so to select text
   for copying, hold Shift (Option in macOS Terminal) while you drag.
 - **Under the prompt**, a status line shows the model, the mode, the
   project, the last verdict and its time, and what the session has
@@ -116,7 +149,7 @@ agent's steps, the time, the cost so far and the last action:
   Certo says so.
 - **Commands:** `/help`, `/ask` (and `?`), `/model`, `/mode`, `/effort`, `/clear`
   and `/quit` work during a run. The others (`/verify`, `/new`,
-  `/rollback`, ...) say they wait for the run to end. A command such as
+  `/diff`, `/rollback`, ...) say they wait for the run to end. A command such as
   `/verify` works in the background too, with its name on the status
   line. `/clear` empties the screen; the transcript printed at the end
   still has everything.
@@ -133,8 +166,12 @@ The commands:
 | `/verify` | Check the project, with no agent (`certo verify`). |
 | `/ask QUESTION` | Answer from Certo's docs (`certo ask`). `?QUESTION` does the same. |
 | `/report [NOTE]` | Write the last run's problems to a file (`certo report`). |
+| `/diff` | The files the last task of this session changed, with lines added and removed. Before the first task: since the last run here that began with a checkpoint. |
+| `/diff FILE` | That file's changes, line by line. |
+| `/undo` | Put the files back as they were before the last task of this session (lists them and asks first). |
 | `/checkpoints` | List the checkpoints. |
 | `/rollback N` | Go back to checkpoint `N` (asks first). |
+| `/check` | Test that the model works, with one small call (`certo check`). |
 | `/setup` | Choose the model Certo uses, and save it for all projects ([below](#the-first-time-choose-a-model)). |
 | `/model` | List the models enabled in `models.yaml`, numbered, the one the next tasks use marked. |
 | `/model NAME`, `/model N` | Use this model for the next tasks: a name from the list (Tab completes it), its number, or a LiteLLM id (`provider/model`). |
@@ -162,9 +199,49 @@ stays as it was: `'qwen4-35b' isn't one of your models. Did you mean
 qwen4-35b-local? The model is unchanged.` Choosing a model switches the
 mode to manual.
 
-`/verify`, `/report`, `/checkpoints` and `/rollback` work on the last
-task's project. Without a terminal (a pipe, CI) or with `--json`, no
+`/diff` and `/undo` use the [checkpoints](checkpoints.md) Certo takes
+during a run, so they need git and `CERTO_CHECKPOINTS` on (the default):
+
+```text
+> /diff
+Since checkpoint 3 (checks 1: verified, 2026-12-09 00:11):
+ greet.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+/diff FILE shows one file's changes line by line; /undo puts all of them back.
+```
+
+`/undo` is `/rollback` to that checkpoint, so it can itself be undone
+(the files before it become a checkpoint too). The agent's conversation
+still describes the work that was undone: `/new` starts a clean task, or
+tell the agent what you put back.
+
+`/verify`, `/report`, `/diff`, `/undo`, `/checkpoints` and `/rollback`
+work on the last task's project. Without a terminal (a pipe, CI) or with `--json`, no
 session opens: scripts keep the plain run.
+
+### A question instead of a task
+
+Not every message asks for a change: "what does `greet` return for an
+empty name?" is answered from the code. In the session, a first message
+after which no file changed ends like this, with no further step:
+
+```text
+Certo: no file changed, so there was nothing to check for this message.
+
+Verification: unchanged
+  - The agent changed no file in the project folder. The checks pass, as they did before this message, so they show nothing about it. If you asked for a change, say so: your next message continues the task.
+```
+
+`unchanged` is not a failure. If you did ask for a change and the agent
+made none (some local models stop early), say so in your next message.
+Outside the session, `certo "task"` still asks the agent once to do the
+task or say why not, since nobody is there to
+([`unchanged` in more detail](../reference/verdicts.md#unchanged-in-more-detail)).
+With `--escalate`, such a message isn't handed to the next model.
+
+The agent still gets its usual instructions, so it may check the README
+or run the tests before it answers; a question costs a short run, not
+one model call. To ask about Certo itself, use `?` or `/ask`.
 
 ### The first time: choose a model
 

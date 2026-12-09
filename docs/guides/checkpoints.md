@@ -17,6 +17,10 @@ files):
   ladder);
 - when the run ends, if the files changed since the last one.
 
+In the [interactive session](interactive-mode.md#the-interactive-session),
+`/diff` shows what the last task changed and `/undo` puts the files back
+as they were before it, both from these checkpoints.
+
 A checkpoint the files haven't changed since is skipped. Checkpoints
 stay between runs, so a project collects them; they are numbered from 1.
 

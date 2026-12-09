@@ -56,8 +56,11 @@ COMMANDS: tuple[Command, ...] = (
     Command("/verify", "", "check the project, no agent"),
     Command("/ask", "QUESTION", "answer from Certo's docs"),
     Command("/report", "[NOTE]", "write the last run's problems to a file"),
+    Command("/diff", "[FILE]", "what the last task changed; with FILE, its changes line by line"),
+    Command("/undo", "", "put the files back as they were before the last task (asks first)"),
     Command("/checkpoints", "", "list the checkpoints"),
     Command("/rollback", "N", "go back to checkpoint N (asks first)"),
+    Command("/check", "", "test that the model works, with one small call"),
     Command("/setup", "", "choose the model Certo uses, and save it for all projects"),
     Command("/model", "[NAME|N|default]", "list your models, or use one for the next tasks"),
     Command("/mode", "manual|auto|escalate", "the model mode"),
@@ -95,6 +98,9 @@ class LiveRun:
         self.cancel = threading.Event()
         self.question = ""  # a question of the run's, waiting at the prompt
         self.secret = False  # the question's answer is typed hidden (an API key)
+        # (project folder, checkpoint number): the files as this run found
+        # them, set when it ends, for /diff and /undo.
+        self.undo_point: tuple[str, int] | None = None
         self.thread: threading.Thread | None = None
         self._answers: queue.Queue[str | None] = queue.Queue()
         self._refresh = refresh
@@ -155,6 +161,12 @@ class SessionState:
     # Why no task can run yet (no model, or no key for it); "" when one can.
     # The session then starts with the setup instead of waiting for a task.
     setup_needed: str = ""
+    # How the last run in this folder ended, for the header ("verified, 2 hours
+    # ago: /resume continues it"); "" when there was none.
+    last_here: str = ""
+    # (project folder, checkpoint number): the files as the last task of
+    # this session found them, for /diff and /undo.
+    undo_point: tuple[str, int] | None = None
     project: str | None = None  # the task's project, once a run named one
     workspace: str = ""  # the last run's project folder
     continuing: bool = False  # the next message continues the last task
@@ -218,23 +230,86 @@ def _home(path: str, limit: int = 48) -> str:
     return path if len(path) <= limit else "…" + path[-(limit - 1) :]
 
 
-def header(state: SessionState) -> list[str]:
-    """The box printed once when the session starts."""
-    model = state.model or "none yet: the setup below chooses one"
-    rows = [
-        f"✓ certo {__version__}",
-        f"  {TAGLINE}",
-        "",
-        f"  model    {model}",
-        f"  folder   {_home(state.folder)}",
-        "  /help for commands · shift+tab: switches",
-    ]
-    width = max(len(r) for r in rows) + 2
-    return (
-        ["╭" + "─" * width + "╮"]
-        + [f"│ {r.ljust(width - 1)}│" for r in rows]
-        + ["╰" + "─" * width + "╯"]
+# "certo" in half-block letters, three rows high.
+LOGO = (
+    "█▀▀ █▀▀ █▀█ ▀█▀ █▀█",
+    "█   █▀▀ █▀▄  █  █ █",
+    "▀▀▀ ▀▀▀ ▀ ▀  ▀  ▀▀▀",
+)
+HEADER_HINT = "Type what you want done here."
+HEADER_KEYS = "/help commands · @ files · ! shell · ? docs"
+
+
+def git_branch(folder: str) -> str:
+    """The branch checked out in `folder`, read from `.git/HEAD` (no git
+    command); "" when it isn't the top of a repository or HEAD is detached."""
+    try:
+        with open(os.path.join(folder, ".git", "HEAD"), encoding="utf-8") as f:
+            head = f.read().strip()
+    except OSError:
+        return ""
+    return head.removeprefix("ref: refs/heads/") if head.startswith("ref: refs/heads/") else ""
+
+
+def header(state: SessionState, color: bool = False, width: int = 0) -> list[str]:
+    """The box printed once when the session starts: the name, then what
+    the session will use, then how to begin. `color`: with ANSI colors.
+    `width`: the terminal's; a box that wouldn't fit is drawn again
+    without the big letters."""
+    lines = _header(state, color, logo=True)
+    if width and len(_header(state, False, logo=True)[0]) > width:
+        lines = _header(state, color, logo=False)
+    return lines
+
+
+def _header(state: SessionState, color: bool, logo: bool) -> list[str]:
+    from .style import paint
+
+    def c(text: str, *styles: str) -> tuple[str, str]:
+        return text, paint(text, *styles, on=color)
+
+    # Each row: pieces of (plain text, shown text); widths come from the plain.
+    beside = (
+        [c(f"✓ certo {__version__}", "bold", "green")],
+        [c(TAGLINE, "dim")],
+        [],
     )
+    rows: list[list[tuple[str, str]]] = [[]]
+    for art, text in zip(LOGO, beside, strict=True):
+        if logo:
+            rows.append([c(art, "green"), ("   ", "   "), *text])
+        elif text:
+            rows.append(text)
+    rows.append([])
+    model = state.model or "none yet: the setup below chooses one"
+    branch = git_branch(state.folder)
+    facts = [
+        ("model", [c(model, "bold" if state.model else "yellow")]),
+        (
+            "folder",
+            [(_home(state.folder),) * 2, *([c(f"  ({branch})", "dim")] if branch else [])],
+        ),
+    ]
+    if state.models:
+        count = len(state.models)
+        facts.append(("models", [c(f"{count} in your list · /model picks one", "dim")]))
+    if state.last_here:
+        facts.append(("last run", [c(state.last_here, "dim")]))
+    for label, value in facts:
+        rows.append([c(f"{label:<9}", "dim"), *value])
+    rows.append([])
+    rows.append([(HEADER_HINT,) * 2])
+    rows.append([c(HEADER_KEYS, "dim")])
+    rows.append([])
+    width = max(sum(len(plain) for plain, _ in row) for row in rows) + 4
+    side = paint("│", "blue", on=color)
+    lines = [paint("╭" + "─" * width + "╮", "blue", on=color)]
+    for row in rows:
+        plain = sum(len(p) for p, _ in row)
+        shown = "".join(s for _, s in row)
+        lines.append(f"{side}  {shown}{' ' * (width - 2 - plain)}{side}")
+    lines.append(paint("╰" + "─" * width + "╯", "blue", on=color))
+    return lines
 
 
 def _cut(text: str, limit: int) -> str:
@@ -314,7 +389,10 @@ def help_lines() -> list[str]:
     lines += [
         "",
         "A message is a task. The next ones continue it, until /new.",
+        "@ completes a file's path (Tab), so the agent knows which file you mean.",
+        "!COMMAND runs a shell command in the project folder, with no agent.",
         "?QUESTION asks Certo's docs, as /ask; also at a run's questions.",
+        "Alt+Enter (or Ctrl+J) starts a new line in a message.",
     ]
     return lines
 
@@ -330,6 +408,8 @@ class Actions:
     # Starts a run's work: in a thread (tests: right away, in theirs).
     start: Callable[[Callable[[], None]], threading.Thread | None] = lambda work: _in_thread(work)
     refresh: Callable[[], None] = lambda: None  # redraw the prompt and status line
+    # Where the input box's history is kept between sessions; None: this session only.
+    history_file: str | None = None
 
 
 def _in_thread(work: Callable[[], None]) -> threading.Thread:
@@ -347,7 +427,15 @@ def handle(state: SessionState, line: str, actions: Actions) -> bool:
         # A question about Certo, as /ask; also while a run works.
         actions.command("ask", [line[1:].strip()])
         return True
+    if line.startswith("!") and line[1:].strip():
+        # A shell command of the user's own, in the project folder; no agent.
+        if state.live is not None:
+            actions.say("!COMMAND waits for the run to end (Ctrl-C stops it).")
+        else:
+            actions.command("shell", [line[1:].strip()])
+        return True
     if not line.startswith("/"):
+        line = expand_mentions(line, state.workspace or state.folder)
         if state.live is not None:
             replaced = bool(state.queued)
             state.queued = line
@@ -408,6 +496,12 @@ def handle(state: SessionState, line: str, actions: Actions) -> bool:
         actions.command("report", here + (["--note", rest] if rest else []))
     elif name == "/checkpoints":
         actions.command("checkpoints", here)
+    elif name == "/diff":
+        actions.command("diff", [rest] if rest else [])
+    elif name == "/undo":
+        actions.command("undo", [])
+    elif name == "/check":
+        actions.command("check", [])
     elif name == "/rollback":
         if not rest.isdigit():
             actions.say("Usage: /rollback N (the number from /checkpoints)")
@@ -529,6 +623,8 @@ def _run(state: SessionState, argv: list[str], actions: Actions) -> None:
 def _finished(state: SessionState, live: LiveRun, result: dict | None, actions: Actions) -> None:
     """A run ended: keep its result, then send the message that waited."""
     state.live = None
+    if live.undo_point is not None:
+        state.undo_point = live.undo_point
     if live.mode != "manual" and live.progress is not None and live.progress.model:
         state.last_model = live.progress.model
     state.note_result(result)
@@ -564,9 +660,60 @@ def _end(state: SessionState, actions: Actions) -> None:
         live.thread.join()
 
 
-def completions(text: str, models: Sequence[Any] = ()) -> list[tuple[str, str, int]]:
+# Never offered after `@`: not the user's own files.
+_SKIP_DIRS = frozenset({".git", ".certo", ".venv", "venv", "node_modules", "__pycache__"})
+MAX_FILE_COMPLETIONS = 40
+
+
+def file_completions(typed: str, folder: str) -> list[tuple[str, str]]:
+    """(path, "folder" or "") for the files of `folder` whose path starts
+    with `typed` (relative, `/` between parts): one level at a time, as a
+    shell completes. Hidden files only when a dot is typed."""
+    head, _, tail = typed.rpartition("/")
+    if os.path.isabs(typed) or ".." in typed.split("/"):
+        return []
+    try:
+        entries = sorted(os.scandir(os.path.join(folder, head)), key=lambda e: e.name.lower())
+    except OSError:
+        return []
+    found = []
+    for entry in entries:
+        name = entry.name
+        if not name.lower().startswith(tail.lower()) or name in _SKIP_DIRS:
+            continue
+        if name.startswith(".") and not tail.startswith("."):
+            continue
+        path = f"{head}/{name}" if head else name
+        is_dir = entry.is_dir()
+        found.append((path + "/" if is_dir else path, "folder" if is_dir else ""))
+        if len(found) >= MAX_FILE_COMPLETIONS:
+            break
+    return found
+
+
+def expand_mentions(text: str, folder: str) -> str:
+    """`@path` becomes `path` where the path exists in `folder`: the `@` is
+    only how a file is picked. Anything else with an `@` (an address, a
+    decorator) stays as typed."""
+    words = []
+    for word in text.split(" "):
+        path = word[1:].rstrip(".,;:!?)")
+        if word.startswith("@") and path and os.path.exists(os.path.join(folder, path)):
+            word = word[1:]
+        words.append(word)
+    return " ".join(words)
+
+
+def completions(
+    text: str, models: Sequence[Any] = (), folder: str = ""
+) -> list[tuple[str, str, int]]:
     """(completion, help, how many typed characters it replaces) for what is
-    typed: commands for a `/` word, model names after `/model `."""
+    typed: commands for a `/` word, model names after `/model `, a file of
+    `folder` after an `@`."""
+    word = text.rsplit(" ", 1)[-1]
+    if folder and word.startswith("@") and not text.startswith(("/model ", "!")):
+        typed = word[1:]
+        return [("@" + path, kind, len(word)) for path, kind in file_completions(typed, folder)]
     if text.startswith("/model "):
         typed = text[len("/model ") :].lstrip()
         if " " in typed:
@@ -609,9 +756,14 @@ def session_main(
     arguments) as its first task when given."""
     state = SessionState(folder=os.getcwd())
     read_settings(state)
+    state.last_here = last_run_here(state.folder)
     first = list(first)
 
     def session_command(name: str, argv: list[str]) -> int:
+        if name == "shell":
+            return _shell(state, argv[0])
+        if name in ("diff", "undo"):
+            return _diff_or_undo(state, name, argv, command)
         if name != "setup":
             return command(name, argv)
         ok = _setup(state)
@@ -622,8 +774,138 @@ def session_main(
             _run(state, waiting, actions)
         return 0 if ok else 1
 
-    actions = Actions(run=run, command=session_command)
+    actions = Actions(run=run, command=session_command, history_file=history_path())
     return run_loop(state, actions, first=first)
+
+
+def history_path() -> str | None:
+    """The file the input box's history is kept in, between sessions: next
+    to the user settings file, readable by the user only. None when it
+    can't be made (the history then lasts for the session)."""
+    from .config import user_settings_path
+
+    path = os.path.join(os.path.dirname(user_settings_path()), "session_history")
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600))
+    except OSError:
+        return None
+    return path
+
+
+def _shell(state: SessionState, command: str) -> int:
+    """`!COMMAND`: the user's own shell command, run in the project folder
+    with no input; its output goes to the transcript. Ctrl-C ends it."""
+    import subprocess
+
+    live = state.live
+    try:
+        proc = subprocess.Popen(  # noqa: S602 - the user typed this command themselves
+            command,
+            shell=True,
+            cwd=state.workspace or state.folder,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+        )
+    except OSError as exc:
+        print(f"Error: {exc}")
+        return 1
+    if live is not None:
+
+        def watch() -> None:
+            while proc.poll() is None:
+                if live.cancel.wait(0.2):
+                    proc.terminate()
+                    return
+
+        threading.Thread(target=watch, name="certo-session-shell", daemon=True).start()
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        print(line, end="")
+    code = proc.wait()
+    if live is not None and live.cancel.is_set():
+        print("Stopped.")
+    elif code:
+        print(f"(exit {code})")
+    return code
+
+
+def _diff_or_undo(
+    state: SessionState, name: str, argv: list[str], command: Callable[[str, list[str]], int]
+) -> int:
+    """`/diff [FILE]` and `/undo`, from the checkpoint Certo took before the
+    last task's agent started."""
+    from .checkpoints import (
+        CheckpointError,
+        diff_since,
+        git_available,
+        last_run_start,
+        list_checkpoints,
+    )
+    from .style import paint, use_color
+
+    project = os.path.abspath(state.workspace or state.folder)
+    start = None
+    if name == "undo" and (state.undo_point is None or state.undo_point[0] != project):
+        # Only a task of this session is undone: an earlier run's start
+        # isn't known exactly, and a guess could put back too much.
+        print(
+            "No task ran here in this session yet, so there is nothing to undo. "
+            "/checkpoints lists the earlier points; /rollback N goes back to one."
+        )
+        return 1
+    if git_available():
+        point = state.undo_point
+        if point is not None and point[0] == project:
+            # The last task of this session: exactly where it started.
+            taken = list_checkpoints(project)
+            start = taken[point[1] - 1] if 0 < point[1] <= len(taken) else None
+        else:  # no task yet in this session: the last run that began with a snapshot
+            start = last_run_start(project)
+    if start is None:
+        print(
+            "No task ran here yet (or checkpoints are off, or git is missing), so there "
+            "is nothing to compare with."
+        )
+        return 1
+    print(f"Since checkpoint {start.number} ({start.label}, {start.when[:16].replace('T', ' ')}):")
+    if name == "undo":
+        if not diff_since(project, start).strip():
+            print("Nothing to undo: no file changed since the last task started.")
+            return 0
+        code = command("rollback", [str(start.number), project])
+        if code == 0:
+            print(
+                "The agent's conversation still describes the work that was undone: "
+                "/new starts a clean task, or tell it what you put back."
+            )
+        return code
+    try:
+        text = diff_since(project, start, argv[0] if argv else None)
+    except CheckpointError as exc:
+        print(f"Error: {exc}")
+        return 1
+    if not text.strip():
+        what = f"{argv[0]} hasn't" if argv else "No file has"
+        print(f"{what} changed since the last task started.")
+        return 0
+    color = use_color()
+    for line in text.splitlines():
+        if line.startswith(("+++", "---", "diff ", "index ")):
+            line = paint(line, "dim", on=color)
+        elif line.startswith("+"):
+            line = paint(line, "green", on=color)
+        elif line.startswith("-"):
+            line = paint(line, "red", on=color)
+        elif line.startswith("@@"):
+            line = paint(line, "cyan", on=color)
+        print(line)
+    if not argv:
+        print("/diff FILE shows one file's changes line by line; /undo puts all of them back.")
+    return 0
 
 
 def read_settings(state: SessionState) -> None:
@@ -647,6 +929,33 @@ def read_settings(state: SessionState) -> None:
     from .named_models import model_choices
 
     state.models = model_choices(cfg, state.folder)
+
+
+def _ago(seconds: float) -> str:
+    for size, name in ((86400, "day"), (3600, "hour"), (60, "minute")):
+        if seconds >= size:
+            count = int(seconds // size)
+            return f"{count} {name}{'s' if count != 1 else ''} ago"
+    return "just now"
+
+
+def last_run_here(folder: str, now: float | None = None) -> str:
+    """How the last run in `folder` ended, for the header; "" when there
+    was none (or its record can't be read)."""
+    from datetime import datetime
+
+    from .project_state import load_record
+
+    record = load_record(folder)
+    if record is None:
+        return ""
+    try:
+        then = datetime.fromisoformat(record.updated_at).timestamp()
+        when = ", " + _ago((time.time() if now is None else now) - then)
+    except (TypeError, ValueError):
+        when = ""
+    ended = record.verdict or ("stopped" if record.status != "running" else "not finished")
+    return f"{ended}{when} · /resume continues it"
 
 
 def _setup(state: SessionState) -> bool:

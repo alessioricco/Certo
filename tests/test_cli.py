@@ -3668,3 +3668,33 @@ def test_a_task_with_no_model_offers_the_setup_only_in_a_terminal(monkeypatch, t
     assert offered == [1]
     monkeypatch.setenv("CERTO_LLM_MODEL", "openai/x")
     assert cli._offer_setup() is False and offered == [1]
+
+
+def test_in_the_session_later_runs_in_a_folder_are_quieter(monkeypatch, tmp_path, capsys):
+    """The session: the whole banner and the uncommitted-changes note once
+    per folder, then one line; a message that changes no file isn't pressed."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "app.py").write_text("print('hi')\n")
+    calls: list = []
+    monkeypatch.setattr(cli, "load_config", lambda: _cfg(workspace=str(tmp_path), save_state=False))
+    monkeypatch.setattr(cli, "run_task", _recording_run_task(calls))
+    monkeypatch.setattr(cli, "_asker", lambda prompt: "")
+    monkeypatch.setattr(cli, "_session_folders", set())
+
+    cli._main(["first message"])
+    first = capsys.readouterr()
+    assert "  Model    openai/gpt-4o" in first.out and "isn't a git repository" in first.err
+    assert calls[0]["cfg"].ask_for_change is False
+
+    cli._main(["second message"])
+    second = capsys.readouterr()
+    assert "  Model    " not in second.out and second.err == ""
+    assert f"── openai/gpt-4o · {tmp_path.name} · 30 min · 10 steps ──" in second.out
+
+    # Outside the session nothing changes.
+    monkeypatch.setattr(cli, "_asker", None)
+    monkeypatch.setattr(cli, "_session_folders", None)
+    cli._main(["a plain run"])
+    plain = capsys.readouterr()
+    assert "  Model    openai/gpt-4o" in plain.out and "isn't a git repository" in plain.err
+    assert calls[-1]["cfg"].ask_for_change is True

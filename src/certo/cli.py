@@ -55,6 +55,7 @@ from .run_history import append_run, note_models_in_readme, run_entry
 from .cancel import RunCancelled
 from .run_progress import RunProgress
 from .run_report import report_relpath, write_report
+from .style import paint, use_color, verdict_style
 from .worktree import was_created_by_certo, worktree_warning
 
 if TYPE_CHECKING:
@@ -127,6 +128,14 @@ def _answer_from_docs(question: str) -> None:
         pass
     except Exception as exc:  # noqa: BLE001 - a help question must not stop the run
         print(f"certo ask failed: {exc}", file=sys.stderr)
+
+
+# The folders this interactive session already ran a task in; None outside
+# a session.
+_session_folders: set[str] | None = None
+# About the session's run working now: "checkpoints" is (project folder, how
+# many checkpoints it had before the run), for /diff and /undo afterwards.
+_session_run: dict[str, Any] = {}
 
 
 def _in_session() -> bool:
@@ -780,12 +789,15 @@ def _session(first: list[str]) -> int:
             return None
         holder: dict[str, Any] = {}
         _asker = live.ask if live is not None else None
+        _session_run.clear()
         try:
             _run_task_command(
                 args, parser, holder, on_progress=live.watch if live is not None else None
             )
         finally:
             _asker = None
+            if live is not None:
+                live.undo_point = _undo_point(_session_run.get("checkpoints"))
         return holder.get("result")
 
     def command(name: str, argv: list[str]) -> int:
@@ -794,7 +806,35 @@ def _session(first: list[str]) -> int:
         except SystemExit as exc:  # a usage error, already printed
             return int(exc.code or 0)
 
-    return session_main(run, command, first)
+    global _session_folders
+    _session_folders = set()
+    try:
+        return session_main(run, command, first)
+    finally:
+        _session_folders = None
+
+
+def _count_checkpoints(workspace: str) -> int:
+    from .checkpoints import git_available, list_checkpoints
+
+    try:
+        return len(list_checkpoints(workspace)) if git_available() else 0
+    except Exception:  # noqa: BLE001 - only for /diff and /undo, never the run
+        return 0
+
+
+def _undo_point(before: tuple[str, int] | None) -> tuple[str, int] | None:
+    """(project folder, checkpoint number) holding the files as the run
+    that just ended found them, for the session's /diff and /undo."""
+    if before is None:
+        return None
+    from .checkpoints import run_start
+
+    try:
+        start = run_start(*before)
+    except Exception:  # noqa: BLE001 - only for /diff and /undo, never the run
+        return None
+    return (before[0], start.number) if start is not None else None
 
 
 def _offer_setup() -> bool:
@@ -1119,6 +1159,10 @@ def _run_task_command(
     )
     if budget_note:
         print(budget_note)
+    if _in_session():
+        # The user is there: a message that changes no file (a question) is
+        # `unchanged` at once, with no follow-up pressing the agent to edit.
+        cfg = replace(cfg, ask_for_change=False)
 
     # After the plan is known: a resume of milestones counts too.
 
@@ -1148,7 +1192,17 @@ def _run_task_command(
 
     # After every check that can refuse the run, so it only shows for a run
     # that starts.
-    for line in format_banner(cfg, ladder=ladder, project=args.project):
+    # In the session, a folder's later runs get one line, and the note
+    # about uncommitted changes only once: after the first run they are
+    # the agent's own.
+    folder_key = os.path.abspath(cfg.workspace)
+    seen_before = _session_folders is not None and folder_key in _session_folders
+    if _session_folders is not None:
+        _session_folders.add(folder_key)
+        _session_run["checkpoints"] = (folder_key, _count_checkpoints(folder_key))
+    for line in format_banner(
+        cfg, ladder=ladder, project=args.project, compact=seen_before, color=use_color()
+    ):
         print(line)
     if milestone_state is not None:
         count = len(milestone_state.plan)
@@ -1165,7 +1219,7 @@ def _run_task_command(
         print(line)
 
     certo_made = args.project is not None and was_created_by_certo(cfg.projects_dir, args.project)
-    if not cfg.no_worktree_warning and not certo_made:
+    if not cfg.no_worktree_warning and not certo_made and not seen_before:
         warning = worktree_warning(cfg.workspace)
         if warning:
             print(warning, file=sys.stderr)
@@ -1357,7 +1411,7 @@ def _run_task_command(
     if outcome.model_decisions:
         final = outcome.model_decisions[-1]
         print(f"\nModel used: {final.chosen} (see MODEL_DECISIONS.md for the full history)")
-    print(f"\nVerification: {outcome.verification_state}")
+    print(f"\nVerification: {_painted_verdict(outcome.verification_state)}")
     for note in outcome.completion_contract.limitations:
         print(f"  - {note}")
     if outcome.independent_tests is not None:
@@ -1394,6 +1448,16 @@ def _run_task_command(
         if hint:
             print(hint)
     return 1 if failing else 0
+
+
+def _painted_verdict(state: str) -> str:
+    """The verdict, colored on a terminal: green passed, red failed, yellow
+    nothing proven. Plain in a pipe, a file or with NO_COLOR."""
+    style = verdict_style(state, _FAILING_STATES, _unproven_states())
+    if not style or not use_color():
+        return state
+    mark = "✓ " if state == "verified" else ""
+    return paint(f"{mark}{state}", "bold", style)
 
 
 def _plan_hint(workspace: str, outcome, args: argparse.Namespace) -> str | None:
@@ -1444,6 +1508,8 @@ def _checkpoints_hint(workspace: str) -> str | None:
         return None
     if not count:
         return None
+    if _in_session():
+        return f"Checkpoints: {count} (/checkpoints lists them; /rollback N goes back to one)"
     where = _short_path(workspace)
     path = "" if where == "." else f" {shlex.quote(where)}"
     return (

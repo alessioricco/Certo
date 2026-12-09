@@ -117,3 +117,35 @@ def test_safe_snapshot_never_raises(tmp_path, monkeypatch):
     )
 
     assert cp.safe_snapshot(str(tmp_path), "x") is None
+
+
+def test_run_start_is_where_a_run_found_the_files_even_when_it_took_no_snapshot(tmp_path):
+    """`/diff` and `/undo` in the session: a run that starts on unchanged
+    files takes no "before" snapshot, so the one before it is its start."""
+    project = tmp_path / "p"
+    project.mkdir()
+    assert cp.run_start(str(project), 0) is None  # no snapshot at all
+    (project / "a.txt").write_text("1\n")
+    cp.snapshot(str(project), "before the agent")  # run 1 starts: count was 0
+    (project / "a.txt").write_text("2\n")
+    cp.snapshot(str(project), "checks 1: verified")
+    assert cp.run_start(str(project), 0).number == 1
+
+    # Run 2 starts on the same files: "before the resumed run" is skipped.
+    count = len(cp.list_checkpoints(str(project)))
+    assert cp.snapshot(str(project), "before the resumed run") is None
+    (project / "a.txt").write_text("3\n")
+    cp.snapshot(str(project), "checks 1: verified")
+    start = cp.run_start(str(project), count)
+    assert (start.number, start.label) == (2, "checks 1: verified")
+    assert "-2" in cp.diff_since(str(project), start, "a.txt")
+    assert "a.txt" in cp.diff_since(str(project), start)
+    # The labelled search would have gone back to run 1.
+    assert cp.last_run_start(str(project)).number == 1
+
+    # Run 3 starts after the user edited a file: it takes its own snapshot.
+    (project / "a.txt").write_text("mine\n")
+    count = len(cp.list_checkpoints(str(project)))
+    cp.snapshot(str(project), "before the resumed run")
+    assert cp.run_start(str(project), count).label == "before the resumed run"
+    assert cp.diff_since(str(project), cp.run_start(str(project), count)) == ""
