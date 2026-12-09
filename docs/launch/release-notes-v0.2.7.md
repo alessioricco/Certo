@@ -17,6 +17,9 @@ Not released yet.
   task changed and `/undo` puts it back; `/check` tests the model;
   Alt+Enter starts a new line; what you typed comes back with the Up key
   in later sessions.
+- **A command typed in part works** when only one starts that way
+  (`/q`, `/ver`), and the "CERTO_LLM_MODEL is required" error now says
+  the shortest way out: type `certo` alone in a terminal.
 - **Quieter turns.** After the first run in a folder the banner is one
   line and the note about uncommitted changes isn't repeated. A message
   that changes no file (a question) ends `unchanged` at once: Certo no

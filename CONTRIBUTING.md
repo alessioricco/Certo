@@ -74,6 +74,10 @@ uv run ruff format --check .
   built wheel. The release workflow runs the same checks again: a lint,
   format or test failure blocks a release. The rules are named in `pyproject.toml`
   (`[tool.ruff.lint]`), so a ruff upgrade doesn't change them.
+- Once a week (`.github/workflows/weekly.yml`, also startable by hand in
+  the Actions tab) the release check runs on a wheel built from `main`.
+  It installs with fresh dependencies, not `uv.lock`, so a dependency
+  that changed under us shows without waiting for a push.
 - `tests/` mirrors `src/certo/`. Tool executors are tested directly, with
   no model and no network.
 - The end-to-end tests in `tests/test_runner.py` make real model calls and

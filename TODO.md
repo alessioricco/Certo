@@ -14,11 +14,13 @@ first item is the suggested next one.
 
 ## Before the next release
 
-- **A weekly CI run of the release check.** 0.2.5 broke on a fresh
-  install when a dependency of a dependency changed (fastmcp 4.2 stopped
-  installing `authlib`; fixed in 0.2.6, released 2026-12-06), and
-  nothing showed it until a push. A scheduled run of the release check
-  would. Done when it runs weekly and a failure is visible.
+- **The weekly release check: see its first run.**
+  `.github/workflows/weekly.yml` (written 2026-12-09, not pushed yet)
+  runs the release check on a wheel built from main every Monday, with
+  dependencies resolved fresh, so a break like 0.2.5's missing `authlib`
+  shows within a week. Done when a scheduled run is seen in the Actions
+  tab after the push (start one by hand there to try it). Maybe later: a
+  second job that installs the released `certo` from PyPI.
 
 - **A live run where an open to-do item stays open** (after 0.2.3's
   replay, docs/benchmark/open-items-replay-0.2.3.md, which found no run
@@ -444,8 +446,7 @@ cut that first run's output from 2,949 lines to 1,021.)
   from before): in the session `unchanged` would be more exact; needs
   the listing taken at the resume's start. (3) *Try it on Windows*
   (the screen was never run there; `!` uses the system shell).
-  (4) *Check by hand that Tab takes a single `@` match* (tested only
-  as a list of completions, not with keys). (5) *Setup for several models from the session*
+  (4) *Setup for several models from the session*
   (`certo init models` uses arrow-key menus that can't draw inside the
   full screen). Done when (1) is decided and built or dropped.
 

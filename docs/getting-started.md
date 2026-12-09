@@ -303,7 +303,7 @@ Nothing is created. With no settings at all:
 
 ```console
 $ certo "Build a CLI todo app" --project todo
-Configuration error: CERTO_LLM_MODEL is required (e.g. 'anthropic/claude-sonnet-5-5' or 'ollama/qwen3.8:27b'), and it isn't set in any of the three places Certo looks, in this order: 1. the environment (export CERTO_LLM_MODEL=...); 2. .env in the current folder (/home/me/.env); 3. the user settings file (/home/me/.config/certo/.env). Run certo init to write it, or set it in one of these. Switching provider = changing only this value.
+Configuration error: CERTO_LLM_MODEL is required (e.g. 'anthropic/claude-sonnet-5-5' or 'ollama/qwen3.8:27b'), and it isn't set in any of the three places Certo looks, in this order: 1. the environment (export CERTO_LLM_MODEL=...); 2. .env in the current folder (/home/me/.env); 3. the user settings file (/home/me/.config/certo/.env). In a terminal, type certo alone and it asks which model to use; or run certo init to write it, or set it in one of these. Switching provider = changing only this value.
 ```
 
 In a terminal, `certo "task"` asks first whether to set a model up now

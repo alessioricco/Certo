@@ -653,9 +653,9 @@ def _missing_model_message(env: Mapping[str, str], dotenv_path: str, user_path: 
         "Certo looks, in this order: 1. the environment (export CERTO_LLM_MODEL=...); "
         f"2. .env in the current folder ({os.path.abspath(dotenv_path)}); "
         f"3. {'the --settings file' if _settings_file else 'the user settings file'} "
-        f"({user_path}). Run certo init to write it, "
-        "or set it in one of these. Switching provider = changing only this value."
-        + _old_llm_names_hint(env, "MODEL")
+        f"({user_path}). In a terminal, type certo alone and it asks which model "
+        "to use; or run certo init to write it, or set it in one of these. "
+        "Switching provider = changing only this value." + _old_llm_names_hint(env, "MODEL")
     )
 
 

@@ -450,6 +450,7 @@ def handle(state: SessionState, line: str, actions: Actions) -> bool:
         return True
     name, _, rest = line.partition(" ")
     rest = rest.strip()
+    name = _whole_command(name)
     if state.live is not None and name not in DURING_RUN and any(c.name == name for c in COMMANDS):
         actions.say(f"{name} waits for the run to end (Ctrl-C stops it).")
         return True
@@ -526,6 +527,16 @@ def handle(state: SessionState, line: str, actions: Actions) -> bool:
     else:
         actions.say(f"Unknown command {name}. /help lists them.")
     return True
+
+
+def _whole_command(name: str) -> str:
+    """`/che` is `/check`: a command typed in part, when only one starts
+    that way (Enter was pressed with the list of commands still open)."""
+    names = [c.name for c in COMMANDS] + ["/exit"]
+    if name in names:
+        return name
+    matches = [n for n in names if n.startswith(name)]
+    return matches[0] if len(matches) == 1 else name
 
 
 def _no_model_yet(state: SessionState, actions: Actions) -> bool:

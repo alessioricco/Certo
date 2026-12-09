@@ -722,3 +722,16 @@ def test_the_history_file_is_private_and_next_to_the_settings(tmp_path, monkeypa
     assert path == str(tmp_path / "certo" / "session_history")
     if os.name != "nt":
         assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+
+
+def test_a_command_typed_in_part_works_when_only_one_starts_that_way():
+    state = _state(workspace="/work/p")
+    actions, _runs, commands, said = _actions()
+    assert handle(state, "/ver", actions) and commands == [("verify", ["/work/p"])]
+    assert handle(state, "/q", actions) is False
+    handle(state, "/che", actions)  # /check or /checkpoints: not guessed
+    assert "Unknown command /che" in said[-1]
+    handle(state, "/mode auto", actions)  # an exact name wins over /model
+    assert state.mode == "auto"
+    handle(state, "/nope", actions)
+    assert "Unknown command /nope" in said[-1]

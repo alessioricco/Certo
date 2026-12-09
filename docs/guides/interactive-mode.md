@@ -100,7 +100,8 @@ set.
   `--escalate`), Ctrl+O the reasoning effort. A switch changes the next
   task, never one that is running.
 - **Type `/`** to see the commands, completed as you type (the table
-  below).
+  below). A command typed in part works when only one starts that way:
+  `/q` is `/quit`, `/ver` is `/verify`.
 
 ### While a run works
 

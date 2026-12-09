@@ -199,3 +199,35 @@ def test_a_line_printed_during_a_redraw_never_puts_the_view_past_the_text():
     pane.scroll = 0
     assert view.row() == 1 and len(view.text()) and view.row() == 4
     assert PaneView(OutputPane()).row() == 0
+
+
+def test_tab_after_an_at_completes_the_file_and_the_task_gets_its_path(monkeypatch, tmp_path):
+    (tmp_path / "source").mkdir()
+    (tmp_path / "source" / "app.py").write_text("")
+    state = session.SessionState(folder=str(tmp_path), model="openai/m")
+    runs = []
+    actions = session.Actions(
+        run=lambda argv, live: runs.append(argv),
+        command=lambda name, argv: 0,
+        say=lambda _l: None,
+        start=lambda work: work(),
+    )
+    monkeypatch.setattr(sys, "stdout", io.StringIO())
+    with create_pipe_input() as pipe:
+
+        def feed():
+            pipe.send_text("explain @sou")
+            time.sleep(0.4)
+            pipe.send_text("\t")
+            time.sleep(0.4)
+            pipe.send_text("ap")
+            time.sleep(0.4)
+            pipe.send_text("\t")
+            time.sleep(0.4)
+            pipe.send_text("\r")
+            _wait_for(lambda: runs)
+            pipe.send_text("/quit\r")
+
+        threading.Thread(target=feed, daemon=True).start()
+        assert session.run_loop(state, actions, input=pipe, output=DummyOutput()) == 0
+    assert runs == [["explain source/app.py"]]
