@@ -1,0 +1,33 @@
+name: weekly
+
+# Once a week, and by hand: scripts/release_check.sh on a wheel built from
+# main. The check installs the wheel the way users do, so its dependencies
+# are resolved fresh, not from uv.lock: a dependency of a dependency that
+# changed shows here within a week, without waiting for a push. (0.2.5
+# stopped working on a fresh install that way: fastmcp 4.2 no longer
+# installed authlib.) A failed run is reported by GitHub to whoever last
+# edited this file. GitHub turns scheduled workflows off after 60 days
+# with no commit to the repository; the Actions tab says so and turns
+# them on again.
+on:
+  schedule:
+    # Mondays, 05:17 UTC (off the hour, when GitHub's queue is shorter).
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          python-version: "3.12"
+      - run: uv build
+      - name: Release check (installed wheel, fresh dependencies, no LLM)
+        run: scripts/release_check.sh --wheel dist/*.whl
