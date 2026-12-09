@@ -86,7 +86,8 @@ def test_an_exported_key_is_one_answer_away_and_is_never_copied(tmp_path):
     assert ok
     text = open(path, encoding="utf-8").read()
     assert "CERTO_LLM_API_KEY=${ANTHROPIC_API_KEY}" in text and SECRET not in text
-    assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+    if os.name != "nt":  # Windows has no owner-only file mode
+        assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
     assert checked[0]["CERTO_LLM_MODEL"].startswith("anthropic/")
     assert checked[0]["CERTO_LLM_API_KEY"] == SECRET  # the test call uses the real key
     shown = script.out.getvalue()
