@@ -21,7 +21,7 @@ works, not a measurement.
 
 | Step | Typed | Result | Time | Cost |
 |---|---|---|---|---|
-| Setup in the session | `certo`, then 4 answers (another provider, Anthropic, `claude-haiku-5-5`, use the exported key) | Saved, test call ok, `Ready.` | under a minute | one test call |
+| Setup in the session | `certo`, then 4 answers (another provider, Anthropic, `claude-haiku-5-5`, use the exported key) | Saved, test call ok, `Ready.` | not timed | one test call |
 | A task | "Write greet.py with a function greet(name) that returns Hello, NAME! and a pytest test for it" | `verified` | 30.6s | $0.0058 |
 | A question, before the change below | "what does greet return for an empty name?" | Certo asked the agent to change a file; `unchanged` | 16.5s | $0.0023 |
 | The same question, after it | the same | `unchanged` at once | 9.9s | $0.0029 |
