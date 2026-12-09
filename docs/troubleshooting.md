@@ -147,11 +147,21 @@ Configuration error: CERTO_LLM_MODEL is required (e.g. 'anthropic/claude-sonnet-
 **Cause:** `CERTO_LLM_MODEL` isn't set in your shell, in `.env` in this
 folder, or in the user settings file, and you didn't pass `--model`.
 
-**Fix:** run `certo init`. Or set it yourself in one of those places, as
+**Fix:** in a terminal, type `certo` alone: the session asks which model
+to use and saves it
+([The first time: choose a model](guides/interactive-mode.md#the-first-time-choose-a-model)).
+Or run `certo init`. Or set it yourself in one of those places, as
 in [OpenAI, Claude and Gemini](guides/openai-claude-gemini.md#set-up-by-hand).
 Or pass `--model MODEL` for this run only (and `--api-key` or `--base-url`
 as needed). If `init` saved the settings for "this folder only", run
 `certo` from that folder, or run `certo init --global`.
+
+### A settings file changed while the session is open
+
+The interactive session reads the settings files when it starts. A model
+changed with `/setup` is used from the next task on; a `.env` you edit by
+hand while the session is open is read at the next session (`/quit`, then
+`certo`).
 
 ### "CERTO_LLM_MODEL is required" although `LLM_MODEL` is set
 

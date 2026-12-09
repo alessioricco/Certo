@@ -797,6 +797,32 @@ def _session(first: list[str]) -> int:
     return session_main(run, command, first)
 
 
+def _offer_setup() -> bool:
+    """`certo "task"` with no model set anywhere, in a terminal: ask whether
+    to set one up now, and do it. True when a model is saved and its test
+    call passed, so the task can go on. Never in a script, a pipe or the
+    session (which has its own /setup), and never when a model is named but
+    something else is wrong: that error is the answer."""
+    from .session import is_terminal
+
+    if _in_session() or not is_terminal() or (os.environ.get("CERTO_LLM_MODEL") or "").strip():
+        return False
+    from .init_cmd import Cancelled, Prompter
+    from .quick_setup import quick_setup
+
+    prompter = Prompter()
+    print("No model is set up yet, and Certo needs one to work.")
+    try:
+        if not prompter.confirm("Set one up now? It takes a question or two"):
+            return False
+    except Cancelled:
+        return False
+    ok = quick_setup(prompter)
+    if ok:
+        print()
+    return ok
+
+
 def _written_in_milestones(args: argparse.Namespace, task: str | None) -> int:
     """How many milestones the task file is written in, when the run should
     switch to milestones by itself: a file (not text or a URL), a new run,
@@ -1017,8 +1043,17 @@ def _run_task_command(
         print(f"Error: {exc}.", file=sys.stderr)
         return 1
     except ConfigError as exc:
-        print(f"Configuration error: {exc}", file=sys.stderr)
-        return 1
+        # In a terminal, with no model at all: offer to set one up now, then
+        # go on with the task (quick_setup.py).
+        chooses = args.model is not None or args.auto_model or args.escalate is not None
+        if chooses or holder is not None or not _offer_setup():
+            print(f"Configuration error: {exc}", file=sys.stderr)
+            return 1
+        try:
+            cfg = resolve_config(options, load=lambda: load_config(), spell=_flag)
+        except (UsageError, ConfigError) as again:
+            print(f"Configuration error: {again}", file=sys.stderr)
+            return 1
     # In a Certo workspace, a new task gets its own project folder, named
     # after the task: the agent's root (project_root.py).
     named = _project_from_task(args, task, cfg)

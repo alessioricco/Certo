@@ -38,6 +38,12 @@ switches. See [The interactive session](../guides/interactive-mode.md#the-intera
 Without a terminal (a pipe, CI) or with `--json`, nothing opens: `certo`
 alone is a usage error and `--interactive` keeps the plain prompts.
 
+With no model set up yet, the session starts by asking which one to use,
+and `certo "task"` in a terminal offers the same short setup before the
+task (since 0.2.7); without a terminal the run stops with the
+configuration error, as before. See
+[The first time: choose a model](../guides/interactive-mode.md#the-first-time-choose-a-model).
+
 **`TASK`** (required, except with `--resume`) is one of, checked in this order:
 
 1. an `http://` or `https://` URL: the page is downloaded (15-second

@@ -2,6 +2,14 @@
 
 Not released yet.
 
+- **No setup before the first task.** `cd` into a project and type
+  `certo`: with no model set up yet, the session asks which one to use,
+  offering first what the computer already has (a provider key exported
+  in your shell, an Ollama server with a model), saves it for every
+  folder, tests it, and waits for your task. `/setup` changes it later,
+  and `certo "task"` in a terminal offers the same instead of stopping
+  with "CERTO_LLM_MODEL is required". A key typed in the session is
+  hidden and never kept in the transcript or the history.
 - **Pick a model from your list in the interactive session.** `/model`
   alone lists the models you enabled in `models.yaml`, numbered, with
   where each runs and its price; `/model 2` or `/model NAME` picks one,

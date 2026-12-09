@@ -71,7 +71,7 @@ def test_the_header_shows_the_version_model_and_folder():
     assert "model    anthropic/claude-haiku-5-5" in text
     assert f"folder   ~{os.sep}certo" in text
     assert len({len(line) for line in lines}) == 1  # a closed box
-    assert "none yet: run certo init" in "\n".join(header(SessionState(folder="/x")))
+    assert "none yet: the setup below chooses one" in "\n".join(header(SessionState(folder="/x")))
 
 
 def test_the_status_line_shows_the_last_run_and_the_switches():
@@ -475,3 +475,43 @@ def test_make_milestones_takes_a_count_first():
         ["--make-milestones", "--milestone-count", "5", "Build a ledger"],
         ["--make-milestones", "42"],
     ]
+
+
+def test_setup_is_a_command_and_a_task_waits_for_a_model(monkeypatch):
+    state = _state(setup_needed="CERTO_LLM_MODEL is required")
+    state.model = ""
+    actions, runs, commands, said = _actions()
+    monkeypatch.setattr(session, "read_settings", lambda st: None)  # still not set
+    assert handle(state, "fix the bug", actions)
+    assert not runs and "/setup" in said[-1]
+    assert handle(state, "/setup", actions)
+    assert commands == [("setup", [])]
+    assert "none yet" in "\n".join(header(state))
+
+    # Fixed meanwhile (in an editor, say): the settings are read again.
+    def fixed(st):
+        st.setup_needed, st.model = "", "openai/m"
+
+    monkeypatch.setattr(session, "read_settings", fixed)
+    assert handle(state, "fix the bug", actions)
+    assert runs == [["fix the bug"]]
+
+
+def test_read_settings_says_why_no_task_can_run(monkeypatch, tmp_path):
+    from certo.config import forget_settings_files
+
+    forget_settings_files()
+    for name in ("CERTO_LLM_MODEL", "CERTO_LLM_API_KEY", "CERTO_LLM_BASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.chdir(tmp_path)
+    state = SessionState(folder=str(tmp_path))
+    session.read_settings(state)
+    assert "CERTO_LLM_MODEL is required" in state.setup_needed and state.model == ""
+    # A model with no key: its name is known, and the setup is still needed.
+    monkeypatch.setenv("CERTO_LLM_MODEL", "openai/some-model")
+    session.read_settings(state)
+    assert "CERTO_LLM_API_KEY" in state.setup_needed and state.model == "openai/some-model"
+    monkeypatch.setenv("CERTO_LLM_BASE_URL", "http://localhost:11434")
+    session.read_settings(state)
+    assert state.setup_needed == "" and state.model == "openai/some-model"

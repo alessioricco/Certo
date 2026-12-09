@@ -3641,3 +3641,30 @@ def test_the_end_of_a_run_names_a_plan_in_milestones_the_agent_wrote(tmp_path, m
     assert cli._plan_hint(str(tmp_path), SimpleNamespace(files_changed=None), args) is None
     monkeypatch.setattr(cli, "_asker", object())  # inside the session
     assert cli._plan_hint(str(tmp_path), outcome("PLAN.md"), args).endswith(": /milestones PLAN.md")
+
+
+def test_a_task_with_no_model_offers_the_setup_only_in_a_terminal(monkeypatch, tmp_path, capsys):
+    """`certo "task"` with no model: a script gets the error as before; in a
+    terminal the setup is offered, and the task goes on when it ends well."""
+    from certo import quick_setup, session
+    from certo.config import forget_settings_files
+
+    forget_settings_files()
+    for name in ("CERTO_LLM_MODEL", "CERTO_LLM_API_KEY", "CERTO_LLM_BASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.chdir(tmp_path)
+    offered = []
+    monkeypatch.setattr(quick_setup, "quick_setup", lambda prompter: offered.append(1) or False)
+
+    assert cli.main(["--json", "say hi"]) == 1  # no terminal: never asked
+    assert not offered and "CERTO_LLM_MODEL is required" in capsys.readouterr().err
+
+    monkeypatch.setattr(session, "is_terminal", lambda: True)
+    monkeypatch.setattr("certo.init_cmd.Prompter.confirm", lambda self, question: True)
+    assert cli._offer_setup() is False and offered == [1]  # the setup failed
+    # A model named on the command line: its own error is the answer.
+    assert cli.main(["--model", "openai/x", "say hi"]) == 1
+    assert offered == [1]
+    monkeypatch.setenv("CERTO_LLM_MODEL", "openai/x")
+    assert cli._offer_setup() is False and offered == [1]

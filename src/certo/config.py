@@ -612,7 +612,33 @@ def load_settings_files(
                 continue
             environ[name] = value  # type: ignore[assignment]
             sources[name] = SettingSource(kind, os.path.abspath(path))
+            if environ is os.environ:
+                _from_files[name] = (value, sources[name])
+    if environ is os.environ:
+        # A value an earlier call took from a file is still that file's,
+        # not the shell's: the environment only carries it.
+        for name, (value, source) in _from_files.items():
+            if name in sources and sources[name].kind == "environment":
+                if environ.get(name) == value:
+                    sources[name] = source
     return sources
+
+
+# The variables `load_settings_files` put into os.environ from a settings
+# file, with where each came from. They look like the shell's own from then
+# on, so a file changed while the process runs (the interactive session's
+# /setup) would never be read again without `forget_settings_files`.
+_from_files: dict[str, tuple[str, SettingSource]] = {}
+
+
+def forget_settings_files() -> None:
+    """Take out of os.environ what the settings files put there, so the
+    next `load_settings_files` or `load_config` reads the files again.
+    What the shell exported stays, and still comes first."""
+    for name, (value, _source) in _from_files.items():
+        if os.environ.get(name) == value:  # not changed since
+            del os.environ[name]
+    _from_files.clear()
 
 
 def _missing_model_message(env: Mapping[str, str], dotenv_path: str, user_path: str) -> str:

@@ -595,6 +595,25 @@ given design was chosen.
   `CERTO_CONFIRM_MODE` in the session's own environment. Limitation:
   `cli._asker` and that variable are process-wide, which is fine for
   one run at a time.
+- **`quick_setup.py`** — one model chosen where the user is
+  (DECISIONS.md, 2026-12-08). `detect` lists what is ready (providers
+  whose `key_env` is set, an Ollama on `localhost:11434` answering
+  `/api/tags` within 1 s with a model); `quick_setup` asks through
+  `init_cmd.Prompter`, falls back to `gather_settings`, writes the user
+  settings file (`merge_env` replaces only the `MODEL_SETTINGS` lines of
+  an existing one, with the comments right above them) and calls
+  `run_check`. Callers: `session._setup` (the session's `/setup`, run by
+  itself when `SessionState.setup_needed`; its Prompter calls
+  `builtins.input` and `getpass.getpass` at call time, which
+  `printing_to` points at the input box, `getpass` with
+  `LiveRun.secret` so `PasswordProcessor` hides the typing and the
+  answer is neither printed nor put in the history) and
+  `cli._offer_setup` (a terminal, no model anywhere, no model flag).
+  Internal limitation it works around: `load_settings_files` copies file
+  values into `os.environ`, where they look like exported ones from then
+  on; `config._from_files` remembers them, so `forget_settings_files`
+  can take them out and later calls still report the file as their
+  source.
 - **`session_screen.py`** — the session's full screen. `run_screen`:
   one `Application(full_screen=True, mouse_support=True)`; `OutputPane`
   is a `TextIOBase` standing in for stdout (lines of merged ANSI

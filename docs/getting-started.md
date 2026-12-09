@@ -49,6 +49,14 @@ parts (Docker, the server), upgrading and removing Certo are in
 
 ## 2. Save your settings: `certo init`
 
+**In a hurry?** Skip this step: `cd` into a project folder and type
+`certo`. With no model set up yet, it asks which one to use (it finds a
+provider key exported in your shell, or an Ollama server on this
+computer), saves it, tests it, and waits for your first task. See
+[The first time: choose a model](guides/interactive-mode.md#the-first-time-choose-a-model).
+`certo init`, below, does more: it also creates a folder with sample
+tasks to try.
+
 ```bash
 certo init
 ```
@@ -298,7 +306,10 @@ $ certo "Build a CLI todo app" --project todo
 Configuration error: CERTO_LLM_MODEL is required (e.g. 'anthropic/claude-sonnet-5-5' or 'ollama/qwen3.8:27b'), and it isn't set in any of the three places Certo looks, in this order: 1. the environment (export CERTO_LLM_MODEL=...); 2. .env in the current folder (/home/me/.env); 3. the user settings file (/home/me/.config/certo/.env). Run certo init to write it, or set it in one of these. Switching provider = changing only this value.
 ```
 
-Run `certo init`, or set the two variables yourself:
+In a terminal, `certo "task"` asks first whether to set a model up now
+(`Set one up now?`), and goes on with the task when the setup ends well;
+the error above is what a script or a pipe gets. Otherwise run
+`certo init`, or set the two variables yourself:
 
 ```bash
 export CERTO_LLM_MODEL=anthropic/claude-sonnet-5-5

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import os
 import queue
+import shlex
 import sys
 import threading
 import time
@@ -57,6 +58,7 @@ COMMANDS: tuple[Command, ...] = (
     Command("/report", "[NOTE]", "write the last run's problems to a file"),
     Command("/checkpoints", "", "list the checkpoints"),
     Command("/rollback", "N", "go back to checkpoint N (asks first)"),
+    Command("/setup", "", "choose the model Certo uses, and save it for all projects"),
     Command("/model", "[NAME|N|default]", "list your models, or use one for the next tasks"),
     Command("/mode", "manual|auto|escalate", "the model mode"),
     Command("/effort", "default|low|medium|high", "the reasoning effort"),
@@ -92,6 +94,7 @@ class LiveRun:
         self.progress: Any = None  # run_progress.RunProgress, once the run made it
         self.cancel = threading.Event()
         self.question = ""  # a question of the run's, waiting at the prompt
+        self.secret = False  # the question's answer is typed hidden (an API key)
         self.thread: threading.Thread | None = None
         self._answers: queue.Queue[str | None] = queue.Queue()
         self._refresh = refresh
@@ -100,21 +103,23 @@ class LiveRun:
         """The run's progress, to read for the status line."""
         self.progress = progress
 
-    def ask(self, prompt: str) -> str:
+    def ask(self, prompt: str, secret: bool = False) -> str:
         """In the run's thread: ask `prompt` at the session's prompt and
-        wait for the answer. A stopped run raises `RunCancelled`."""
+        wait for the answer. A stopped run raises `RunCancelled`. `secret`:
+        the answer is typed hidden and never shown (an API key)."""
         from .cancel import RunCancelled
 
         lines = prompt.strip("\n").split("\n")
         for line in lines[:-1]:
             print(line, flush=True)
+        self.secret = secret
         self.question = lines[-1].rstrip() + " "
         if self.cancel.is_set():  # stopped before the question was shown
-            self.question = ""
+            self.question, self.secret = "", False
             raise RunCancelled()
         self._refresh()
         answer = self._answers.get()
-        self.question = ""
+        self.question, self.secret = "", False
         self._refresh()
         if answer is None:
             raise RunCancelled()
@@ -147,6 +152,9 @@ class SessionState:
     model_override: str = ""  # /model NAME
     # The models models.yaml enables (named_models.ModelChoice), for /model.
     models: tuple[Any, ...] = ()
+    # Why no task can run yet (no model, or no key for it); "" when one can.
+    # The session then starts with the setup instead of waiting for a task.
+    setup_needed: str = ""
     project: str | None = None  # the task's project, once a run named one
     workspace: str = ""  # the last run's project folder
     continuing: bool = False  # the next message continues the last task
@@ -212,7 +220,7 @@ def _home(path: str, limit: int = 48) -> str:
 
 def header(state: SessionState) -> list[str]:
     """The box printed once when the session starts."""
-    model = state.model or "none yet: run certo init"
+    model = state.model or "none yet: the setup below chooses one"
     rows = [
         f"✓ certo {__version__}",
         f"  {TAGLINE}",
@@ -348,6 +356,8 @@ def handle(state: SessionState, line: str, actions: Actions) -> bool:
                 + "it is sent when the run ends (Ctrl-C stops the run)."
             )
             return True
+        if _no_model_yet(state, actions):
+            return True
         _run(state, task_argv(state, line), actions)
         return True
     name, _, rest = line.partition(" ")
@@ -403,6 +413,8 @@ def handle(state: SessionState, line: str, actions: Actions) -> bool:
             actions.say("Usage: /rollback N (the number from /checkpoints)")
         else:
             actions.command("rollback", [rest, *here])
+    elif name == "/setup":
+        actions.command("setup", [])
     elif name == "/model":
         _model_command(state, rest, actions)
     elif name == "/mode":
@@ -419,6 +431,19 @@ def handle(state: SessionState, line: str, actions: Actions) -> bool:
         actions.clear()
     else:
         actions.say(f"Unknown command {name}. /help lists them.")
+    return True
+
+
+def _no_model_yet(state: SessionState, actions: Actions) -> bool:
+    """True, after saying so, when a task can't run because no model is set
+    up (the setup was left, or failed). The settings are read again first:
+    they may have been fixed in an editor meanwhile."""
+    if not state.setup_needed:
+        return False
+    read_settings(state)
+    if not state.setup_needed:
+        return False
+    actions.say("No model is set up yet, so no task can run. /setup chooses one.")
     return True
 
 
@@ -525,7 +550,8 @@ def _finished(state: SessionState, live: LiveRun, result: dict | None, actions: 
 def _stop(state: SessionState, actions: Actions) -> None:
     live = state.live
     if live is not None and not live.cancel.is_set():
-        actions.say("Stopping the run after its current step...")
+        if not live.label:  # a command's question just ends, with "Stopped."
+            actions.say("Stopping the run after its current step...")
         live.stop()
 
 
@@ -581,20 +607,69 @@ def session_main(
 ) -> int:
     """Start the session in the current folder; run `first` (certo
     arguments) as its first task when given."""
-    from .config import ConfigError, load_config
-
     state = SessionState(folder=os.getcwd())
+    read_settings(state)
+    first = list(first)
+
+    def session_command(name: str, argv: list[str]) -> int:
+        if name != "setup":
+            return command(name, argv)
+        ok = _setup(state)
+        if ok and first:
+            # `certo -i "task"` with no model yet: the task, now that one is set.
+            waiting, first[:] = list(first), []
+            print(f"> {shlex.join(waiting)}")
+            _run(state, waiting, actions)
+        return 0 if ok else 1
+
+    actions = Actions(run=run, command=session_command)
+    return run_loop(state, actions, first=first)
+
+
+def read_settings(state: SessionState) -> None:
+    """The model, its list and the switches, as the settings say now."""
+    from .config import ConfigError, defer_llm_check, load_config
+
+    state.setup_needed = ""
     try:
         cfg = load_config()
-        state.model = cfg.model
-        state.mode = cfg.model_selection if cfg.model_selection in MODES else "manual"
-        state.ask_before = cfg.confirm_mode == "always"
-        from .named_models import model_choices
+    except ConfigError as exc:
+        state.setup_needed = str(exc)
+        try:
+            with defer_llm_check():  # the model's name, when only its key is missing
+                state.model = load_config().model
+        except ConfigError:
+            state.model = ""
+        return
+    state.model = cfg.model
+    state.mode = cfg.model_selection if cfg.model_selection in MODES else "manual"
+    state.ask_before = cfg.confirm_mode == "always"
+    from .named_models import model_choices
 
-        state.models = model_choices(cfg, state.folder)
-    except ConfigError:
-        pass
-    return run_loop(state, Actions(run=run, command=command), first=list(first))
+    state.models = model_choices(cfg, state.folder)
+
+
+def _setup(state: SessionState) -> bool:
+    """`/setup`, in the session's command thread: its questions are asked
+    in the input box (a key typed hidden), then the settings are read again."""
+    import builtins
+    import getpass
+
+    from .init_cmd import Prompter
+    from .quick_setup import quick_setup
+
+    prompter = Prompter(
+        # Looked up when called: the screen put its own in their place.
+        input_fn=lambda prompt: builtins.input(prompt),
+        secret_fn=lambda prompt: getpass.getpass(prompt),
+        menus=False,
+    )
+    ok = quick_setup(prompter, again="/setup")
+    read_settings(state)
+    if ok:
+        state.model_override = ""
+        print("Ready. Type what you want done in this folder; /help lists the commands.")
+    return ok
 
 
 def is_terminal() -> bool:

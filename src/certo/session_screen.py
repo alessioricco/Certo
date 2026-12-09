@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import builtins
 import contextlib
+import getpass
 import io
 import logging
 import re
@@ -151,7 +152,7 @@ class OutputPane(io.TextIOBase):
 
 
 @contextlib.contextmanager
-def printing_to(pane: OutputPane, ask: Callable[[str], str]) -> Iterator[None]:
+def printing_to(pane: OutputPane, ask: Callable[..., str]) -> Iterator[None]:
     """While the screen is up: stdout, stderr and the logging handlers that
     wrote to them go to the pane, and `input()` asks in the input box."""
     terminal = (sys.stdout, sys.stderr, sys.__stdout__, sys.__stderr__)
@@ -167,15 +168,26 @@ def printing_to(pane: OutputPane, ask: Callable[[str], str]) -> Iterator[None]:
             ):
                 moved.append((handler, handler.stream))
                 handler.setStream(pane)
-    old = sys.stdout, sys.stderr, builtins.input
+    old = sys.stdout, sys.stderr, builtins.input, getpass.getpass
     sys.stdout = sys.stderr = pane
     builtins.input = ask
+    # A hidden question (an API key) is asked in the input box too, hidden.
+    getpass.getpass = lambda prompt="Password: ", stream=None: ask(prompt, secret=True)
     try:
         yield
     finally:
-        sys.stdout, sys.stderr, builtins.input = old
+        sys.stdout, sys.stderr, builtins.input, getpass.getpass = old
         for handler, stream in moved:
             handler.setStream(stream)
+
+
+def _setup_intro(state: SessionState) -> str:
+    if state.model:
+        return f"\n{state.model} can't be used yet: {state.setup_needed}\nSetting it up now."
+    return (
+        "\nNo model is set up yet, and Certo needs one to work. Setting it up now: "
+        "a question or two, saved for every folder. Ctrl-C leaves the setup."
+    )
 
 
 def run_screen(
@@ -193,13 +205,19 @@ def run_screen(
     from prompt_toolkit.buffer import Buffer
     from prompt_toolkit.completion import Completer, Completion
     from prompt_toolkit.data_structures import Point
+    from prompt_toolkit.document import Document
+    from prompt_toolkit.filters import Condition
     from prompt_toolkit.history import InMemoryHistory
     from prompt_toolkit.key_binding import KeyBindings
     from prompt_toolkit.layout import Float, FloatContainer, HSplit, Layout, Window
     from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
     from prompt_toolkit.layout.dimension import Dimension
     from prompt_toolkit.layout.menus import CompletionsMenu
-    from prompt_toolkit.layout.processors import BeforeInput
+    from prompt_toolkit.layout.processors import (
+        BeforeInput,
+        ConditionalProcessor,
+        PasswordProcessor,
+    )
     from prompt_toolkit.mouse_events import MouseEventType
     from prompt_toolkit.output.defaults import create_output
     from prompt_toolkit.styles import Style
@@ -239,7 +257,12 @@ def run_screen(
         pane.scroll = 0
         live = state.live
         if live is not None and live.question:
-            print(f"{live.question}{text}")
+            if live.secret:
+                # Never on screen, in the transcript or in the history.
+                print(f"{live.question}{'(hidden)' if text else ''}")
+                buffer.set_document(Document(""), bypass_readonly=True)
+            else:
+                print(f"{live.question}{text}")
             live.answer(text)
             return False
         if text.strip():
@@ -263,12 +286,22 @@ def run_screen(
         live = state.live
         return live.question if live is not None and live.question else "> "
 
+    def asking_secret() -> bool:
+        live = state.live
+        return live is not None and bool(live.question) and live.secret
+
     def status() -> list[tuple[str, str]]:
         facts, switches = status_lines(state)
         return [("class:status", f" {facts}\n"), ("class:status.keys", f" {switches}")]
 
     input_window = Window(
-        BufferControl(buffer, input_processors=[BeforeInput(prompt, style="class:prompt")]),
+        BufferControl(
+            buffer,
+            input_processors=[
+                ConditionalProcessor(PasswordProcessor(), Condition(asking_secret)),
+                BeforeInput(prompt, style="class:prompt"),
+            ],
+        ),
         height=Dimension(min=1, max=6),
         wrap_lines=True,
         dont_extend_height=True,  # one line, growing with what is typed
@@ -375,11 +408,11 @@ def run_screen(
             live.thread = thread
         return 0
 
-    def ask(prompt_text: object = "") -> str:
+    def ask(prompt_text: object = "", secret: bool = False) -> str:
         live = state.live
         if live is None:
             raise EOFError("nothing in the session is waiting for an answer")
-        return live.ask(str(prompt_text))
+        return live.ask(str(prompt_text), secret=secret)
 
     actions.command, actions.clear = command, pane.clear
     try:
@@ -387,7 +420,12 @@ def run_screen(
             if show_header:
                 for line in header(state):
                     actions.say(line)
-            if first:
+            if state.setup_needed:
+                # No model yet: the setup first, here, instead of an error at
+                # the first task. `first` runs when it ends well (session.py).
+                print(_setup_intro(state))
+                handle(state, "/setup", actions)
+            elif first:
                 print(f"> {shlex.join(first)}")
                 _run(state, list(first), actions)
             code = app.run()

@@ -25,6 +25,8 @@ certo init                      # pick Ollama for a local model, or a cloud prov
 cd certo-workspace && certo tasks/wordle.md --project wordle
 ```
 
+Or start in a project you already have: `cd my-project && certo` opens the [interactive session](https://github.com/alessioricco/certo/blob/main/docs/guides/interactive-mode.md#the-interactive-session), which asks for a model the first time and then takes your tasks one message at a time.
+
 ## One task, more than one model
 
 With `--escalate`, Certo runs a task on the first model of a ladder you write, and hands it to the next model only when the verdict shows the model couldn't finish, or when its provider fails. Three ladders, three uses. Each goes in `escalation.yaml`; `certo ... --escalate NAME` picks one by name, and `--escalate` alone uses the one called `default`.

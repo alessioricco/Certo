@@ -94,3 +94,55 @@ def test_a_command_runs_in_a_thread_and_its_question_is_asked_in_the_box(monkeyp
     # Back on the terminal: the transcript, with the answer, in the scrollback.
     printed = out.getvalue()
     assert "> /rollback 2\n" in printed and "Go ahead? [y/N] n\n" in printed
+
+
+def test_with_no_model_the_session_starts_with_the_setup_and_hides_the_key(monkeypatch):
+    """No model set: the setup's questions are asked in the input box, the
+    key typed hidden, and neither the screen nor the history keeps it."""
+    from certo import quick_setup
+
+    state = session.SessionState(folder="/work", setup_needed="CERTO_LLM_MODEL is required")
+    got = {}
+
+    def fake_setup(prompter, again="certo init"):
+        got["provider"] = prompter.ask("Provider", "openai")
+        got["key"] = prompter.secret("API key (hidden)")
+        got["again"] = again
+        return True
+
+    def read_settings(st):
+        st.setup_needed, st.model = "", "openai/some-model"
+
+    monkeypatch.setattr(quick_setup, "quick_setup", fake_setup)
+    monkeypatch.setattr(session, "read_settings", read_settings)
+    runs = []
+
+    def command(name, argv):
+        assert name == "setup"
+        return 0 if session._setup(state) else 1
+
+    actions = session.Actions(
+        run=lambda argv, live: runs.append(argv), command=command, say=lambda _l: None
+    )
+    out = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", out)
+    with create_pipe_input() as pipe:
+
+        def feed():
+            _wait_for(lambda: state.live is not None and state.live.question)
+            assert state.live.label == "/setup" and not state.live.secret
+            pipe.send_text("anthropic\r")
+            _wait_for(lambda: state.live is not None and state.live.secret)
+            pipe.send_text("sk-SECRET-123\r")
+            _wait_for(lambda: state.live is None)
+            pipe.send_text("/quit\r")
+
+        threading.Thread(target=feed, daemon=True).start()
+        code = session.run_loop(state, actions, input=pipe, output=DummyOutput())
+    assert code == 0
+    assert got == {"provider": "anthropic", "key": "sk-SECRET-123", "again": "/setup"}
+    printed = out.getvalue()
+    assert "No model is set up yet" in printed
+    assert "API key (hidden): (hidden)\n" in printed and "sk-SECRET-123" not in printed
+    assert "Ready. Type what you want done" in printed
+    assert state.model == "openai/some-model" and not state.setup_needed and not runs

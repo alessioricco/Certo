@@ -2524,3 +2524,21 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   is still an id, so setups without model files keep working. The
   session reads the list once at start; a models.yaml edited during a
   session shows at the next session.
+
+- **A model is set up where the user is, not only by `certo init`
+  (2026-12-08, 0.2.7).** The Author: the setup is tricky; `certo` should
+  work as the common agent terminals do, typed in a project folder.
+  Decided while the Author was away (their word: "take the decisions"):
+  with no model, the session runs a short setup in its input box, and
+  `certo "task"` in a terminal offers it (quick_setup.py). It offers
+  first what the computer has: a provider key exported in the shell
+  (never copied: the file names the variable), then an Ollama server on
+  this computer with a model. Nothing is used without the user choosing
+  it: a key in the environment is not consent to spend on it, so there
+  is no silent default, and a script or pipe still gets the error. It
+  always saves for all projects (the question `certo init` asks about
+  scope is the one new users can't answer), replaces only the model's
+  lines of an existing settings file, and asks before replacing a saved
+  model. The sample folder and several models stay in `certo init`.
+  Settings files are read once per process into the environment, so
+  `forget_settings_files` exists for the session to read them again.
