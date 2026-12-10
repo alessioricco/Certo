@@ -1,6 +1,8 @@
 # Certo v0.2.7
 
-Not released yet.
+Certo now works like the agent terminals you know: type `certo` in any
+project folder and start writing. The first time, it asks which model to
+use, right there in the session; no `certo init` first.
 
 - **No setup before the first task.** `cd` into a project and type
   `certo`: with no model set up yet, the session asks which one to use,
