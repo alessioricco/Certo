@@ -6,7 +6,8 @@ things up; for a walk-through, see [Getting started](../getting-started.md).
 Certo installs three commands: `certo`, `certo-server` and `certo-admin`.
 `certo` also has these subcommands: `certo verify`, `certo init`,
 `certo check`, `certo models`, `certo skills`, `certo bench`,
-`certo checkpoints`, `certo rollback`, `certo report`, `certo ask` and `certo mcp`. Every command and
+`certo checkpoints`, `certo rollback`, `certo report`, `certo ask`,
+`certo explain` and `certo mcp`. Every command and
 subcommand accepts `-h` / `--help`; `certo --help` lists the subcommands
 under `commands:`, after the options.
 
@@ -1234,6 +1235,53 @@ is never read as a question. In the
 [interactive session](../guides/interactive-mode.md#the-interactive-session),
 `?QUESTION` works at the prompt too. While no model is set up (the
 first `certo init`), it says so and gives the link to the docs.
+
+## `certo explain`
+
+Answer a question about a project from its files. Nothing in the
+project changes.
+
+```text
+certo explain QUESTION [--path DIR] [--model MODEL]
+```
+
+| Argument or flag | Effect |
+|---|---|
+| `QUESTION` | The question, in your own words; quotes are optional. Put `--` before a question that starts with `-`. |
+| `--path DIR` | The project folder. Default: the current folder. |
+| `--model MODEL` | The model: a name from `models.yaml` or a LiteLLM id. Default: your configured model. |
+
+The agent gets three tools: list files by pattern, search their text,
+and read a file a window of lines at a time. Each stays inside the
+project folder, and settings files with keys (`.env`, `.env.local`) are
+never read (`.env.example` is). There is no terminal and no editor, so
+nothing can change. No checks run, no checkpoint is taken, nothing is
+saved and there is no verdict: the answer is the model's reading of the
+files, not something Certo verified. At most 30 steps. The
+[interactive session](../guides/interactive-mode.md#a-question-instead-of-a-task)
+runs it as `/explain`, where Ctrl-C stops it.
+
+From a real run on `anthropic/claude-haiku-5-5`, in a small sample
+project (a notes server with one test):
+
+```text
+$ certo explain "What happens if someone posts a note that is too big, and is that tested?"
+**Short answer:** A POST whose `Content-Length` is over 10,000 gets a 413 and the note is not stored. No test covers this.
+
+**What the code does** (`notes/app.py`, `do_POST`, lines 19–27):
+- It reads `Content-Length` and checks `size > 10_000`. The limit is inclusive, so exactly 10,000 bytes is accepted and 10,001 is rejected.
+- If the check fails, it sends status 413 with no body and returns. It never reads the request body and never appends to `NOTES`.
+- Otherwise it reads the body, decodes it, appends it to `NOTES`, and returns 201.
+
+**Testing:** `notes/test_app.py` has one test, `test_port_default`, which checks the default port. Nothing exercises POST, the 413 branch, or the 10,000-byte boundary. The README only shows how to run the server.
+[...]
+
+(Answered by anthropic/claude-haiku-5-5 after reading 4 files, in 14s, $0.0012. Nothing was changed or checked.)
+```
+
+Exit code: 0 with an answer; 1 when the folder doesn't exist, no model
+is configured, the model fails, or it stops without answering; 2 for a
+wrong flag. To ask about Certo itself, use [`certo ask`](#certo-ask).
 
 ## `certo mcp`
 

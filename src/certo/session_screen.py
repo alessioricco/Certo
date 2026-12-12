@@ -417,7 +417,7 @@ def run_screen(
     plain_command, plain_clear = actions.command, actions.clear
 
     def command(name: str, argv: list[str]) -> int:
-        from .cancel import RunCancelled
+        from .cancel import RunCancelled, cancel_token
 
         busy = state.live is None  # `/ask` during a run leaves the run's line alone
         live = LiveRun(label=f"/{name}", refresh=lambda: actions.refresh()) if busy else None
@@ -426,7 +426,9 @@ def run_screen(
 
         def work() -> None:
             try:
-                plain_command(name, argv)
+                # Ctrl-C stops a command that talks to a model (/explain).
+                with cancel_token(live.cancel if live is not None else None):
+                    plain_command(name, argv)
             except RunCancelled:
                 print("Stopped.")
             except Exception as exc:  # noqa: BLE001 - said, and the session goes on

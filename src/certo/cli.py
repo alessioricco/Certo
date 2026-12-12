@@ -314,6 +314,7 @@ _COMMANDS: tuple[tuple[str, str], ...] = (
         "Write the last run's problems to one file, to share with Certo's maintainers.",
     ),
     ("ask QUESTION", "Answer a question about Certo from its own docs, with links."),
+    ("explain QUESTION", "Answer a question about the project from its files; changes nothing."),
     ("skills", "See, add and remove the skills a run gets."),
     ("models", "Manage your model files: update or check the list, secure the keys."),
     ("mcp", "Run Certo as an MCP server, for an editor or an agent."),
@@ -745,6 +746,10 @@ def _main(argv: list[str]) -> int:
         from .ask_cmd import ask_main
 
         return ask_main(argv[1:])
+    if argv and argv[0] == "explain":
+        from .explain_cmd import explain_main
+
+        return explain_main(argv[1:])
     if argv and argv[0] == "report":
         from .report_cmd import report_main
 

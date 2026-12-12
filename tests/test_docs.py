@@ -17,6 +17,7 @@ import pytest
 from certo import (
     admin_cli,
     ask_cmd,
+    explain_cmd,
     bench,
     checkpoints_cmd,
     cli,
@@ -120,6 +121,7 @@ def _all_parsers() -> list[argparse.ArgumentParser]:
         checkpoints_cmd.build_rollback_parser(),
         report_cmd.build_report_parser(),
         ask_cmd.build_ask_parser(),
+        explain_cmd.build_explain_parser(),
         admin_cli.build_parser(),
         mcp_server._build_parser(),
         _server_parser(),

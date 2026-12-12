@@ -735,3 +735,27 @@ def test_a_command_typed_in_part_works_when_only_one_starts_that_way():
     assert state.mode == "auto"
     handle(state, "/nope", actions)
     assert "Unknown command /nope" in said[-1]
+
+
+def test_explain_reads_the_session_folder_with_the_picked_model(tmp_path):
+    (tmp_path / "app.py").write_text("x = 1\n", encoding="utf-8")
+    state = SessionState(folder=str(tmp_path), model="anthropic/claude-haiku-5-5")
+    actions, runs, commands, said = _actions()
+    handle(state, "/explain what does @app.py do?", actions)
+    state.model_override = "haiku"
+    handle(state, "/exp -v means what?", actions)  # a command typed in part
+    handle(state, "/explain", actions)
+    folder = str(tmp_path)
+    assert commands == [
+        ("explain", ["--path", folder, "--", "what does app.py do?"]),
+        ("explain", ["--path", folder, "--model", "haiku", "--", "-v means what?"]),
+    ]
+    assert runs == [] and said == ["Usage: /explain QUESTION"]
+
+
+def test_explain_waits_for_a_run_to_end():
+    state = _state()
+    actions, _, commands, said = _actions()
+    state.live = session.LiveRun()
+    handle(state, "/explain why", actions)
+    assert commands == [] and said == ["/explain waits for the run to end (Ctrl-C stops it)."]

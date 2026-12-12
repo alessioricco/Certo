@@ -106,6 +106,7 @@ NO_TOOL: dict[str, str] = {
     "certo skills update": "downloads code, with a license only a person may accept: run it in a terminal",
     "certo skills sync": "downloads code, with a license only a person may accept: run it in a terminal",
     "certo skills suggest": "reads only; a tool on request",
+    "certo explain": "an editor's agent reads the project's files itself: on request",
     "certo skills assess": (
         "downloads code from repositories a person chose to trust: run it in a terminal"
     ),

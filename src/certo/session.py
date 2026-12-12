@@ -55,6 +55,7 @@ COMMANDS: tuple[Command, ...] = (
     ),
     Command("/verify", "", "check the project, no agent"),
     Command("/ask", "QUESTION", "answer from Certo's docs"),
+    Command("/explain", "QUESTION", "answer about the project from its files; changes nothing"),
     Command("/report", "[NOTE]", "write the last run's problems to a file"),
     Command("/diff", "[FILE]", "what the last task changed; with FILE, its changes line by line"),
     Command("/undo", "", "put the files back as they were before the last task (asks first)"),
@@ -381,6 +382,16 @@ def task_argv(state: SessionState, text: str, extra: Sequence[str] = ()) -> list
     return argv + list(extra) + ([text] if text else [])
 
 
+def explain_argv(state: SessionState, question: str) -> list[str]:
+    """`certo explain`'s arguments for `/explain QUESTION`: the session's
+    folder, and its model when one was picked with /model."""
+    folder = state.workspace or state.folder
+    argv = ["--path", folder]
+    if state.mode == "manual" and state.model_override:
+        argv += ["--model", state.model_override]
+    return argv + ["--", expand_mentions(question, folder)]
+
+
 def help_lines() -> list[str]:
     lines = ["Commands:"]
     lines += [f"  {(c.name + ' ' + c.args).strip():<36} {c.help}" for c in COMMANDS]
@@ -391,6 +402,7 @@ def help_lines() -> list[str]:
         "A message is a task. The next ones continue it, until /new.",
         "@ completes a file's path (Tab), so the agent knows which file you mean.",
         "!COMMAND runs a shell command in the project folder, with no agent.",
+        "/explain QUESTION reads the project to answer; it changes and checks nothing.",
         "?QUESTION asks Certo's docs, as /ask; also at a run's questions.",
         "Alt+Enter (or Ctrl+J) starts a new line in a message.",
     ]
@@ -493,6 +505,11 @@ def handle(state: SessionState, line: str, actions: Actions) -> bool:
             actions.say("Usage: /ask QUESTION")
         else:
             actions.command("ask", [rest])
+    elif name == "/explain":
+        if not rest:
+            actions.say("Usage: /explain QUESTION")
+        else:
+            actions.command("explain", explain_argv(state, rest))
     elif name == "/report":
         actions.command("report", here + (["--note", rest] if rest else []))
     elif name == "/checkpoints":

@@ -224,7 +224,8 @@ from git, `update`, `sync`, `enable` and `assess`) never get a tool: accepting a
 skill's license, or running code someone else wrote, is for you to
 decide, not an agent. `certo skills add` with a file or folder of your
 own, `remove`, `disable` and `suggest`, and `certo models check`, have no tool yet;
-ask if you need one.
+ask if you need one. Nor does `certo explain`: an editor's agent can read
+the project's files itself.
 
 Each project also has two resources, which a client can show or read:
 

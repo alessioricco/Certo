@@ -2572,3 +2572,15 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   got colors (`style.py`). The words didn't change, so docs, tests and
   scripts that read the output stay true; `NO_COLOR`, `TERM=dumb`, a
   pipe and `--json` give plain text.
+
+- **`certo explain`: questions about the project read only, with tools
+  that can't change anything (2026-12-12).** A question sent as a task
+  got the whole agent (terminal, editor, skills, checks). The Author
+  chose an explicit command over a guess at which messages are
+  questions, and the name `/explain` (`?` already asks Certo's docs,
+  `/ask` is `certo ask`). Read-only is enforced by the tool set, not a
+  prompt: list, search and read, each kept inside the project, and no
+  terminal or editor. `.env` files are refused, since their text would
+  go to the model. No verdict, because nothing was done to check; the
+  answer says so. Certo's own short system prompt instead of the SDK's
+  coding one. No MCP tool: an editor's agent reads files itself.

@@ -569,6 +569,18 @@ given design was chosen.
   is a LiteLLM id and replaces only the model; without a models.yaml any
   value is an id. `model_choices` gives the session its `/model` list and
   Tab completions (read once at session start).
+- **`explain_cmd.py`** and **`custom_tools/project_reader.py`** —
+  `certo explain` / the session's `/explain`: an in-memory conversation
+  with Certo's own short system prompt and only `project_glob`,
+  `project_grep` (the SDK's glob and grep, subclassed so a `path` or
+  pattern outside the project is refused; the SDK resolves a relative
+  `path` against the process's cwd and accepts any absolute one) and
+  `read_file` (a window of numbered lines; `.env` files refused), plus
+  `finish`. The answer is the finish message or the last agent message.
+  The SDK's warnings (no persistence dir, no ripgrep) are muted to
+  errors while it runs. In the session, Ctrl-C pauses it through the
+  command's cancel token (session_screen wraps commands in
+  `cancel_token`).
 - **`session.py`** — the interactive session. `cli._main` opens it
   (`_session`) when stdin and stdout are terminals and argv is empty or
   `-i [...]` without `--json`. Logic is plain functions on

@@ -433,22 +433,15 @@ cut that first run's output from 2,949 lines to 1,021.)
   apps built with Certo (verdict and cost each), a short demo video.
 
 - **The interactive session: what's left** (0.2.7 made it the easy way
-  in: setup in the session, `@` files, `!` commands, `/diff`, `/undo`,
-  a question ends `unchanged` at once). Left, in the order suggested:
-  (1) *A lighter run for questions.* A question still gets the whole
-  agent prompt ("write a README", the skills), so the agent may check
-  the README or run tests before answering: about 10 s and $0.003 on
-  Haiku for one sentence (live, 2026-12-09). An explicit way to ask
-  (a command or a prefix, not a guess) with a read-only prompt and no
-  checks would be faster and cheaper; needs a name that doesn't clash
-  with `/ask` (Certo's docs). (2) *A follow-up message that changes
-  nothing ends `verified`*, as every resume does (its changes may come
-  from before): in the session `unchanged` would be more exact; needs
-  the listing taken at the resume's start. (3) *Try it on Windows*
-  (the screen was never run there; `!` uses the system shell).
-  (4) *Setup for several models from the session*
-  (`certo init models` uses arrow-key menus that can't draw inside the
-  full screen). Done when (1) is decided and built or dropped.
+  in; 0.2.8 added `/explain` for questions). Left, in the order
+  suggested: (1) *A follow-up message that changes nothing ends
+  `verified`*, as every resume does (its changes may come from before):
+  in the session `unchanged` would be more exact; needs the listing
+  taken at the resume's start. (2) *Try it on Windows* (the screen was
+  never run there; `!` uses the system shell). (3) *Setup for several
+  models from the session* (`certo init models` uses arrow-key menus
+  that can't draw inside the full screen). (4) *`/explain` on a local
+  model*: tried only on Haiku. Done when (1) is built or dropped.
 
 ## 6. Server mode
 

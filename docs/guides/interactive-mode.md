@@ -166,6 +166,7 @@ The commands:
 | `/make-milestones [N] TASK` | Have a model [plan the milestones](run-in-milestones.md#let-certo-write-the-milestones), exactly `N` of them when given, then run them. |
 | `/verify` | Check the project, with no agent (`certo verify`). |
 | `/ask QUESTION` | Answer from Certo's docs (`certo ask`). `?QUESTION` does the same. |
+| `/explain QUESTION` | Answer a question about the project from its files ([`certo explain`](../reference/commands.md#certo-explain)): reads only, changes nothing, runs no checks. Waits for a run to end. |
 | `/report [NOTE]` | Write the last run's problems to a file (`certo report`). |
 | `/diff` | The files the last task of this session changed, with lines added and removed. Before the first task: since the last run here that began with a checkpoint. |
 | `/diff FILE` | That file's changes, line by line. |
@@ -241,8 +242,23 @@ task or say why not, since nobody is there to
 With `--escalate`, such a message isn't handed to the next model.
 
 The agent still gets its usual instructions, so it may check the README
-or run the tests before it answers; a question costs a short run, not
-one model call. To ask about Certo itself, use `?` or `/ask`.
+or run the tests before it answers; a question asked this way costs a
+whole run. **`/explain QUESTION` is the lighter way:**
+
+```text
+/explain What happens if someone posts a note that is too big, and is that tested?
+```
+
+The agent gets only tools that list, search and read the project's
+files: no terminal, no editor, so nothing can change. No checks run, no
+checkpoint is taken and there is no verdict: the answer is the model's
+reading of the files, and it ends with what it read and what it cost.
+`@` works in the question. It uses the model of the session (the one
+from `/model`, in manual mode). Settings files with keys (`.env`) are
+never read, and nothing outside the project folder is. The same answer
+from the command line: [`certo explain`](../reference/commands.md#certo-explain).
+
+To ask about Certo itself, use `?` or `/ask`.
 
 ### The first time: choose a model
 
