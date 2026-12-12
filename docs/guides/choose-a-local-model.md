@@ -79,8 +79,8 @@ How to read it:
 Pull the model, point Certo at it, and run `certo check`:
 
 ```bash
-ollama pull qwen3.8:27b
-export CERTO_LLM_MODEL=ollama/qwen3.8:27b
+ollama pull qwen4:35b-a3b-q4_K_M
+export CERTO_LLM_MODEL=ollama/qwen4:35b-a3b-q4_K_M
 export CERTO_LLM_BASE_URL=http://localhost:11434
 certo check
 ```

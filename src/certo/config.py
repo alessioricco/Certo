@@ -649,7 +649,7 @@ def forget_settings_files() -> None:
 def _missing_model_message(env: Mapping[str, str], dotenv_path: str, user_path: str) -> str:
     return (
         "CERTO_LLM_MODEL is required (e.g. 'anthropic/claude-sonnet-5-5' or "
-        "'ollama/qwen3.8:27b'), and it isn't set in any of the three places "
+        "'ollama/qwen4:35b-a3b-q4_K_M'), and it isn't set in any of the three places "
         "Certo looks, in this order: 1. the environment (export CERTO_LLM_MODEL=...); "
         f"2. .env in the current folder ({os.path.abspath(dotenv_path)}); "
         f"3. {'the --settings file' if _settings_file else 'the user settings file'} "

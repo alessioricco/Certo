@@ -89,7 +89,7 @@ already set when the flags supply them.
 
 ```bash
 certo "Add input validation to the signup form" --model openai/gpt-5.6-terra --api-key "$OPENAI_API_KEY"
-certo "Try a local model" --model ollama/qwen3.8:27b --base-url http://localhost:11434
+certo "Try a local model" --model ollama/qwen4:35b-a3b-q4_K_M --base-url http://localhost:11434
 ```
 
 `--model` also takes the name of a model enabled in your `models.yaml`,

@@ -32,7 +32,7 @@ arms:
   # `certo "<task>"` does.
   - name: local
     strategy: single
-    model: qwen3.8-27b-local      # a model `name`
+    model: qwen4-35b-local      # a model `name`
     # Optional, any arm: each run's time budget in seconds (default 1800).
     # max_task_seconds: 3600
 
@@ -45,18 +45,18 @@ arms:
   # Leave out `models` for the ladder Certo builds from the ratings.
   - name: local-then-cloud
     strategy: escalate
-    models: [qwen3.8-27b-local, gpt-6-luna]
+    models: [qwen4-35b-local, gpt-6-luna]
   # strategy: auto = pick a model per task from task_profiles.yaml (like
   # certo --auto-model). Leave out `models` to choose from every active one.
   # - name: picked
   #   strategy: auto
-  #   models: [qwen3.8-27b-local, gpt-6-luna]
+  #   models: [qwen4-35b-local, gpt-6-luna]
   # strategy: best_of = one model, several attempts from the same starting
   # files; the first one Certo says is verified is kept. Each attempt has
   # the whole time budget, and every attempt's cost counts.
   # - name: three-tries
   #   strategy: best_of
-  #   model: qwen3.8-27b-local
+  #   model: qwen4-35b-local
   #   attempts: 3
 
 # Optional: a folder of your own tasks instead of the bundled set, in the

@@ -31,9 +31,10 @@
 #   description
 
 models:
-  # A local model served by Ollama on this machine. Start Ollama with a
-  # large enough context window: OLLAMA_CONTEXT_LENGTH=32768 ollama serve
-  - name: qwen3.8-27b-local
+  # A local model served by Ollama on this machine (about 40 GB of free
+  # memory; qwen3.8-27b-local needs about 20). Start Ollama with a large
+  # enough context window: OLLAMA_CONTEXT_LENGTH=32768 ollama serve
+  - name: qwen4-35b-local
     base_url: "http://localhost:11434"
 
   # A local model on another machine of your network.

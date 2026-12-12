@@ -51,7 +51,7 @@ markers. Each line is one model:
 ```bash
 run anthropic/claude-sonnet-5-5   ANTHROPIC_API_KEY
 run openai/gpt-5.6-luna           OPENAI_API_KEY
-run ollama/qwen3.8:27b            ""  http://localhost:11434
+run ollama/qwen4:35b-a3b-q4_K_M   ""  http://localhost:11434
 ```
 
 1. **The model**, the same value you would put in `CERTO_LLM_MODEL`.

@@ -39,7 +39,7 @@ others:
 ```yaml
 # ~/.config/certo/models_list.yaml: only my changes
 models:
-  - name: qwen3.8-27b-local
+  - name: qwen4-35b-local
     ratings: {speed: 2}          # my machine is faster than Certo assumes
   - name: my-finetune            # a model Certo doesn't know
     model: openrouter/me/my-finetune

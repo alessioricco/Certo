@@ -284,7 +284,8 @@ models:
       traces leave little room for the task. Give it a bigger window if your
       machine allows, and measure with `certo bench`. Measured in Certo's
       0.1.18 local benchmark, with a 131K window: 27/27 hidden tests, never
-      fooled Certo, median 7m 37s per task. The `certo init` default.
+      fooled Certo, median 7m 37s per task. The `certo init` default
+      before 0.2.6 (now qwen4-35b-local).
     ratings: {reasoning: 3, precision: 3, code: 2, writing: 3, speed: 1, cost: 5}
 
   - name: qwen4-35b-local

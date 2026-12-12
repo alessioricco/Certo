@@ -83,7 +83,7 @@ repeats: 3
 arms:
   - name: local
     strategy: single
-    model: qwen3.8-27b-local      # a model name
+    model: qwen4-35b-local        # a model name
   - name: cloud
     strategy: single
     model: gpt-6-luna

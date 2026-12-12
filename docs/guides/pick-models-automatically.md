@@ -52,7 +52,7 @@ and adds what's personal:
 models:
   - name: claude-sonnet-5-5
     api_key: "${ANTHROPIC_API_KEY}"   # the key is in your settings file
-  - name: qwen3.8-27b-local
+  - name: qwen4-35b-local
     base_url: "http://localhost:11434"
 ```
 
@@ -64,7 +64,7 @@ models:
   - name: my-finetune                 # a model Certo doesn't know
     model: openrouter/me/my-finetune
     ratings: {reasoning: 3, precision: 3, code: 4, writing: 3, speed: 4, cost: 4}
-  - name: qwen3.8-27b-local           # one rating changed; the rest stays Certo's
+  - name: qwen4-35b-local             # one rating changed; the rest stays Certo's
     ratings: {speed: 2}
 ```
 

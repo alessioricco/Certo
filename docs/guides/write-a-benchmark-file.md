@@ -48,7 +48,7 @@ Configuration error: benchmark file not found: bench.yaml. Certo ships an exampl
   cp /path/to/certo/examples/bench.yaml.example bench.yaml
 ```
 
-Run the `cp` line it printed. The example names `qwen3.8-27b-local` and
+Run the `cp` line it printed. The example names `qwen4-35b-local` and
 `gpt-6-luna`, the two models the example `models.yaml` enables. Change
 them to models you enabled.
 
@@ -65,7 +65,7 @@ like with like. Some common questions:
 tasks: all
 repeats: 3
 arms:
-  - {name: qwen3.8,  strategy: single, model: qwen3.8-27b-local}
+  - {name: qwen4,    strategy: single, model: qwen4-35b-local}
   - {name: gemma4,   strategy: single, model: gemma4-31b-local}
 ```
 
@@ -77,7 +77,7 @@ and one cloud arm:
 tasks: all
 repeats: 3
 arms:
-  - {name: local, strategy: single, model: qwen3.8-27b-local}
+  - {name: local, strategy: single, model: qwen4-35b-local}
   - {name: cloud, strategy: single, model: gpt-6-luna}
 ```
 
@@ -90,9 +90,9 @@ the ratings:
 tasks: all
 repeats: 1
 arms:
-  - {name: local,  strategy: single, model: qwen3.8-27b-local}
+  - {name: local,  strategy: single, model: qwen4-35b-local}
   - {name: cloud,  strategy: single, model: gpt-6-luna}
-  - {name: ladder, strategy: escalate, models: [qwen3.8-27b-local, gpt-6-luna]}
+  - {name: ladder, strategy: escalate, models: [qwen4-35b-local, gpt-6-luna]}
   - {name: derived, strategy: escalate}
 ```
 
@@ -108,9 +108,9 @@ models alone. The plan shows which model each task starts on:
 tasks: all
 repeats: 1
 arms:
-  - {name: local,  strategy: single, model: qwen3.8-27b-local}
+  - {name: local,  strategy: single, model: qwen4-35b-local}
   - {name: cloud,  strategy: single, model: gpt-6-luna}
-  - {name: picked, strategy: auto, models: [qwen3.8-27b-local, gpt-6-luna]}
+  - {name: picked, strategy: auto, models: [qwen4-35b-local, gpt-6-luna]}
 ```
 
 **Does my setup work at all?** A quick run before a long one: a few tasks,
@@ -121,7 +121,7 @@ one repeat.
 tasks: [temperature-table, slugify]
 repeats: 1
 arms:
-  - {name: local, strategy: single, model: qwen3.8-27b-local}
+  - {name: local, strategy: single, model: qwen4-35b-local}
 ```
 
 `certo bench --list-tasks` lists the task names.

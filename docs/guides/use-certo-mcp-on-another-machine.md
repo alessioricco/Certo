@@ -24,7 +24,7 @@ The server reads its model and keys from the user settings file there,
 `~/.config/certo/.env`. With Ollama on the same machine:
 
 ```dotenv
-CERTO_LLM_MODEL=ollama/qwen3.8:27b
+CERTO_LLM_MODEL=ollama/qwen4:35b-a3b-q4_K_M
 CERTO_LLM_BASE_URL=http://localhost:11434
 ```
 

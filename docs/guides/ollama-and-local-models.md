@@ -140,7 +140,7 @@ OLLAMA_HOST=0.0.0.0 ollama serve
 On the machine that runs Certo, point to it:
 
 ```bash
-CERTO_LLM_MODEL=ollama/qwen3.8:27b
+CERTO_LLM_MODEL=ollama/qwen4:35b-a3b-q4_K_M
 CERTO_LLM_BASE_URL=http://192.168.1.50:11434
 ```
 

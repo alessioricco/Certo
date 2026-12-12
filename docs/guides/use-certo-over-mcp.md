@@ -83,7 +83,7 @@ Write the settings in a file, in the same format as
 
 ```bash
 # ~/.config/certo/mcp-local-model.env
-CERTO_LLM_MODEL=ollama/qwen3.8:27b
+CERTO_LLM_MODEL=ollama/qwen4:35b-a3b-q4_K_M
 CERTO_LLM_BASE_URL=http://gpu-box.local:11434
 CERTO_LLM_TIMEOUT_SECONDS=1200
 CERTO_MAX_TASK_SECONDS=3600
@@ -135,7 +135,7 @@ Without a copy of the repository, download it from
 | Line | What to put there |
 |---|---|
 | `WORKSPACE` | The one folder this server may work in, as a full path. Make it first (`mkdir -p`). It is both the `--root` and the projects folder, so a project named `shop` is `<WORKSPACE>/shop`. |
-| `CERTO_LLM_MODEL` | The model, as `provider/model`, for example `ollama/qwen3.8:27b`. |
+| `CERTO_LLM_MODEL` | The model, as `provider/model`, for example `ollama/qwen4:35b-a3b-q4_K_M`. |
 | `CERTO_LLM_BASE_URL` | Where it answers. Ollama on another machine: `http://THAT-MACHINE:11434`, and its Ollama must listen on the network (`OLLAMA_HOST=0.0.0.0` there). Ollama here: `http://localhost:11434`. A cloud model: delete the line. |
 | `CERTO_LLM_TIMEOUT_SECONDS` | How long one model call may take. `1200` suits a local model. |
 | `CERTO_MAX_TASK_SECONDS` | The time budget per task (per milestone in milestone mode). |
@@ -153,7 +153,7 @@ is said on the spot, for example
 Run `certo check` with the same settings to test the model first:
 
 ```bash
-CERTO_LLM_MODEL=ollama/qwen3.8:27b CERTO_LLM_BASE_URL=http://gpu-box.local:11434 certo check
+CERTO_LLM_MODEL=ollama/qwen4:35b-a3b-q4_K_M CERTO_LLM_BASE_URL=http://gpu-box.local:11434 certo check
 ```
 
 **4. Give it to the client** as its command, with no arguments:

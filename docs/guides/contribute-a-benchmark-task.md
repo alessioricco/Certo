@@ -149,7 +149,7 @@ tasks_dir: ./my-tasks
 tasks: all
 repeats: 1
 arms:
-  - {name: local, strategy: single, model: qwen3.8-27b-local}
+  - {name: local, strategy: single, model: qwen4-35b-local}
 ```
 
 ```bash
