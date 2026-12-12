@@ -1,0 +1,16 @@
+# Which models the auto-model fit benchmark (Certo 0.2.8) uses: those of
+# the 0.2.4 ratings benchmark, with Qwen4 35B-A3B in place of qwen3.8 as
+# the local model (the `certo init` default since 0.2.6). Keys are read
+# from the environment, never written here. The Ollama server is the one
+# on another machine on the local network (an NVIDIA DGX Spark, 128 GB).
+models:
+  - name: qwen4-35b-local
+    base_url: http://turing.local:11434
+  - name: claude-haiku-5-5
+    api_key: "${ANTHROPIC_API_KEY}"
+  - name: claude-sonnet-5-5
+    api_key: "${ANTHROPIC_API_KEY}"
+  - name: gpt-6-luna
+    api_key: "${OPENAI_API_KEY}"
+  - name: gpt-6.1-terra
+    api_key: "${OPENAI_API_KEY}"

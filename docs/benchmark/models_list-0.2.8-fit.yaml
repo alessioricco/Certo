@@ -1,0 +1,33 @@
+# Ratings for the auto-model fit benchmark (Certo 0.2.8): the computed
+# list of the 0.2.4 ratings benchmark (models_list-0.2.4-computed.yaml),
+# with qwen4-35b-local in place of qwen3.8-27b-local. Qwen4 has no
+# computed ratings (no public benchmark data yet): its ratings are Certo's
+# own, from its list on 2026-12-12 (code 3 from Certo's 0.2.6 local
+# benchmark), so they are on the hand-written scale. A bench reads a list
+# as written.
+models:
+- name: qwen4-35b-local
+  model: ollama/qwen4:35b-a3b-q4_K_M
+  reasoning_effort: ''
+  timeout_seconds: 900
+  ratings: {reasoning: 2, precision: 3, code: 3, writing: 3, speed: 2, cost: 5}
+- name: gpt-6-luna
+  model: openai/gpt-6-luna
+  reasoning_effort: high
+  timeout_seconds: 300
+  ratings: {reasoning: 3.2, precision: 3.5, code: 3.6, writing: 3.4, speed: 4.0, cost: 4.8}
+- name: gpt-6.1-terra
+  model: openai/gpt-6.1-terra
+  reasoning_effort: high
+  timeout_seconds: 600
+  ratings: {reasoning: 4.9, precision: 3, code: 4.4, writing: 3, speed: 4.0, cost: 4.3}
+- name: claude-haiku-5-5
+  model: anthropic/claude-haiku-5-5
+  reasoning_effort: high
+  timeout_seconds: 300
+  ratings: {reasoning: 3.8, precision: 2.4, code: 4.4, writing: 3.1, speed: 4.0, cost: 4.8}
+- name: claude-sonnet-5-5
+  model: anthropic/claude-sonnet-5-5
+  reasoning_effort: high
+  timeout_seconds: 600
+  ratings: {reasoning: 4.8, precision: 3.7, code: 4.8, writing: 4.3, speed: 4.0, cost: 3.1}

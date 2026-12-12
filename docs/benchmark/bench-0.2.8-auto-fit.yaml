@@ -1,0 +1,15 @@
+# Auto-model by fit, with Qwen4 35B-A3B as the local model (Certo 0.2.8).
+# The fit arm of bench-0.2.6-auto-fit.yaml stopped after 5 of 13 tasks on
+# qwen3.8; this runs all 13 again with Qwen4, the local model `certo init`
+# has suggested since 0.2.6, and with the rule of 2026-12-05 (a model that
+# uses half the time hands the task to the next). Record:
+# auto-fit-vs-weights-0.2.6.md, which also has the weights arm.
+# A night run, one at a time, with pauses for the local machine:
+#   caffeinate -i certo bench --config docs/benchmark/bench-0.2.8-auto-fit.yaml --pause-between 300 --stop-at 07:00
+models_file: docs/benchmark/models-0.2.8-fit.yaml
+models_list_file: docs/benchmark/models_list-0.2.8-fit.yaml
+task_profiles_file: src/certo/data/task_profiles.yaml
+tasks: all
+repeats: 1
+arms:
+  - {name: auto-fit-qwen4, strategy: auto}
