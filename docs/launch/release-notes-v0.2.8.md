@@ -12,3 +12,9 @@ Not released yet.
   ([the record](../benchmark/explain-0.2.8.md)). `certo explain` does the same from
   the command line. To ask about Certo itself, `?` and `/ask` work as
   before.
+- **Qwen4 35B-A3B is the example local model** in the docs and the
+  example files, in place of qwen3.8 27B. With it as the local model,
+  `--auto-model` by fit verified 12 of the 13 benchmark tasks for $0.31,
+  where the weights rule took $1.53 for 13; it was never fooled, and a
+  model that used half of the time handed the task over, then verified
+  ([the record](../benchmark/auto-fit-qwen4-0.2.8.md)).

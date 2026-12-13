@@ -271,17 +271,21 @@ layers) are done.
   (4 of the 5 goals hold; debugging starts on Sol, not Terra, because
   Terra's reasoning 3 is an estimate). 2026-12-05: Terra's reasoning is
   now 4 in Certo's list (AA Index 51), so debugging fits Terra too.
-  *Live benchmark (0.2.6, 2026-12-05), not finished:*
-  docs/benchmark/auto-fit-vs-weights-0.2.6.md. Weights: 13 of 13
-  verified, $1.53. Fit: 5 of 13 tasks run (hidden tests 5/5, verified
-  4/5, $0.25 against $0.89 on the same tasks, 48.7 min against 14.2);
-  qwen3.8 ran out of 30 minutes on `library-loans`. Left: the other 8
-  fit tasks on a night slot (`certo bench --resume --out
-  bench-results/20261205-auto-fit`). Decided 2026-12-05: the default
-  profile keeps accepting a slow local model, and a model that uses up
-  half the time now hands over to the next (DECISIONS.md). The 5 fit
-  runs were made before that change: run `library-loans` again with
-  it, to see the hand-over live (never seen live yet).
+  *Live benchmark:* weights 13/13 verified, $1.53
+  (docs/benchmark/auto-fit-vs-weights-0.2.6.md); fit with Qwen4 as the
+  local model, all 13 tasks (0.2.8, 2026-12-12,
+  docs/benchmark/auto-fit-qwen4-0.2.8.md): 12/13 verified and hidden,
+  fooled 0, $0.31, 91 min against 28. The half-time hand-over was seen
+  live twice (`library-loans`, `todo-deps`, both then verified on
+  Luna). Left: the same fit arm on a cloud-only list (the "no worse"
+  check on cloud), and the goals check in `certo check --task`.
+- **Should `inconclusive` move an auto-model task on?** In the 0.2.8 fit
+  bench, `room-bookings` ended `inconclusive` on Qwen4 (no tests left
+  after its tool calls came as text; hidden tests failed) and stayed
+  there: `--auto-model` moves on only after a provider failure, a
+  failed check or half the time. Escalation already climbs on
+  `inconclusive` when files changed. Decide, then measure on a local
+  model. Done when built or dropped, with a DECISIONS.md entry.
 - **D. No ratings for the user to keep** (the Author, 2026-11-14:
   "this is annoying"). Users keep a full copy of the model list that
   drifts from Certo's (the Author's copy rated Terra 4/4, the example

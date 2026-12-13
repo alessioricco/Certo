@@ -90,8 +90,6 @@ No run in either arm passed Certo's checks and failed the hidden tests.
   another one after it now hands the task on when it uses up half of
   the time. These runs were made before that.)
 
-To finish the fit arm, on a night with the local machine free:
-
-```bash
-caffeinate -i certo bench --resume --out bench-results/20261205-auto-fit --pause-between 300 --yes
-```
+The fit rule was run again on all 13 tasks in 0.2.8, with Qwen4 as the
+local model and the hand-over at half the time:
+[auto-model by fit with Qwen4](auto-fit-qwen4-0.2.8.md).
