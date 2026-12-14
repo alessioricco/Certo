@@ -1,0 +1,16 @@
+# The inconclusive hand-over and the local step limit, live (Certo 0.2.8).
+# In the 0.2.8 fit bench (auto-fit-qwen4-0.2.8.md) Qwen4 left
+# `room-bookings` with no tests: `inconclusive`, hidden tests failed, and
+# the run stayed on Qwen4. Since then `--auto-model` hands such work to
+# the next model, and a local model gets 150 steps (CERTO_MAX_ITERATIONS_LOCAL).
+# Same models, ratings and profiles as that bench; `room-bookings` three
+# times, since Qwen4 doesn't leave it inconclusive every time.
+# A night run, one at a time, with pauses for the local machine:
+#   caffeinate -i certo bench --config docs/benchmark/bench-0.2.8-inconclusive-handover.yaml --pause-between 300 --stop-at 07:00
+models_file: docs/benchmark/models-0.2.8-fit.yaml
+models_list_file: docs/benchmark/models_list-0.2.8-fit.yaml
+task_profiles_file: src/certo/data/task_profiles.yaml
+tasks: [room-bookings]
+repeats: 3
+arms:
+  - {name: auto-fit-qwen4, strategy: auto}
