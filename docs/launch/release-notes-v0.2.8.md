@@ -23,7 +23,9 @@ Not released yet.
   no tests), the next model takes over and is asked to finish the task
   and add tests. Before, the task stayed on that model; in the benchmark
   above, that was the one task Qwen4 failed. A model that changed no
-  file keeps the verdict.
+  file keeps the verdict. Seen live once in 3 runs of that task: Haiku
+  added 39 tests, fixed three bugs Qwen4 had left, and the run ended
+  `verified` ([the record](../benchmark/inconclusive-handover-0.2.8.md)).
 - **A local model gets 150 steps per run**, where a cloud model keeps
   50: it takes more, smaller steps, and they cost nothing. Set it with
   `CERTO_MAX_ITERATIONS_LOCAL`; `--max-steps N` sets the limit for any
