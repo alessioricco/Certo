@@ -91,7 +91,8 @@ on every Node project, even one with a `test` script and no `build`
 script. In run 3 it answered Haiku with `npm error Missing script:
 "build"`, and Haiku ran `npm test` itself. Certo's own check after the
 run reads the project's scripts and ran `npm test`, so the verdict was
-right. Listed in `TODO.md`.
+right. Fixed after this run: the tool now runs what Certo's own check
+runs.
 
 ## What this shows, and what it doesn't
 

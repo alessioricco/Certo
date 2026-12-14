@@ -217,9 +217,66 @@ def test_run_tests_tool_reports_a_pytest_timeout_or_start_failure(
     assert expected in observation.summary
 
 
+def _npm_calls(monkeypatch, returncode=0, output="# tests 3\n# pass 3\n"):
+    """Pretend npm is installed; record each npm command, answer it with
+    `returncode` and `output`, and run nothing."""
+    calls: list[list[str]] = []
+    monkeypatch.setattr(LocalRunner, "which", lambda self, name: f"/usr/bin/{name}")
+
+    def run(self, command, **kwargs):
+        calls.append(list(command))
+        return RunResult(returncode=returncode, output=output)
+
+    monkeypatch.setattr(LocalRunner, "run", run)
+    return calls
+
+
+def test_run_tests_tool_runs_npm_test_on_a_node_project_with_only_a_test_script(
+    tmp_path, monkeypatch
+):
+    # Seen live (2026-12-14): the tool ran `npm run build` on a project with
+    # only `"test": "node --test"`, and npm answered `Missing script: "build"`.
+    _write_package_json(tmp_path, {"test": "node --test"})
+    calls = _npm_calls(monkeypatch)
+
+    observation = RunTestsExecutor(str(tmp_path))(RunTestsAction())
+
+    assert calls == [["/usr/bin/npm", "test"]]
+    assert observation.check_kind == "node"
+    assert observation.exit_code == 0
+
+
+def test_run_tests_tool_runs_npm_build_when_the_project_has_a_build_script(tmp_path, monkeypatch):
+    _write_package_json(tmp_path, {"build": "vite build", "test": "vitest run"})
+    calls = _npm_calls(monkeypatch, output="built\n")
+
+    RunTestsExecutor(str(tmp_path))(RunTestsAction())
+
+    assert calls == [["/usr/bin/npm", "run", "build"]]
+
+
+def test_run_tests_tool_says_when_npm_test_ran_no_tests(tmp_path, monkeypatch):
+    _write_package_json(tmp_path, {"test": "node --test"})
+    _npm_calls(monkeypatch, output="# tests 0\n# pass 0\n")
+
+    observation = RunTestsExecutor(str(tmp_path))(RunTestsAction())
+
+    assert "ran no tests" in observation.summary
+
+
+def test_run_tests_tool_says_a_node_project_has_nothing_to_run(tmp_path, monkeypatch):
+    _write_package_json(tmp_path, {"start": "node server.js"})
+    calls = _npm_calls(monkeypatch)
+
+    observation = RunTestsExecutor(str(tmp_path))(RunTestsAction())
+
+    assert calls == []
+    assert "no build or test script" in observation.summary
+
+
 @pytest.mark.parametrize(
     ("result", "expected"),
-    [(_TIMED_OUT, "npm run build timed out"), (_CANT_START, "npm could not run")],
+    [(_TIMED_OUT, "npm run build exceeded its"), (_CANT_START, "npm run build could not be run")],
 )
 def test_run_tests_tool_reports_an_npm_timeout_or_start_failure(
     tmp_path, monkeypatch, result, expected

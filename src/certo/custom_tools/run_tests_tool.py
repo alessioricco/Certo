@@ -1,7 +1,8 @@
 """Custom tool: let the agent run the project's main check.
 
-The `run_tests` tool runs one check (pytest, `npm run build`, `go test`,
-...) and reports it to the agent. The verification itself, which Certo also
+The `run_tests` tool runs one check (pytest, `npm test` or `npm run build`,
+`go test`, ...), the primary check Certo's own verification would pick, and
+reports it to the agent. The verification itself, which Certo also
 runs after the agent finishes, lives in `certo/verification.py`: it doesn't
 import the SDK, so `certo verify` starts without loading it.
 """
@@ -81,21 +82,23 @@ class RunTestsExecutor(ToolExecutor[RunTestsAction, RunTestsObservation]):
         detection = detect_project(self._working_dir)
         if detection.language == "python":
             return self._run_pytest(action, detection.root)
-        if detection.language == "node":
-            return self._run_npm_build(detection.root)
-        # Go/Rust/Java/unknown: the agent-facing tool always runs exactly
+        # Node/Go/Rust/Java/unknown: the agent-facing tool always runs exactly
         # one check (its contract, unchanged) — reuse the same plan/execute
+        # (for Node: `npm run build` if the project has a build script, else
+        # `npm test`, as Certo's own check picks; Node once always ran build,
+        # which failed on a project with only a test script)
         # pipeline the harness's own post-hoc verification uses (stages 2-3
         # below) instead of a second, separate detection path, and adapt its
         # richer `CheckOutcome` into this tool's legacy `Observation` shape.
         plan = discover_verification_plan(detection)
         primary = next((spec for spec in plan if spec.primary), plan[0])
         outcome = execute_check(primary)
-        # A timed-out check has no exit code; report it as nonzero so the
-        # agent is shown the output and doesn't read it as a pass.
+        # A check that timed out or couldn't run has no exit code; report it
+        # as nonzero so the agent is shown the output and doesn't read it as
+        # a pass. A skipped one (nothing to run) stays 0, with its summary.
         exit_code = outcome.exit_code
         if exit_code is None:
-            exit_code = 1 if outcome.status == "timed_out" else 0
+            exit_code = 1 if outcome.status in ("timed_out", "unavailable") else 0
         return RunTestsObservation(
             check_kind=detection.language,
             exit_code=exit_code,
@@ -147,47 +150,16 @@ class RunTestsExecutor(ToolExecutor[RunTestsAction, RunTestsObservation]):
             output=output[-4000:],
         )
 
-    def _run_npm_build(self, run_dir: str) -> RunTestsObservation:
-        runner = LocalRunner()
-        npm = runner.which("npm")
-        if npm is None:
-            return RunTestsObservation(
-                check_kind="none",
-                summary="npm not found on PATH; cannot verify the build",
-            )
-        result = runner.run([npm, "run", "build"], cwd=run_dir, timeout=300)
-        output = result.output
-        if result.returncode is None:
-            return RunTestsObservation(
-                check_kind="npm_build",
-                exit_code=1,
-                summary="npm run build timed out"
-                if result.timed_out
-                else f"npm could not run: {result.error}",
-                output=output[-4000:],
-            )
-        summary = (
-            "npm run build succeeded"
-            if result.returncode == 0
-            else f"npm run build failed (exit {result.returncode})"
-        )
-        return RunTestsObservation(
-            check_kind="npm_build",
-            exit_code=result.returncode,
-            summary=summary,
-            output=output[-4000:],
-        )
-
 
 class RunTestsTool(ToolDefinition[RunTestsAction, RunTestsObservation]):
     """Verify the project actually works, whatever language it's written in
     (Python, Node/JS/TS, Go, Rust, or Java). Runs the project's single
     primary check — its test suite (Python: pytest; Go: `go test ./...`;
-    Rust: `cargo test`; Java: Maven/Gradle `test`) or, for a Node project
-    with no test script but a `build` script (e.g. Vite/React), `npm run
-    build` — catching compile/parse errors a test suite might never
-    exercise. Reports the command's exit status and raw output; for pytest,
-    also structured pass/fail/error counts and failing node ids."""
+    Rust: `cargo test`; Java: Maven/Gradle `test`; Node: `npm test`) or, for
+    a Node project with a `build` script (e.g. Vite/React), `npm run build`
+    — catching compile/parse errors a test suite might never exercise.
+    Reports the command's exit status and raw output; for pytest, also
+    structured pass/fail/error counts and failing node ids."""
 
     @classmethod
     def create(cls, conv_state, **params) -> Sequence[ToolDefinition]:

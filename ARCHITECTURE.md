@@ -228,7 +228,9 @@ given design was chosen.
 - **`verification.py`** — language-neutral verification in four stages,
   with no SDK import (so `certo verify` starts without loading it; the
   agent's `run_tests` tool in `custom_tools/run_tests_tool.py` builds on
-  it): **detection** (`detect_project()` — Python/Node/Go/Rust/
+  it: pytest with an optional path for Python, the plan's primary check
+  for every other language, so the agent runs what Certo will run; until
+  0.2.8 Node always ran `npm run build`): **detection** (`detect_project()` — Python/Node/Go/Rust/
   Java-Maven/Java-Gradle marker walk, plus an `"ambiguous"` state for
   monorepos with sibling manifests at the same shallowest depth), **plan
   discovery** (`discover_verification_plan()`, pure), **execution**

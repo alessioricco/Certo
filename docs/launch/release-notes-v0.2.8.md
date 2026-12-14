@@ -31,3 +31,12 @@ Not released yet.
   `CERTO_MAX_ITERATIONS_LOCAL`; `--max-steps N` sets the limit for any
   model, as before. The time budget still ends a run that is too slow.
   Benchmark results for local models from earlier versions ran with 50.
+
+## Fixed
+
+- **The agent's `run_tests` tool on a Node project** ran `npm run build`
+  every time, so a project with only a `test` script got `Missing
+  script: "build"`. It now runs what Certo's own check runs: `npm run
+  build` when there is a build script, otherwise `npm test`, and it
+  says when `npm test` ran no tests. Certo's verdict was right before
+  too; only the agent's view was wrong.

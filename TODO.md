@@ -509,15 +509,6 @@ database).
 
 ## Smaller bugs
 
-- **`run_tests` runs `npm run build` on every Node project** (found
-  2026-12-14, docs/benchmark/inconclusive-handover-0.2.8.md). The tool
-  the agent calls ignores a `test` script and has no fallback when
-  there is no `build` script (`npm error Missing script: "build"`), while
-  Certo's own check after the run picks from the scripts (verification.py,
-  `discover_verification_plan`). The verdict is right; the agent loses a
-  step and may think the project is broken. Fix: Node goes through the
-  same plan as Go/Rust/Java in the tool. Done when a Node project with
-  only `test` gets `npm test` from the tool, with a test.
 - **Measure the slow-test note** (0.2.5: when one of the agent's test
   runs takes a tenth of the budget or more, Certo tells it once to run
   only the tests for what it changed and the full suite once at the end;
