@@ -1055,3 +1055,33 @@ def test_bad_app_check_settings_are_refused(settings, message):
 def test_a_url_without_a_start_command_is_not_checked():
     # Nothing starts, so the URL is never used.
     assert load_config(_base_env(CERTO_APP_URL="health")).app_start == ""
+
+
+def test_a_local_model_gets_its_own_step_limit():
+    from certo.model_pricing import step_limit, step_setting
+
+    cloud = load_config(_base_env())
+    assert cloud.max_iterations_local == 150
+    assert (step_limit(cloud), step_setting(cloud)) == (
+        DEFAULT_MAX_ITERATIONS,
+        "CERTO_MAX_ITERATIONS",
+    )
+
+    local = load_config(
+        _base_env(
+            CERTO_LLM_MODEL="ollama/qwen4:35b-a3b-q4_K_M",
+            CERTO_LLM_BASE_URL="http://turing.local:11434",
+            CERTO_MAX_ITERATIONS_LOCAL="200",
+        )
+    )
+    assert (step_limit(local), step_setting(local)) == (200, "CERTO_MAX_ITERATIONS_LOCAL")
+    # An OpenAI-compatible server on this machine counts as local too.
+    on_this_machine = load_config(
+        _base_env(CERTO_LLM_MODEL="openai/my-model", CERTO_LLM_BASE_URL="http://localhost:8000")
+    )
+    assert step_limit(on_this_machine) == 150
+
+
+def test_the_local_step_limit_must_be_positive():
+    with pytest.raises(ConfigError, match="CERTO_MAX_ITERATIONS_LOCAL"):
+        load_config(_base_env(CERTO_MAX_ITERATIONS_LOCAL="0"))

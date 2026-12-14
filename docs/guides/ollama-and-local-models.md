@@ -128,6 +128,21 @@ as an override in your `models.yaml`. A longer
 call timeout also makes the whole task longer, so you may need to raise
 `CERTO_MAX_TASK_SECONDS` too.
 
+### More steps for a local model
+
+A local model often takes more, smaller steps than a cloud model to do
+the same work, and a step costs nothing. So a local model may take 150
+steps in one run (`CERTO_MAX_ITERATIONS_LOCAL`), where a cloud model
+takes 50 (`CERTO_MAX_ITERATIONS`). A model counts as local when it is
+served by Ollama (or another local server: LM Studio, vLLM, llamafile),
+or its address is on this machine or your own network. The time budget
+(`CERTO_MAX_TASK_SECONDS`) still ends a run that is too slow. To change
+it:
+
+```bash
+CERTO_MAX_ITERATIONS_LOCAL=200
+```
+
 ## Use Ollama on another machine
 
 Ollama listens only on its own machine by default. On the machine that runs

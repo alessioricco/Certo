@@ -44,6 +44,8 @@ def test_max_steps_sets_the_step_limit_for_this_run():
     assert resolve_config(RunOptions(), load=lambda: _cfg()).max_iterations == 10
     cfg = resolve_config(RunOptions(max_steps=200), load=lambda: _cfg())
     assert cfg.max_iterations == 200
+    # One run's limit for any model, local ones too.
+    assert cfg.max_iterations_local == 200
 
 
 def test_max_time_sets_the_time_budget_for_this_run_in_minutes():

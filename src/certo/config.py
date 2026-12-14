@@ -38,6 +38,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_WORKSPACE = "."
 DEFAULT_MAX_ITERATIONS = 50
+# CERTO_MAX_ITERATIONS_LOCAL: a local model takes more, smaller steps and
+# costs nothing per step, so it gets more of them (the Author, 2026-12-14).
+DEFAULT_MAX_ITERATIONS_LOCAL = 150
 DEFAULT_CONFIRM_MODE = "never"
 DEFAULT_EXECUTION = "local"
 DEFAULT_PROJECTS_DIR = "./projects"
@@ -271,6 +274,10 @@ class Config:
     # as text, send it back this many times per run at most; 0 = never
     # (runner._remind_text_tool_call).
     tool_call_reminders: int = DEFAULT_TOOL_CALL_REMINDERS
+    # CERTO_MAX_ITERATIONS_LOCAL: the step limit for a local model (Ollama
+    # and friends, or a server on this machine or network); cloud models
+    # keep `max_iterations`. See `step_limit()`.
+    max_iterations_local: int = DEFAULT_MAX_ITERATIONS_LOCAL
 
     # The full SDK console output: the system prompt, the whole task with
     # its skills, the SDK's INFO logs. Off by default (console.py shows a
@@ -860,6 +867,9 @@ def load_config(
     tool_call_reminders = _parse_nonnegative_int(
         env, "TOOL_CALL_REMINDERS", default=DEFAULT_TOOL_CALL_REMINDERS
     )
+    max_iterations_local = _parse_positive_int(
+        env, "MAX_ITERATIONS_LOCAL", default=DEFAULT_MAX_ITERATIONS_LOCAL
+    )
     if independent_tests_sets > MAX_INDEPENDENT_TESTS_SETS:
         raise ConfigError(
             f"CERTO_INDEPENDENT_TESTS_SETS must be at most {MAX_INDEPENDENT_TESTS_SETS}, "
@@ -940,6 +950,7 @@ def load_config(
         credits=credits,
         condense=condense,
         context_warn_tokens=context_warn_tokens,
+        max_iterations_local=max_iterations_local,
         tool_call_reminders=tool_call_reminders,
         verbose=verbose,
         progress_seconds=progress_seconds,

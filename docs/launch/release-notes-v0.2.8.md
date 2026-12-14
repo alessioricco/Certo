@@ -24,3 +24,8 @@ Not released yet.
   and add tests. Before, the task stayed on that model; in the benchmark
   above, that was the one task Qwen4 failed. A model that changed no
   file keeps the verdict.
+- **A local model gets 150 steps per run**, where a cloud model keeps
+  50: it takes more, smaller steps, and they cost nothing. Set it with
+  `CERTO_MAX_ITERATIONS_LOCAL`; `--max-steps N` sets the limit for any
+  model, as before. The time budget still ends a run that is too slow.
+  Benchmark results for local models from earlier versions ran with 50.

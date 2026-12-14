@@ -61,7 +61,8 @@ def test_escalation_shows_the_ladder_and_the_cost_cap():
     )
 
     assert "Model    escalate: qwen3.8-27b-local → claude-haiku-5-5" in text
-    assert "Limits   30 min · 100 steps · $0.50" in text
+    # Certo picks the models, so both step limits are shown.
+    assert "Limits   30 min · 100 steps (150 on a local model) · $0.50" in text
 
 
 def test_a_single_model_run_shows_its_cost_limit():

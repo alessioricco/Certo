@@ -117,13 +117,14 @@ from .escalation import (
 )
 from .model_catalog import (
     ModelCatalog,
+    ModelCatalogEntry,
     classification_titles,
     current_milestone,
     classify_task,
     find_trigger_in,
     rank_for_profile,
 )
-from .model_pricing import estimate_run_cost, is_local
+from .model_pricing import estimate_run_cost, is_local, step_limit, step_setting
 from .model_reachability import unreachable_reason
 from .model_selection import (
     ModelChain,
@@ -274,9 +275,25 @@ _CUT_AT_DEADLINE: weakref.WeakSet[Any] = weakref.WeakSet()
 _OPEN_ITEMS: weakref.WeakKeyDictionary[Any, list[Any]] = weakref.WeakKeyDictionary()
 
 
+def _model_cfg(cfg: Config, model_chain: ModelChain | None) -> Config:
+    """The config of the model working now: under --auto-model, the
+    chain's current entry; else `cfg` itself."""
+    return config_for_entry(cfg, model_chain.current) if model_chain is not None else cfg
+
+
+def _switch_model(conversation: Conversation, cfg: Config, entry: ModelCatalogEntry) -> None:
+    """--auto-model's switch to `entry`: its LLM, and its step limit (a
+    local model gets CERTO_MAX_ITERATIONS_LOCAL; the SDK reads the limit
+    at each run, v1.47.0)."""
+    conversation.switch_llm(llm_for_entry(cfg, entry, usage_id=f"certo:{entry.name}"))
+    if hasattr(conversation, "max_iteration_per_run"):
+        conversation.max_iteration_per_run = step_limit(config_for_entry(cfg, entry))
+    model_changed(conversation, entry.name)
+
+
 def _step_limit_notice(cfg: Config) -> str:
     return (
-        f"Certo: the agent used all its {cfg.max_iterations} steps (CERTO_MAX_ITERATIONS) "
+        f"Certo: the agent used all its {step_limit(cfg)} steps ({step_setting(cfg)}) "
         "before finishing. Checking the work it left."
     )
 
@@ -286,7 +303,7 @@ def _step_limit_note(cfg: Config) -> str:
     pass: they show that what the agent left works, not that it is all
     there."""
     return (
-        f"The agent used all its {cfg.max_iterations} steps (CERTO_MAX_ITERATIONS) "
+        f"The agent used all its {step_limit(cfg)} steps ({step_setting(cfg)}) "
         "before it said it was done, so the task may be unfinished: the checks show "
         "that what it left works, not that it is all there. certo --resume continues "
         "it; --max-steps N gives it more steps."
@@ -1049,8 +1066,7 @@ def _model_stop(
             f"Certo: {used_up} used up its share of the time budget without finishing; "
             f"{next_entry.name} goes on.",
         )
-        conversation.switch_llm(llm_for_entry(cfg, next_entry, usage_id=f"certo:{next_entry.name}"))
-        model_changed(conversation, next_entry.name)
+        _switch_model(conversation, cfg, next_entry)
         conversation.send_message(_OUT_OF_SHARE_MESSAGE)
 
 
@@ -1183,10 +1199,7 @@ def _run_conversation_once(
                 f"({type(exc.original_exception).__name__}) — switching to "
                 f"{next_entry.name} and retrying.",
             )
-            conversation.switch_llm(
-                llm_for_entry(cfg, next_entry, usage_id=f"certo:{next_entry.name}")
-            )
-            model_changed(conversation, next_entry.name)
+            _switch_model(conversation, cfg, next_entry)
 
 
 def _run_with_confirmation(
@@ -1470,8 +1483,7 @@ def _hand_over_inconclusive(
         f"Certo: handing the task from {left_by} to {next_entry.name}: nothing could "
         "check its work (inconclusive).",
     )
-    conversation.switch_llm(llm_for_entry(cfg, next_entry, usage_id=f"certo:{next_entry.name}"))
-    model_changed(conversation, next_entry.name)
+    _switch_model(conversation, cfg, next_entry)
     handed_at = workspace_listing(cfg.workspace)
     conversation.send_message(_inconclusive_handover_message(run))
     run_result = _run_with_confirmation(conversation, cfg, emit, on_confirm, deadline, model_chain)
@@ -1532,7 +1544,7 @@ def _verify_and_report(
     status = conversation.state.execution_status
     step_limited = status in _ABORTED_STATUSES and _hit_step_limit(conversation)
     if step_limited:
-        _emit_notice(emit, _step_limit_notice(cfg))
+        _emit_notice(emit, _step_limit_notice(_model_cfg(cfg, model_chain)))
     elif status in _ABORTED_STATUSES:
         contract = _build_completion_contract(task, None, skipped=False, aborted=True)
         _emit_notice(
@@ -1602,10 +1614,7 @@ def _verify_and_report(
                     f"Certo: escalating from {failed_name} to {next_entry.name} "
                     "after its work failed verification; the fix attempt is theirs.",
                 )
-                conversation.switch_llm(
-                    llm_for_entry(cfg, next_entry, usage_id=f"certo:{next_entry.name}")
-                )
-                model_changed(conversation, next_entry.name)
+                _switch_model(conversation, cfg, next_entry)
         conversation.send_message(
             undone_note
             + _verification_followup(
@@ -1628,7 +1637,7 @@ def _verify_and_report(
         retry_status = conversation.state.execution_status
         step_limited = retry_status in _ABORTED_STATUSES and _hit_step_limit(conversation)
         if step_limited:
-            _emit_notice(emit, _step_limit_notice(cfg))
+            _emit_notice(emit, _step_limit_notice(_model_cfg(cfg, model_chain)))
         elif retry_status in _ABORTED_STATUSES:
             contract = _build_completion_contract(task, run, skipped=False, aborted=True)
             _emit_notice(
@@ -1728,7 +1737,10 @@ def _verify_and_report(
     contract = _build_completion_contract(task, run, skipped=False, aborted=False)
     cut_short = step_limited and run.state == "verified"
     if cut_short:
-        contract = replace(contract, limitations=[*contract.limitations, _step_limit_note(cfg)])
+        contract = replace(
+            contract,
+            limitations=[*contract.limitations, _step_limit_note(_model_cfg(cfg, model_chain))],
+        )
     if run.state == "inconclusive" and not _is_clean_no_tests_collected(run):
         summaries = "; ".join(c.summary for c in run.checks) or "no applicable check was found"
         _emit_notice(
@@ -1822,11 +1834,19 @@ def _note_step_limit(conversation: Any, cfg: Config, outcome: TaskOutcome) -> Ta
     the step-limit note keeps only that one."""
     hits = _step_limit_hits(conversation)
     limitations = outcome.completion_contract.limitations
-    if not hits or any("steps (CERTO_MAX_ITERATIONS)" in note for note in limitations):
+    if not hits or any("steps (CERTO_MAX_ITERATIONS" in note for note in limitations):
         return outcome
     times = "once" if hits == 1 else f"{hits} times"
+    steps = getattr(conversation, "max_iteration_per_run", None)
+    if not isinstance(steps, int):
+        steps = step_limit(cfg)
+    setting = (
+        "CERTO_MAX_ITERATIONS_LOCAL"
+        if steps == cfg.max_iterations_local and steps != cfg.max_iterations
+        else "CERTO_MAX_ITERATIONS"
+    )
     note = (
-        f"The agent used all its {cfg.max_iterations} steps (CERTO_MAX_ITERATIONS) "
+        f"The agent used all its {steps} steps ({setting}) "
         f"{times} during this run; Certo checked the work and went on with fix "
         "attempts. --max-steps N gives it more steps."
     )
@@ -2501,7 +2521,7 @@ def _stream_task(
                 # was parsed/validated but silently had no effect — found while
                 # bounding the verify-and-retry loop above, which reuses the same
                 # conversation.run() and needed this to actually mean something.
-                max_iteration_per_run=cfg.max_iterations,
+                max_iteration_per_run=step_limit(agent_cfg),
                 **persistence,
             )
 
@@ -3560,7 +3580,7 @@ def _stream_escalation(
                         callbacks=_with_guard(guard, io.on_event, slow_watch),
                         workspace=workspace,
                         visualizer=visualizer_for(rung_cfg),
-                        max_iteration_per_run=rung_cfg.max_iterations,
+                        max_iteration_per_run=step_limit(rung_cfg),
                         **persistence,
                     )
 

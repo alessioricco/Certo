@@ -146,8 +146,12 @@ given design was chosen.
   verifying). `build_agent()`/`build_llm()` take an optional `usage_id` so
   auto model selection's candidates each get a distinct SDK LLM-registry key.
 - **`runner.py`** — `stream_task()`/`run_task()` are the core primitives;
-  wires `cfg.max_iterations` into `Conversation(max_iteration_per_run=...)`
-  (previously unset, silently defaulting to the SDK's `500`). Both return a
+  wires the step limit into `Conversation(max_iteration_per_run=...)`
+  (previously unset, silently defaulting to the SDK's `500`):
+  `model_pricing.step_limit()`, `cfg.max_iterations_local` for a local
+  model. `LocalConversation` reads `self.max_iteration_per_run` at each
+  run (SDK 1.47.0), so `_switch_model` sets it with the LLM on an
+  `--auto-model` switch. Both return a
   `TaskOutcome` — a bounded verification verdict (`VERIFICATION_STATES`) from
   `_verify_and_report()` (harness-side, no-LLM re-run of the project's own
   checks; doesn't trust the agent's self-report), checking

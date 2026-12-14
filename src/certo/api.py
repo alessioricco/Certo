@@ -152,7 +152,8 @@ def resolve_config(
     if options.max_steps is not None:
         if options.max_steps < 1:
             raise UsageError(f"{spell('max_steps')} must be 1 or more")
-        cfg = replace(cfg, max_iterations=options.max_steps)
+        # One run's limit, whatever the model: cloud and local alike.
+        cfg = replace(cfg, max_iterations=options.max_steps, max_iterations_local=options.max_steps)
     if options.max_minutes is not None:
         if options.max_minutes < 1:
             raise UsageError(f"{spell('max_time')} must be 1 or more (minutes)")
@@ -254,6 +255,9 @@ def continue_budgets(
         parts.append(f"{changes['max_task_seconds'] // 60} minutes")
     if "max_iterations" in changes:
         parts.append(f"{changes['max_iterations']} steps")
+    if "max_iterations" in changes:
+        # The run it continues had this limit for any model (--max-steps).
+        changes["max_iterations_local"] = changes["max_iterations"]
     return replace(cfg, **changes), (
         f"Certo: keeping the budget of the run it continues: {' and '.join(parts)} "
         "(--max-time or --max-steps sets another)."

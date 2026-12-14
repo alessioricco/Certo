@@ -9,6 +9,7 @@ import math
 import re
 from urllib.parse import urlparse
 
+from .config import Config
 from .model_catalog import ModelCatalogEntry
 
 # A rough per-run token count for the cost estimate, before any run has
@@ -44,6 +45,21 @@ def is_local_model(model: str, base_url: str | None) -> bool:
     except ValueError:
         return False
     return address.is_private or address.is_loopback or address.is_unspecified
+
+
+def step_limit(cfg: Config) -> int:
+    """The most steps one run may take on `cfg`'s model:
+    CERTO_MAX_ITERATIONS_LOCAL for a local model, else CERTO_MAX_ITERATIONS."""
+    if is_local_model(cfg.model, cfg.base_url):
+        return cfg.max_iterations_local
+    return cfg.max_iterations
+
+
+def step_setting(cfg: Config) -> str:
+    """The setting `step_limit()` took its number from, for messages."""
+    if is_local_model(cfg.model, cfg.base_url):
+        return "CERTO_MAX_ITERATIONS_LOCAL"
+    return "CERTO_MAX_ITERATIONS"
 
 
 def estimate_run_cost(entry: ModelCatalogEntry) -> float | None:

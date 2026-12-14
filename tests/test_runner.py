@@ -3022,6 +3022,46 @@ def test_quality_failure_escalates_during_verify_retry(monkeypatch, tmp_path):
     assert outcome.verification_state == "verified"
 
 
+def test_a_local_model_runs_with_the_local_step_limit(monkeypatch):
+    _RecordingConversation.instances = []
+    monkeypatch.setattr(runner, "Conversation", _RecordingConversation)
+    monkeypatch.setattr(runner, "build_agent", lambda cfg, **_kw: "fake-agent")
+    monkeypatch.setattr(runner, "build_workspace", lambda cfg: _FakeWorkspaceCM("fake-workspace"))
+
+    runner.stream_task(
+        "do the thing",
+        cfg=_cfg(
+            model="ollama/qwen4:35b-a3b-q4_K_M",
+            verify_tests="never",
+            max_iterations=17,
+            max_iterations_local=170,
+        ),
+    )
+
+    assert _RecordingConversation.instances[0].kwargs["max_iteration_per_run"] == 170
+
+
+def test_switching_models_switches_the_step_limit(monkeypatch):
+    from certo.model_catalog import ModelCatalogEntry
+
+    monkeypatch.setattr(runner, "llm_for_entry", lambda *_a, **_kw: "llm")
+    conversation = _SwitchableConversation([])
+    conversation.max_iteration_per_run = 170
+    cfg = _cfg(max_iterations=17, max_iterations_local=170)
+
+    runner._switch_model(conversation, cfg, ModelCatalogEntry(name="cloud", model="openai/gpt-4o"))
+    assert conversation.max_iteration_per_run == 17
+    runner._switch_model(
+        conversation,
+        cfg,
+        ModelCatalogEntry(
+            name="local", model="openai/qwen", base_url="http://192.168.1.20:8000/v1"
+        ),
+    )
+    assert conversation.max_iteration_per_run == 170
+    assert conversation.switched_llms == ["llm", "llm"]
+
+
 class _WritingConversation(_SwitchableConversation):
     """Each run writes a new file into the project, as a model's work does."""
 

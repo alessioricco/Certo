@@ -10,9 +10,18 @@ from urllib.parse import urlparse
 from . import __version__
 from .config import Config
 from .escalation import ResolvedLadder
+from .model_pricing import step_limit
 from .style import paint
 
 _RULE_WIDTH = 60
+
+
+def _steps(cfg: Config) -> str:
+    """The step limit: the model's own with one model; both when Certo
+    picks the models and the two limits differ."""
+    if cfg.model_selection == "manual" or cfg.max_iterations == cfg.max_iterations_local:
+        return f"{step_limit(cfg)} steps"
+    return f"{cfg.max_iterations} steps ({cfg.max_iterations_local} on a local model)"
 
 
 def _server(base_url: str | None) -> str:
@@ -62,7 +71,7 @@ def format_banner(
         checks = "off (CERTO_VERIFY_TESTS=never)"
     else:
         checks = f"on, up to {cfg.max_verify_retries} fix attempts"
-    limits = [_duration(cfg.max_task_seconds), f"{cfg.max_iterations} steps"]
+    limits = [_duration(cfg.max_task_seconds), _steps(cfg)]
     if cfg.max_task_cost is not None:
         cost = cfg.max_task_cost
         # Cents, unless that would hide part of the limit ($0.004).

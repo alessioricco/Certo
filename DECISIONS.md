@@ -2593,3 +2593,13 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   next model; the next model is told nothing could check the work and
   asked to finish it and add tests. Its own result is verified as usual,
   with its own fix attempts. Not under Docker (no model switch there).
+- **A local model gets its own step limit, 150 (2026-12-14).** The
+  Author asked to raise the 50-step limit for local models, which take
+  more, smaller steps at no cost; cloud models keep 50 (no extra spend).
+  New setting `CERTO_MAX_ITERATIONS_LOCAL`; `--max-steps N` sets both.
+  Local = the model id's provider is a local server or its address is
+  private (`is_local_model`, as for prices). The SDK reads the limit at
+  each run, so an `--auto-model` switch sets the new model's limit. No
+  saved bench run had hit 50 steps (82 logs), so this guards future
+  larger tasks rather than fixing a measured loss; the 30-minute budget
+  still bounds a slow model.

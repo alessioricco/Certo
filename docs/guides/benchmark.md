@@ -212,7 +212,7 @@ certo bench --resume --out bench-results/baseline --pause-between 120
    solution are never in the folder.
 2. The arm's strategy runs the normal Certo pipeline there, with the arm's
    model, including Certo's checks and retries. Certo's default limits
-   apply (50 steps per run, 2 fix attempts, 30 minutes, or the arm's
+   apply (50 steps per run, 150 on a local model, 2 fix attempts, 30 minutes, or the arm's
    `max_task_seconds`), and only its
    built-in skills load, so your own skills can't change the result.
 3. The hidden tests are copied in and run in the project's own
