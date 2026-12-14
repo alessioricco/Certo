@@ -3022,6 +3022,87 @@ def test_quality_failure_escalates_during_verify_retry(monkeypatch, tmp_path):
     assert outcome.verification_state == "verified"
 
 
+class _WritingConversation(_SwitchableConversation):
+    """Each run writes a new file into the project, as a model's work does."""
+
+    def __init__(self, run_results: list, folder) -> None:
+        super().__init__(run_results)
+        self.folder = folder
+
+    def run(self) -> None:
+        super().run()
+        (self.folder / f"work{self.run_calls}.js").write_text("x\n")
+
+
+def _stub_inconclusive_run(monkeypatch, conversation, tmp_path, states: list[str]):
+    monkeypatch.setattr(runner, "Conversation", lambda **_kwargs: conversation)
+    monkeypatch.setattr(runner, "build_agent", lambda cfg, **_kw: "fake-agent")
+    monkeypatch.setattr(runner, "build_workspace", lambda cfg: nullcontext(str(tmp_path)))
+    monkeypatch.setattr(runner, "_enforce_task_tracker_completion", lambda *a, **kw: None)
+    by_state = {
+        "inconclusive": lambda: _run(_check(name="node", status="skipped", summary="no tests")),
+        "verified": lambda: _run(_check(name="node", status="passed", summary="3 passed")),
+    }
+    results = iter([by_state[s]() for s in states])
+    monkeypatch.setattr(runner, "_run_verification", lambda _dir, *_a: next(results))
+
+
+def _auto_cfg(tmp_path, **overrides):
+    return _cfg(
+        workspace=str(tmp_path),
+        model_selection="auto",
+        **_catalog_files(tmp_path),
+        execution="local",
+        **overrides,
+    )
+
+
+def test_auto_model_hands_inconclusive_work_to_the_next_model(monkeypatch, tmp_path):
+    monkeypatch.setattr(runner, "_agent_changed_files", _REAL_AGENT_CHANGED_FILES)
+    conversation = _WritingConversation([], tmp_path)
+    _stub_inconclusive_run(monkeypatch, conversation, tmp_path, ["inconclusive", "verified"])
+
+    outcome = runner.stream_task("do the thing", cfg=_auto_cfg(tmp_path))
+
+    assert len(conversation.switched_llms) == 1
+    assert [d.kind for d in outcome.model_decisions] == ["initial", "escalation_inconclusive"]
+    assert "nothing could check the work (no tests)" in conversation.sent_messages[-1]
+    assert outcome.verification_state == "verified"
+
+
+def test_inconclusive_work_climbs_to_the_last_model_and_stays_there(monkeypatch, tmp_path):
+    conversation = _WritingConversation([], tmp_path)
+    _stub_inconclusive_run(monkeypatch, conversation, tmp_path, ["inconclusive"] * 3)
+
+    outcome = runner.stream_task("do the thing", cfg=_auto_cfg(tmp_path))
+
+    # Three models in the catalog: two hand-overs, then no model is left.
+    assert len(conversation.switched_llms) == 2
+    assert outcome.verification_state == "inconclusive"
+
+
+def test_inconclusive_with_no_file_changed_stays_on_the_model(monkeypatch, tmp_path):
+    monkeypatch.setattr(runner, "_agent_changed_files", _REAL_AGENT_CHANGED_FILES)
+    conversation = _SwitchableConversation([])
+    _stub_inconclusive_run(monkeypatch, conversation, tmp_path, ["inconclusive"])
+
+    outcome = runner.stream_task("do the thing", cfg=_auto_cfg(tmp_path))
+
+    assert conversation.switched_llms == []
+    assert [d.kind for d in outcome.model_decisions] == ["initial"]
+    assert outcome.verification_state == "inconclusive"
+
+
+def test_inconclusive_without_auto_model_has_no_one_to_hand_to(monkeypatch, tmp_path):
+    conversation = _WritingConversation([], tmp_path)
+    _stub_inconclusive_run(monkeypatch, conversation, tmp_path, ["inconclusive"])
+
+    outcome = runner.stream_task("do the thing", cfg=_cfg(workspace=str(tmp_path)))
+
+    assert conversation.switched_llms == []
+    assert outcome.verification_state == "inconclusive"
+
+
 class _OutOfShareConversation(_SwitchableConversation):
     """Its first run goes on until Certo pauses it; later runs finish."""
 

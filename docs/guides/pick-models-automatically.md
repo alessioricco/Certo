@@ -168,7 +168,11 @@ project folder or registry entry. An existing project folder is kept.
    - uses all its steps (`CERTO_MAX_ITERATIONS`) with the checks still
      failing. The next model carries on in the same conversation, with a
      fresh set of steps. If the checks pass, nothing switches: the task is
-     `verified`.
+     `verified`, or
+   - changes files that nothing can check: the verdict would be
+     `inconclusive` (for example, no tests). The next model takes over
+     from the files as they are, and is asked to finish the task and add
+     tests for it. A model that changed no file is not replaced.
 
 When every model has been tried, the task ends as it would without
 automatic selection.
@@ -272,7 +276,7 @@ Models, in the order --auto-model tries them (the least costly of the models tha
   2. claude-haiku (below: reasoning 3 < 4, cost 4.9)
   3. gpt-luna (below: reasoning 3 < 4, code 3 < 4, cost 4.9)
   4. qwen-local (below: reasoning 3 < 4, code 2 < 4, cost 5)
-The first model runs the task. The next one takes over if its provider fails or it uses up its share of the time (half of what is left), or makes the fix attempt when the current model's work fails Certo's checks.
+The first model runs the task. The next one takes over if its provider fails, it uses up its share of the time (half of what is left), or its work changed files but nothing could check them (`inconclusive`), or makes the fix attempt when the current model's work fails Certo's checks.
 ```
 
 For a task file written in milestones, it also gives each milestone's
@@ -371,8 +375,9 @@ removes those of the milestones after it.
 ## Automatic choice or escalation?
 
 `--auto-model` picks the best fit for each task up front and switches only
-on errors, failed fix attempts, or when a model uses up its share of the
-time (half of what is left when it starts), inside one conversation. To run a task
+on errors, failed fix attempts, work nothing can check (`inconclusive`),
+or when a model uses up its share of the time (half of what is left when
+it starts), inside one conversation. To run a task
 on a list of models in order, moving to the next only when a model's work
 fails verification or its provider fails (for example a cheap model
 first), use [escalation](escalate-between-models.md) instead:

@@ -279,13 +279,6 @@ layers) are done.
   live twice (`library-loans`, `todo-deps`, both then verified on
   Luna). Left: the same fit arm on a cloud-only list (the "no worse"
   check on cloud), and the goals check in `certo check --task`.
-- **Should `inconclusive` move an auto-model task on?** In the 0.2.8 fit
-  bench, `room-bookings` ended `inconclusive` on Qwen4 (no tests left
-  after its tool calls came as text; hidden tests failed) and stayed
-  there: `--auto-model` moves on only after a provider failure, a
-  failed check or half the time. Escalation already climbs on
-  `inconclusive` when files changed. Decide, then measure on a local
-  model. Done when built or dropped, with a DECISIONS.md entry.
 - **D. No ratings for the user to keep** (the Author, 2026-11-14:
   "this is annoying"). Users keep a full copy of the model list that
   drifts from Certo's (the Author's copy rated Terra 4/4, the example

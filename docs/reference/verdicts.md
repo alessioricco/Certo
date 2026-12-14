@@ -96,6 +96,11 @@ also changed no file: two models agreeing there is nothing to change
 stops the climb. The same goes for `inconclusive` when the model changed
 no file.
 
+With [`--auto-model`](../guides/pick-models-automatically.md),
+`inconclusive` after the model changed files moves the task to the next
+model, which is asked to finish it and add tests. A model that changed no
+file keeps the verdict, and so does the last model.
+
 ## Changed check files
 
 `verified` means the project's checks passed after the run. An agent can

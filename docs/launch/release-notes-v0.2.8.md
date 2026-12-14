@@ -18,3 +18,9 @@ Not released yet.
   where the weights rule took $1.53 for 13; it was never fooled, and a
   model that used half of the time handed the task over, then verified
   ([the record](../benchmark/auto-fit-qwen4-0.2.8.md)).
+- **`--auto-model` hands over work nothing could check.** When a model
+  changed files but its work ends `inconclusive` (for example, it wrote
+  no tests), the next model takes over and is asked to finish the task
+  and add tests. Before, the task stayed on that model; in the benchmark
+  above, that was the one task Qwen4 failed. A model that changed no
+  file keeps the verdict.

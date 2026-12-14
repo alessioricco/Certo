@@ -1417,6 +1417,86 @@ def _add_credits(cfg: Config, emit: Callable[[Message], None]) -> None:
         )
 
 
+def _inconclusive_handover_message(run: VerificationRun) -> str:
+    summaries = "; ".join(c.summary for c in run.checks) or "no applicable check was found"
+    return (
+        "Automated verification ran the project's checks after the previous model "
+        f"finished, and nothing could check the work ({summaries}). You take over "
+        "the task from here: the files are as it left them. Finish what the task "
+        "asks, and add tests for it with the project's own test runner, so the work "
+        "can be checked. Run them before you finish."
+    )
+
+
+def _hand_over_inconclusive(
+    conversation: Conversation,
+    cfg: Config,
+    emit: Callable[[Message], None],
+    task: str,
+    on_confirm: ConfirmCallback | None,
+    deadline: float,
+    model_chain: ModelChain | None,
+    runner: CommandRunner | None,
+    on_verification: Callable[[VerificationRun], None] | None,
+    before: dict[str, tuple[int, int]] | None,
+    run_start: dict[str, tuple[int, int]] | None,
+    acceptance_checks: Sequence[AcceptanceCheck] | None,
+    run: VerificationRun,
+    retries_used: int,
+) -> TaskOutcome | None:
+    """--auto-model: work that nothing could check goes to the next model,
+    as escalation climbs on `inconclusive` (DECISIONS.md 2026-12-14). Not
+    when the model changed no file (nothing of its own to check), not past
+    the time limit, and not without a next model: then None, and the verdict
+    stays `inconclusive`."""
+    if model_chain is None or cfg.execution != "local":
+        return None
+    if time.monotonic() >= deadline:
+        return None
+    if run_start is not None and not _agent_changed_files(cfg.workspace, run_start):
+        return None
+    left_by = model_chain.current.name
+    next_entry = model_chain.advance(
+        kind="escalation_inconclusive",
+        reason=(
+            f"nothing could check {left_by}'s work (inconclusive); "
+            "the next model takes over the task."
+        ),
+    )
+    if next_entry is None:
+        return None
+    _emit_notice(
+        emit,
+        f"Certo: handing the task from {left_by} to {next_entry.name}: nothing could "
+        "check its work (inconclusive).",
+    )
+    conversation.switch_llm(llm_for_entry(cfg, next_entry, usage_id=f"certo:{next_entry.name}"))
+    model_changed(conversation, next_entry.name)
+    handed_at = workspace_listing(cfg.workspace)
+    conversation.send_message(_inconclusive_handover_message(run))
+    run_result = _run_with_confirmation(conversation, cfg, emit, on_confirm, deadline, model_chain)
+    stopped = _outcome_for_run_result(
+        run_result, task, cfg, checks=tuple(run.checks), retries_used=retries_used
+    )
+    if stopped is not None:
+        return stopped
+    again = _verify_and_report(
+        conversation,
+        cfg,
+        emit,
+        task,
+        on_confirm,
+        deadline,
+        model_chain,
+        runner,
+        on_verification,
+        before,
+        run_start=handed_at,
+        acceptance_checks=acceptance_checks,
+    )
+    return replace(again, retries_used=again.retries_used + retries_used)
+
+
 def _verify_and_report(
     conversation: Conversation,
     cfg: Config,
@@ -1608,6 +1688,26 @@ def _verify_and_report(
                 checks=tuple(run.checks),
                 retries_used=retries_used,
             )
+
+    if run.state == "inconclusive" and not step_limited:
+        handed = _hand_over_inconclusive(
+            conversation,
+            cfg,
+            emit,
+            task,
+            on_confirm,
+            deadline,
+            model_chain,
+            runner,
+            on_verification,
+            before,
+            run_start,
+            acceptance_checks,
+            run,
+            retries_used,
+        )
+        if handed is not None:
+            return handed
 
     if step_limited and run.state != "verified":
         # Cut off before finishing, and the checks found nothing that shows

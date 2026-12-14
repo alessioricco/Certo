@@ -26,7 +26,7 @@ turn each on. The step-by-step setup is in two guides:
 | **When it decides** | Once, before the run, from the task text | Step by step, after each run, from Certo's verdict |
 | **What it uses** | Task profiles (Certo's own, plus `task_profiles.yaml` of yours): trigger words and what each kind of task needs | A ladder (`escalation.yaml`): one you write, or one derived from capability and cost |
 | **First model** | The least costly model that meets the task's needs | The first rung of the ladder: usually the cheapest |
-| **Changes model when** | The provider fails (rate limit, outage, bad key), or its work fails Certo's checks (the next model makes the fix attempt), or the model uses all its steps with the checks failing, or it uses up its share of the time (half of what is left when it starts; the last model gets all that is left) | The model's whole run fails (checks still fail after all its fix attempts, a check timed out, the agent is stuck, or it changed no file), or its provider fails (outage, rate limit, rejected key). A rung that uses up its share of the time (half of what is left) climbs too. Not when the task's whole time budget or cost cap runs out: that stops the climb |
+| **Changes model when** | The provider fails (rate limit, outage, bad key), or its work fails Certo's checks (the next model makes the fix attempt), or the model uses all its steps with the checks failing, or it uses up its share of the time (half of what is left when it starts; the last model gets all that is left), or its work ends `inconclusive` after it changed files | The model's whole run fails (checks still fail after all its fix attempts, a check timed out, the agent is stuck, or it changed no file), or its provider fails (outage, rate limit, rejected key). A rung that uses up its share of the time (half of what is left) climbs too. Not when the task's whole time budget or cost cap runs out: that stops the climb |
 | **How it changes** | Inside the same conversation: the next model carries on from where the last one was | A new conversation in the same folder, with a note on what the previous model did |
 | **Next model** | A stronger model that also meets the needs | The next rung: usually a stronger model, or one from another provider |
 | **Cost** | Set by the choice | Low when the cheap model succeeds; more when it climbs |
@@ -54,7 +54,9 @@ The two modes can't be combined: `--escalate` with `--auto-model` or
    a share of the time, half of what is left when it starts: when it
    uses it up without finishing, the next model goes on from where it
    stopped (from 0.2.6). So a slow model can cost the task half its
-   time, not all of it. (A profile written with `weights:` instead
+   time, not all of it. Work that changed files but that nothing can
+   check (`inconclusive`, for example no tests) also goes to the next
+   model, which is asked to finish it and add tests (from 0.2.8). (A profile written with `weights:` instead
    ranks by a weighted score, as before 0.2.3. Under `--execution
    docker`, only the first choice works: Certo can't switch models during
    a run.)

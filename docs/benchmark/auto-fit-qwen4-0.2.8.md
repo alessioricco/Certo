@@ -88,8 +88,9 @@ run ended with no tests in the project, so Node's test runner found
 none and the verdict was `inconclusive`. The hidden tests failed (0 of
 1). The run stayed on Qwen4: `--auto-model` moves on after a provider
 failure, a failed check or half the time, and none of them happened.
-Whether an `inconclusive` verdict like this one should also move the
-task to the next model is open.
+After this run, Certo was changed: work that changed files and ends
+`inconclusive` now goes to the next model, which is asked to finish it
+and add tests. This run was made before that change.
 
 ## What it doesn't show
 

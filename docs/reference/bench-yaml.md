@@ -118,8 +118,9 @@ is its `models` list, or a derived one.
 
 What `certo --auto-model` does: Certo classifies each task by its first
 line, using the task profiles, starts on the model whose ratings fit that
-profile best, and moves to the next only when the provider fails or a fix
-attempt still fails the checks.
+profile best, and moves to the next when the provider fails, the checks
+fail (the next model makes the fix attempt), the model uses up its share
+of the time, or its work ends `inconclusive` with files changed.
 
 | Key | Meaning |
 |---|---|

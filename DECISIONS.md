@@ -2584,3 +2584,12 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   go to the model. No verdict, because nothing was done to check; the
   answer says so. Certo's own short system prompt instead of the SDK's
   coding one. No MCP tool: an editor's agent reads files itself.
+- **`--auto-model` hands `inconclusive` work to the next model
+  (2026-12-14).** In the 0.2.8 fit bench, Qwen4 left `room-bookings`
+  with no tests: `inconclusive`, hidden tests failed, and the run stayed
+  on it while Luna was free. The Author chose to hand it over, as
+  escalation climbs on `inconclusive`. Only when the model changed files
+  (a model that changed none had nothing to check), with time left and a
+  next model; the next model is told nothing could check the work and
+  asked to finish it and add tests. Its own result is verified as usual,
+  with its own fix attempts. Not under Docker (no model switch there).

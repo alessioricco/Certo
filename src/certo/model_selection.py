@@ -34,7 +34,8 @@ class ModelDecisionRecord:
     `MODEL_DECISIONS.md` or attach to `TaskOutcome`."""
 
     # "initial" | "escalation_api_failure" | "escalation_quality_failure" |
-    # "escalation_out_of_time" | "skipped_unreachable" (--auto-model), or "ladder" | "climb_quality_failure" |
+    # "escalation_out_of_time" | "escalation_inconclusive" | "skipped_unreachable"
+    # (--auto-model), or "ladder" | "climb_quality_failure" |
     # "climb_provider_failure" | "escalation_stop" (--escalate)
     kind: str
     timestamp: str  # ISO-8601 UTC
