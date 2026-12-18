@@ -121,7 +121,11 @@ given design was chosen.
   state, applied once at the very end of `stream_task`, downgrading what
   would otherwise be `"verified"` only.
 - **`llm.py` / `tools.py` / `agent.py`** — SDK wiring; default preset tools +
-  `run_tests`. `build_llm()` passes `reasoning_effort` through when set;
+  `run_tests`. For a local model, `build_llm()` hides the SDK's
+  `Cost calculation failed: ... model=NAME, custom_llm_provider=P`
+  UserWarning (telemetry.py, on every call to a model LiteLLM can't
+  price), matched on that model only, so an unpriced cloud model in the
+  same process still warns. `build_llm()` passes `reasoning_effort` through when set;
   `none`/`off` (config folds `off` into `none`) and an unset Ollama model
   pass an explicit `None` (no reasoning param sent); any other unset model
   omits the kwarg so the SDK's own `"high"` default applies. LiteLLM's

@@ -253,3 +253,64 @@ def test_claude_requests_carry_no_sampling_parameters(monkeypatch, model, effort
     assert sent, "no request reached the HTTP client"
     body = json.loads(sent[-1].content)
     assert not {"temperature", "top_p", "top_k"} & body.keys()
+
+
+# The SDK's warning for a model LiteLLM has no price for, as printed on a
+# self-hosted server (2026-12-18).
+def _unpriced(model: str, provider: str) -> str:
+    return (
+        f"Cost calculation failed: This model isn't mapped yet. model={model}, "
+        f"custom_llm_provider={provider}. Add it here - https://github.com/BerriAI/"
+        "litellm/blob/main/model_prices_and_context_window.json."
+    )
+
+
+def _shown_after_building(monkeypatch, env: dict[str, str], *messages: str) -> list[str]:
+    """Build the LLM for `env`, then warn each message; the ones shown."""
+    import warnings
+
+    import certo.llm
+
+    monkeypatch.setattr(certo.llm, "_QUIET_COST_MODELS", set())
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        build_llm(load_config(env))
+        for message in messages:
+            warnings.warn(message, UserWarning, stacklevel=1)
+    return [str(w.message) for w in caught]
+
+
+def test_a_local_model_hides_its_unpriced_cost_warning(monkeypatch):
+    env = {
+        "CERTO_LLM_MODEL": "hosted_vllm/qwen4",
+        "CERTO_LLM_BASE_URL": "http://localhost:8001/v1",
+        "CERTO_LLM_CONTEXT_TOKENS": "131072",
+    }
+
+    shown = _shown_after_building(monkeypatch, env, _unpriced("qwen4", "hosted_vllm"))
+
+    assert shown == []
+
+
+def test_a_local_model_still_shows_a_cloud_models_unpriced_warning(monkeypatch):
+    # With --auto-model a cloud model can run in the same process: a missing
+    # price matters there (CERTO_MAX_TASK_COST), so its warning stays.
+    env = {
+        "CERTO_LLM_MODEL": "hosted_vllm/qwen4",
+        "CERTO_LLM_BASE_URL": "http://localhost:8001/v1",
+        "CERTO_LLM_CONTEXT_TOKENS": "131072",
+    }
+    cloud = _unpriced("new-model", "openai")
+
+    shown = _shown_after_building(monkeypatch, env, cloud, _unpriced("qwen4", "other"))
+
+    assert shown == [cloud, _unpriced("qwen4", "other")]
+
+
+def test_a_cloud_model_keeps_its_unpriced_cost_warning(monkeypatch):
+    env = _base_env(CERTO_LLM_MODEL="openai/new-model")
+    message = _unpriced("new-model", "openai")
+
+    shown = _shown_after_building(monkeypatch, env, message)
+
+    assert shown == [message]

@@ -40,3 +40,8 @@ Not released yet.
   build` when there is a build script, otherwise `npm test`, and it
   says when `npm test` ran no tests. Certo's verdict was right before
   too; only the agent's view was wrong.
+- **No "Cost calculation failed" warning for a self-hosted model.** A
+  local model LiteLLM has no price for (for example `hosted_vllm/...`
+  on an OpenAI-compatible server) printed this warning on every call.
+  Certo counts such a model as $0, so the warning is now hidden for it.
+  A cloud model with no known price still shows it.

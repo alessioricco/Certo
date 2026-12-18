@@ -9,6 +9,9 @@ never changes which provider or model is called.
 
 from __future__ import annotations
 
+import re
+import warnings
+
 from openhands.sdk import LLM
 from pydantic import SecretStr
 
@@ -20,6 +23,32 @@ from .context_window import (
     ollama_context_tokens,
     too_small_message,
 )
+from .model_pricing import is_local_model
+
+# Models whose "Cost calculation failed" warning is already hidden.
+_QUIET_COST_MODELS: set[str] = set()
+
+
+def _hide_unpriced_warning(model: str) -> None:
+    """Hide the SDK's `Cost calculation failed: This model isn't mapped
+    yet. model=NAME, custom_llm_provider=PROVIDER` for one local model: a
+    self-hosted model has no price in LiteLLM's list, Certo counts it as
+    $0 (run_summary.py), and the warning was printed on every call. Only
+    this model's warning is hidden, so a cloud model with no price in the
+    same run still shows it: there the missing price matters for
+    CERTO_MAX_TASK_COST."""
+    if model in _QUIET_COST_MODELS:
+        return
+    _QUIET_COST_MODELS.add(model)
+    # LiteLLM names the model without its provider prefix (the first part).
+    provider, slash, name = model.partition("/")
+    if not slash:
+        provider, name = "", model
+    pattern = rf"Cost calculation failed: .*\bmodel={re.escape(name)}, "
+    if provider:
+        pattern += rf"custom_llm_provider={re.escape(provider)}\b"
+    warnings.filterwarnings("ignore", message=pattern, category=UserWarning)
+
 
 # LiteLLM prefixes that route to an Ollama server.
 _OLLAMA_PREFIXES = {"ollama", "ollama_chat"}
@@ -78,6 +107,8 @@ def _context_kwargs(cfg: Config) -> dict[str, object]:
 
 
 def build_llm(cfg: Config, *, usage_id: str = "certo") -> LLM:
+    if is_local_model(cfg.model, cfg.base_url):
+        _hide_unpriced_warning(cfg.model)
     return LLM(
         usage_id=usage_id,
         model=cfg.model,
