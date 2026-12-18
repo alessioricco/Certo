@@ -14,13 +14,10 @@ first item is the suggested next one.
 
 ## Before the next release
 
-- **The weekly release check: see its first run.**
-  `.github/workflows/weekly.yml` (written 2026-12-09, not pushed yet)
-  runs the release check on a wheel built from main every Monday, with
-  dependencies resolved fresh, so a break like 0.2.5's missing `authlib`
-  shows within a week. Done when a scheduled run is seen in the Actions
-  tab after the push (start one by hand there to try it). Maybe later: a
-  second job that installs the released `certo` from PyPI.
+- **The weekly release check: maybe a PyPI job.** `weekly.yml` runs the
+  release check on a wheel from main every Monday (first scheduled run
+  2026-12-14, passed). Maybe later: a second job that installs the
+  released `certo` from PyPI. Only if a break slips past the wheel job.
 
 - **A live run where an open to-do item stays open** (after 0.2.3's
   replay, docs/benchmark/open-items-replay-0.2.3.md, which found no run
