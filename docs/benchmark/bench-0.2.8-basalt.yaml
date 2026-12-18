@@ -1,0 +1,19 @@
+# Qwen4 35B-A3B on two engines: Ollama against Basalt, the same model on
+# the same machine. The bundled tasks, one model per arm, hidden tests.
+# Shows how much time the faster engine saves on real tasks, and whether
+# results stay the same. Both arms are local: the cost is $0.
+# Before it, on the model machine: Ollama has qwen4:35b-a3b-q4_K_M, and
+# Basalt serves qwen4 on port 8001 with a 131,072-token window
+# (curl http://turing.local:8001/v1/models shows n_ctx).
+# A night run, one at a time, with pauses (turing's fan on):
+#   caffeinate -i certo bench --config docs/benchmark/bench-0.2.8-basalt.yaml --pause-between 300 --stop-at 07:00 --yes
+# 26 runs; Ollama took 162 min for its 13 in 0.2.6, plus 25 pauses of
+# 5 minutes. If the night ends first, finish it with
+#   caffeinate -i certo bench --resume --out bench-results/<folder> --pause-between 300 --stop-at 07:00 --yes
+models_file: docs/benchmark/models-0.2.8-basalt.yaml
+models_list_file: docs/benchmark/models_list-0.2.8-basalt.yaml
+tasks: all
+repeats: 1
+arms:
+  - {name: qwen4-basalt, strategy: single, model: qwen4-turing-fast}
+  - {name: qwen4-ollama, strategy: single, model: qwen4-35b-local}

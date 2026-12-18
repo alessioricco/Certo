@@ -1,0 +1,22 @@
+# The two arms of the Basalt benchmark (Certo 0.2.8): the same model,
+# Qwen4 35B-A3B, on two inference engines on the same machine (an NVIDIA
+# DGX Spark, 128 GB). qwen4-35b-local is Certo's own entry (Ollama, 4-bit
+# q4_K_M). qwen4-turing-fast is the same model on Basalt, an
+# OpenAI-compatible server: `hosted_vllm/` is LiteLLM's provider for any
+# self-hosted OpenAI-compatible server (LiteLLM has no basalt/ provider),
+# and it makes Certo count the model as local, so its cost is $0.
+# Same ratings for both: only the engine differs. A bench reads a list as
+# written.
+models:
+- name: qwen4-35b-local
+  model: ollama/qwen4:35b-a3b-q4_K_M
+  reasoning_effort: ''
+  timeout_seconds: 900
+  ratings: {reasoning: 2, precision: 3, code: 3, writing: 3, speed: 2, cost: 5}
+- name: qwen4-turing-fast
+  model: hosted_vllm/qwen4
+  reasoning_effort: ''
+  timeout_seconds: 900
+  # The window Basalt was started with (2026-12-18).
+  context_tokens: 131072
+  ratings: {reasoning: 2, precision: 3, code: 3, writing: 3, speed: 3, cost: 5}

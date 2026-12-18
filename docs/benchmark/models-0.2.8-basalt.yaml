@@ -1,0 +1,7 @@
+# The two engines of the Basalt benchmark (Certo 0.2.8), on the same
+# machine on the local network. No keys: local models only.
+models:
+  - name: qwen4-35b-local
+    base_url: http://turing.local:11434
+  - name: qwen4-turing-fast
+    base_url: http://turing.local:8001/v1
