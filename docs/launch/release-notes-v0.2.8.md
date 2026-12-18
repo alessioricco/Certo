@@ -45,3 +45,7 @@ Not released yet.
   on an OpenAI-compatible server) printed this warning on every call.
   Certo counts such a model as $0, so the warning is now hidden for it.
   A cloud model with no known price still shows it.
+- **A ladder rung skipped for a missing key now says so.** When a
+  model's key in `models.yaml` is `${NAME}` and `NAME` isn't set,
+  `certo check` said the rung's model "has 'activated: false'", which
+  you never wrote. It now says `needs ${NAME}, which isn't set`.

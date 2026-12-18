@@ -114,6 +114,12 @@ def check_catalog(catalog: ModelCatalog, *, mode: str | None = None) -> CatalogR
                     f"{where}, rung {i}: {rung.model} isn't in models.yaml, so this rung is "
                     "skipped."
                 )
+            elif by_name[rung.model].missing_vars:
+                names = ", ".join(f"${{{name}}}" for name in by_name[rung.model].missing_vars)
+                warnings.append(
+                    f"{where}, rung {i}: {rung.model} needs {names}, which isn't set, so this "
+                    "rung is skipped."
+                )
             elif not by_name[rung.model].activated:
                 warnings.append(
                     f"{where}, rung {i}: {rung.model} has 'activated: false', so this rung "

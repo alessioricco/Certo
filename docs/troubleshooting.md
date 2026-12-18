@@ -751,6 +751,7 @@ once.
 |---|---|
 | `... isn't in models.yaml, so this rung is skipped` | The ladder names a model you haven't enabled. Add it to `models.yaml`, or remove the rung. |
 | `... has 'activated: false', so this rung is skipped` | The ladder names a model you turned off. Activate it, or remove the rung. |
+| `... needs ${NAME}, which isn't set, so this rung is skipped` | The model's `api_key` or `base_url` in `models.yaml` names a variable your settings file doesn't have. Add `NAME=...` to the settings file (`~/.config/certo/.env`, or `.env` in the project folder), or remove the rung. |
 | `... has only one usable rung (...), so it can't escalate` | Only one model in the ladder can be used. Enable another. |
 | `Model '...' has no rating for ..., which task profile(s) ... weigh: it counts as 0` | Add the missing ratings, or the model ranks lower than it should. |
 | `Model '...' has no rating for ..., which task profile(s) ... need: it never fits them` | Rate the model on that axis in `models_list.yaml` (or in `models.yaml`, for you only), or it is never chosen first for those profiles. |

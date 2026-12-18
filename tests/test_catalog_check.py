@@ -250,6 +250,26 @@ def test_load_checked_catalog_passes_the_mode_on(tmp_path):
 # --- warnings --------------------------------------------------------------------
 
 
+def test_a_rung_whose_key_variable_is_unset_says_so(tmp_path, monkeypatch):
+    # Seen 2026-12-18: the rung warning said "has 'activated: false'", which
+    # the user never wrote; the model was left out for its unset key.
+    monkeypatch.delenv("UNSET_KEY", raising=False)
+    models = _MODELS.replace(
+        '  - name: strong\n    model: anthropic/claude-sonnet\n    api_key: "${FAKE_KEY}"',
+        '  - name: strong\n    model: anthropic/claude-sonnet\n    api_key: "${UNSET_KEY}"',
+    )
+    report = _report(
+        tmp_path,
+        "escalation:\n  ladders:\n    x:\n      - model: local\n      - model: strong\n",
+        models=models,
+    )
+    assert (
+        "Ladder 'x', rung 2: strong needs ${UNSET_KEY}, which isn't set, so this rung is skipped."
+        in (report.warnings)
+    )
+    assert not any("activated: false" in w for w in report.warnings)
+
+
 def test_a_rung_pointing_at_an_inactive_model_is_skipped(tmp_path):
     report = _report(
         tmp_path,
