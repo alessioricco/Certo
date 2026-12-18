@@ -509,6 +509,12 @@ database).
 
 ## Smaller bugs
 
+- **A ladder rung's warning names the wrong cause** (seen 2026-12-18).
+  A model whose `api_key` is `${NAME}` with `NAME` unset is left out,
+  and `certo check` says so, but the ladder warning then says the model
+  "has 'activated: false'" (catalog_check.py), which the user never
+  wrote. Done when the rung warning says the key variable isn't set
+  (or points to the warning above), with a test.
 - **Measure the slow-test note** (0.2.5: when one of the agent's test
   runs takes a tenth of the budget or more, Certo tells it once to run
   only the tests for what it changed and the full suite once at the end;
