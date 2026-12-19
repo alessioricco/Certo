@@ -255,7 +255,11 @@ given design was chosen.
   pytest into it when tests exist but pytest doesn't. Planning stays
   subprocess-free by reading that result. Every check runs through a
   `CommandRunner` (`execute_check(..., runner=)`). `CheckSpec.env` holds
-  extra variables only, never a copy of `os.environ`. Java is
+  extra variables only, never a copy of `os.environ`. A test check with
+  `count_tests` set (npm, go, cargo, mvn and gradle test) whose run
+  exits 0 having run no tests is `skipped`: the counter returns 0 for
+  none, -1 for output it doesn't recognise (Gradle prints no count, so
+  only `NO-SOURCE`/`SKIPPED` test tasks read as none). Java is
   detection-only in this dev environment and the Docker image (neither ships
   a Maven/Gradle toolchain).
 - **`cli.py`** — `python -m certo "<task>" [--execution] [--project]
@@ -1248,8 +1252,11 @@ for full transcripts if a fix needs revisiting:
    end 2026-10-19 (claude-sonnet-4-5): a `wordfreq` CLI ran `go test ./...`
    + `go vet ./...`, a `tempconv` CLI ran `cargo test`/`check`/`clippy`,
    both `verified` (2m33s $0.37, 2m37s $0.39), and both programs behaved
-   as asked when run by hand. Java still not run end to end (no Maven or
-   Gradle installed here).**
+   as asked when run by hand. Java's checks ran against real Maven 3.9
+   and Gradle 8.14/9.2 on 2026-12-19 (in Docker, through a `mvnw`/`gradlew`
+   that calls the image), with `certo verify` on projects with and without
+   tests (#32); still no agent run on a Java task (no Maven or Gradle
+   installed here).**
 7. **Agent repeatedly re-edited already-correct code chasing a wrong test**
    (Hanoi: the test's own state assumption was wrong, not the
    implementation) **and its diagnostic prose degraded into fluent but

@@ -27,6 +27,8 @@ from certo.verification import (
     _entrypoint_ordering_spec,
     _find_python_entrypoints,
     _go_packages_tested,
+    _gradle_tests_run,
+    _maven_tests_run,
     _node_tests_run,
     _go_plan,
     _mypy_configured,
@@ -1230,6 +1232,102 @@ def test_go_and_rust_plans_count_their_tests(tmp_path):
 
     assert go_test.count_tests is _go_packages_tested
     assert cargo_test.count_tests is _cargo_tests_run
+
+
+# Real output (2026-12-19, in Docker, not to a terminal): Maven 3.9 with
+# Surefire 3.5.2, and Gradle 8.14 and 9.2, on a project with no tests, with
+# two tests and one disabled, and with only a disabled test (#32).
+_MAVEN_NO_TESTS = (
+    "[INFO] --- surefire:3.5.2:test (default-test) @ demo ---\n"
+    "[INFO] No tests to run.\n"
+    "[INFO] ------------------------------------------------------------------------\n"
+    "[INFO] BUILD SUCCESS\n"
+)
+
+
+def _maven_results(run: int, skipped: int) -> str:
+    return (
+        "[INFO]  T E S T S\n"
+        "[INFO] -------------------------------------------------------\n"
+        "[INFO] Running demo.AppTest\n"
+        f"[WARNING] Tests run: {run}, Failures: 0, Errors: 0, Skipped: {skipped}, "
+        "Time elapsed: 0.071 s -- in demo.AppTest\n"
+        "[INFO] \n"
+        "[INFO] Results:\n"
+        "[INFO] \n"
+        f"[WARNING] Tests run: {run}, Failures: 0, Errors: 0, Skipped: {skipped}\n"
+        "[INFO] \n"
+        "[INFO] BUILD SUCCESS\n"
+    )
+
+
+_GRADLE_NO_TESTS = (
+    "> Task :compileJava\n> Task :processResources NO-SOURCE\n> Task :classes\n"
+    "> Task :compileTestJava NO-SOURCE\n> Task :processTestResources NO-SOURCE\n"
+    "> Task :testClasses UP-TO-DATE\n> Task :test NO-SOURCE\n\nBUILD SUCCESSFUL in 19s\n"
+)
+_GRADLE_TESTS = (
+    "> Task :compileJava\n> Task :processResources NO-SOURCE\n> Task :classes\n"
+    "> Task :compileTestJava\n> Task :processTestResources NO-SOURCE\n"
+    "> Task :testClasses\n> Task :test\n\nBUILD SUCCESSFUL in 24s\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("output", "ran"),
+    [
+        (_MAVEN_NO_TESTS, 0),
+        (_maven_results(3, 1), 2),
+        (_maven_results(1, 1), 0),  # every test disabled
+        # Two modules, one with tests and one without: both summaries count.
+        (_maven_results(3, 1) + _MAVEN_NO_TESTS + _maven_results(2, 0), 4),
+        ("[\x1b[1;34mINFO\x1b[m] No tests to run.\n", 0),  # Maven's colours
+        ("[INFO] BUILD SUCCESS\n", -1),
+    ],
+)
+def test_counting_the_tests_mvn_test_ran(output, ran):
+    assert _maven_tests_run(output) == ran
+
+
+@pytest.mark.parametrize(
+    ("output", "ran"),
+    [
+        (_GRADLE_NO_TESTS, 0),
+        (_GRADLE_TESTS, -1),  # Gradle prints no count: a test task that ran counts
+        ("> Task :test UP-TO-DATE\n", -1),
+        ("> Task :app:test NO-SOURCE\n> Task :lib:test SKIPPED\n", 0),
+        ("> Task :app:test NO-SOURCE\n> Task :lib:test\n", -1),
+        ("BUILD SUCCESSFUL in 3s\n", -1),  # a terminal console lists no tasks
+    ],
+)
+def test_counting_the_tests_gradle_test_ran(output, ran):
+    assert _gradle_tests_run(output) == ran
+
+
+@pytest.mark.parametrize(
+    ("language", "wrapper", "manifest", "output", "state"),
+    [
+        ("java-maven", "mvnw", "pom.xml", _MAVEN_NO_TESTS, "inconclusive"),
+        ("java-maven", "mvnw", "pom.xml", _maven_results(3, 1), "verified"),
+        ("java-gradle", "gradlew", "build.gradle", _GRADLE_NO_TESTS, "inconclusive"),
+        ("java-gradle", "gradlew", "build.gradle", _GRADLE_TESTS, "verified"),
+    ],
+)
+@pytest.mark.skipif(sys.platform == "win32", reason="a POSIX shell wrapper")
+def test_a_java_project_with_no_tests_is_not_verified(
+    tmp_path, language, wrapper, manifest, output, state
+):
+    (tmp_path / manifest).write_text("<project></project>\n")
+    (tmp_path / "recorded.txt").write_text(output)
+    script = tmp_path / wrapper
+    script.write_text('#!/bin/sh\ncat "$(dirname "$0")/recorded.txt"\n')
+    script.chmod(0o755)
+
+    run = run_full_verification(str(tmp_path))
+
+    assert run.state == state
+    if state == "inconclusive":
+        assert "ran no tests" in run.checks[0].summary
 
 
 def test_execute_check_reports_failed_with_exit_code_and_output(tmp_path):

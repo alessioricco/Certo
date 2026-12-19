@@ -58,3 +58,9 @@ Not released yet.
   model's key in `models.yaml` is `${NAME}` and `NAME` isn't set,
   `certo check` said the rung's model "has 'activated: false'", which
   you never wrote. It now says `needs ${NAME}, which isn't set`.
+- **A Java project with no tests is no longer `verified`.** `mvn test`
+  and `gradle test` succeed when there are no tests, so Certo said
+  `verified`. It now reads Maven's `No tests to run.` and test counts,
+  and Gradle's `NO-SOURCE`, and says `inconclusive`, as it already did
+  for Node, Go and Rust. Checked with real Maven and Gradle
+  ([#32](https://github.com/alessioricco/certo/issues/32)).

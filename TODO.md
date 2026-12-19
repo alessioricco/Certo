@@ -216,10 +216,6 @@ first item is the suggested next one.
 
 - **Java: a Maven/Gradle toolchain** in the Docker image and the dev
   environment. Java is detection-only in both today.
-- **Java: no tests probably counts as `verified`.** `mvn test` and
-  `gradle test` succeed with no tests, and Certo doesn't count the tests
-  that ran, as it does for Node, Go and Rust. Unconfirmed live. Open for
-  contributors: [#32](https://github.com/alessioricco/certo/issues/32).
 - **New ecosystems**, in order: C#/.NET, PHP (Composer), Ruby, Kotlin/
   Android (Gradle), C/C++ (CMake), Swift. Open for contributors: Ruby
   [#19](https://github.com/alessioricco/certo/issues/19), PHP [#20](https://github.com/alessioricco/certo/issues/20), .NET [#21](https://github.com/alessioricco/certo/issues/21), Swift [#22](https://github.com/alessioricco/certo/issues/22).

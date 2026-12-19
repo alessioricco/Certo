@@ -1102,6 +1102,42 @@ def _rust_plan(root: str, runner: CommandRunner) -> list[CheckSpec]:
     ]
 
 
+# Maven Surefire's summary under "Results:" (one per module); the
+# per-class lines end with "Time elapsed ... -- in <class>" instead.
+_SUREFIRE_SUMMARY = re.compile(
+    r"^(?:\[\w+\]\s+)?Tests run: (\d+), Failures: \d+, Errors: \d+, Skipped: (\d+)\s*$",
+    re.MULTILINE,
+)
+_SUREFIRE_NONE = re.compile(r"^(?:\[\w+\]\s+)?No tests to run\.\s*$", re.MULTILINE)
+# A Gradle test task in the plain console (output not to a terminal):
+# `> Task :test NO-SOURCE`, `> Task :app:test`, `> Task :test UP-TO-DATE`.
+_GRADLE_TEST_TASK = re.compile(r"^> Task (?::[\w.-]+)*:test(?: (\S+))?\s*$", re.MULTILINE)
+
+
+def _maven_tests_run(output: str) -> int:
+    """Tests that `mvn test` ran (not skipped), from Surefire's summary
+    lines; 0 when it printed `No tests to run.` and no summary (#32).
+    Output Certo doesn't recognise counts as tests run (-1)."""
+    output = _ANSI.sub("", output)
+    summaries = _SUREFIRE_SUMMARY.findall(output)
+    if summaries:
+        return sum(int(run) - int(skipped) for run, skipped in summaries)
+    if _SUREFIRE_NONE.search(output):
+        return 0
+    return -1
+
+
+def _gradle_tests_run(output: str) -> int:
+    """0 when every test task of `gradle test` had no test sources
+    (`NO-SOURCE`) or was skipped (#32); -1 otherwise. Gradle prints no
+    test count, so a task that ran counts as tests run, as does output
+    with no task lines (a terminal console)."""
+    outcomes = _GRADLE_TEST_TASK.findall(_ANSI.sub("", output))
+    if outcomes and all(o in ("NO-SOURCE", "SKIPPED") for o in outcomes):
+        return 0
+    return -1
+
+
 def _wrapper_or_tool(
     root: str, wrapper_name: str, tool_name: str, runner: CommandRunner
 ) -> tuple[str | None, str | None]:
@@ -1127,10 +1163,12 @@ def _java_plan(detection: ProjectDetection, runner: CommandRunner) -> list[Check
         executable, error = _wrapper_or_tool(root, "mvnw", "mvn", runner)
         name = "mvn test"
         manifest = "pom.xml"
+        count_tests = _maven_tests_run
     else:
         executable, error = _wrapper_or_tool(root, "gradlew", "gradle", runner)
         name = "gradle test"
         manifest = "build.gradle"
+        count_tests = _gradle_tests_run
     if executable is None:
         return [
             CheckSpec(
@@ -1141,7 +1179,15 @@ def _java_plan(detection: ProjectDetection, runner: CommandRunner) -> list[Check
                 unavailable_reason=f"{manifest} is present but {error}",
             )
         ]
-    return [CheckSpec(name=name, primary=True, command=[executable, "test"], cwd=root)]
+    return [
+        CheckSpec(
+            name=name,
+            primary=True,
+            command=[executable, "test"],
+            cwd=root,
+            count_tests=count_tests,
+        )
+    ]
 
 
 def discover_verification_plan(

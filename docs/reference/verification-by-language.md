@@ -202,14 +202,23 @@ When the tool for a project type isn't installed (`npm`, `go`, `cargo`,
 `mvn` or `gradle`), its checks are `unavailable` and the verdict is
 `inconclusive`. Install the tool, or run in an environment that has it.
 
-## Go and Rust: no tests
+## Go, Rust and Java: no tests
 
-`go test ./...` and `cargo test` succeed when the project has no tests.
-Certo counts the tests they ran: no package with tests (`go test` prints
-`[no test files]` for each one), or 0 tests across every `test result:`
-line of `cargo test`, makes the check `skipped`, and the verdict
-`inconclusive`, not `verified`. A Go package without tests next to one
-with tests, such as a `cmd/server` folder, is fine.
+`go test ./...`, `cargo test`, `mvn test` and `gradle test` succeed when
+the project has no tests. Certo reads what they ran, and when it was
+nothing, the check is `skipped` and the verdict `inconclusive`, not
+`verified`:
+
+- **Go:** no package with tests (`go test` prints `[no test files]` for
+  each one). A Go package without tests next to one with tests, such as
+  a `cmd/server` folder, is fine.
+- **Rust:** 0 tests across every `test result:` line of `cargo test`.
+- **Maven:** Surefire printed `No tests to run.`, or its `Tests run:`
+  summaries add up to no test that wasn't skipped.
+- **Gradle:** every test task printed `NO-SOURCE` (no test files) or
+  `SKIPPED`. Gradle prints no test count, so a project whose tests are
+  all disabled still counts as tested. When Gradle's output goes to a
+  terminal it lists no tasks, and that counts as tested too.
 
 ## Not covered
 
