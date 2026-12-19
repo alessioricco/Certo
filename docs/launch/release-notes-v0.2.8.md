@@ -32,6 +32,15 @@ Not released yet.
   model, as before. The time budget still ends a run that is too slow.
   Benchmark results for local models from earlier versions ran with 50.
 
+## Measured
+
+- **The same local model on a faster server.** Qwen4 35B-A3B served by
+  Basalt, an OpenAI-compatible server (in Certo as `hosted_vllm/...`),
+  against Ollama, on the 13 benchmark tasks: 41 minutes against 162,
+  12 of 13 hidden passes against 11, no tool calls written as text
+  against 36, both $0. Basalt fooled Certo once
+  ([the record](../benchmark/basalt-vs-ollama-0.2.8.md)).
+
 ## Fixed
 
 - **The agent's `run_tests` tool on a Node project** ran `npm run build`
