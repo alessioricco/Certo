@@ -14,6 +14,14 @@ first item is the suggested next one.
 
 ## Before the next release
 
+- **Release 0.2.8.** The work is on main; PyPI still has 0.2.7. Left: the
+  final wording of the release notes, and `ROADMAP.md`, which still
+  describes 0.2.5 as the current work. The maintainer decides when.
+
+- **A presentation of Certo**: what it is, how it differs from other
+  coding agents, and how it works. Left: choose the audience, length and
+  language, then make it.
+
 - **The weekly release check: maybe a PyPI job.** `weekly.yml` runs the
   release check on a wheel from main every Monday (first scheduled run
   2026-12-14, passed). Maybe later: a second job that installs the
