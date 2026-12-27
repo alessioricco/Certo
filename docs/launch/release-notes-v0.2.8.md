@@ -64,3 +64,9 @@ Not released yet.
   and Gradle's `NO-SOURCE`, and says `inconclusive`, as it already did
   for Node, Go and Rust. Checked with real Maven and Gradle
   ([#32](https://github.com/alessioricco/certo/issues/32)).
+- **Security fixes in the packages Certo uses.** LiteLLM, filelock and
+  pypdf (which come with the OpenHands SDK) are updated in Certo's
+  lock file to versions with published security fixes. Certo's own
+  version ranges already allowed them, so a fresh `pip install certo`
+  or `uv tool install certo` gets them too. An existing install gets
+  them with `uv tool upgrade certo`.
