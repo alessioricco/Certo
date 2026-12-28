@@ -62,7 +62,7 @@ Then add the label to an issue.
 | `base-url` | empty | A self-hosted model server's address, as in `CERTO_LLM_BASE_URL`. It must be reachable from GitHub's runners. |
 | `max-cost` | `2` | The most one issue may cost, in US dollars, as `CERTO_MAX_TASK_COST`. |
 | `max-minutes` | `30` | The time budget for one issue, as `--max-time`. Keep the job's `timeout-minutes` above it. |
-| `certo-version` | the Action's own version | The Certo to install from PyPI. |
+| `certo-version` | the Action's own version | The Certo to install from PyPI, such as `0.2.8`, or a full install source such as `git+https://github.com/alessioricco/certo@main` to try an unreleased Certo. |
 | `github-token` | the workflow's token | The token that pushes the branch and opens the pull request. |
 
 Other Certo settings (such as `CERTO_MAX_VERIFY_RETRIES`) can be set

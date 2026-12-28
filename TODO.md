@@ -410,8 +410,8 @@ cut that first run's output from 2,949 lines to 1,021.)
   order: this, run-the-app verification, an intuitive first setup).
   Never run on GitHub yet. Needs a private test repository from the
   Author, with a model variable and key secret; the Action is used from
-  a branch or tag of this repository (`@v0.2.8` exists only after the
-  release). Try: a verified issue, one that fails, one that changes
+  a branch of this repository before the release (`@main`, with
+  `certo-version: git+https://github.com/alessioricco/certo@main`). Try: a verified issue, one that fails, one that changes
   nothing, a second label on the same issue. Then a record page, and
   drop "not yet tried" from the guide and README. Later, if asked:
   `--escalate` in the Action, and `certo init` writing the workflow.

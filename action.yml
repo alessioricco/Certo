@@ -32,7 +32,10 @@ inputs:
     required: false
     default: "30"
   certo-version:
-    description: The Certo version to install from PyPI.
+    description: >-
+      The Certo version to install from PyPI, or a full install source such
+      as git+https://github.com/alessioricco/certo@main (to try an
+      unreleased Certo).
     required: false
     default: "0.2.8"
   github-token:
@@ -76,7 +79,11 @@ runs:
       env:
         CERTO_VERSION: ${{ inputs.certo-version }}
       run: |
-        uv tool install --python 3.12 "certo==$CERTO_VERSION"
+        case "$CERTO_VERSION" in
+          *[!0-9.]*) spec="$CERTO_VERSION" ;;
+          *) spec="certo==$CERTO_VERSION" ;;
+        esac
+        uv tool install --python 3.12 "$spec"
         uv tool dir --bin >> "$GITHUB_PATH"
         echo "CERTO_PYTHON=$(uv tool dir)/certo/bin/python" >> "$GITHUB_ENV"
 
