@@ -1,0 +1,17 @@
+# Auto-model by fit on cloud models only (Certo 0.2.8), beside each of
+# those models on its own. The fit arm with a local model is in
+# bench-0.2.8-auto-fit.yaml (auto-fit-qwen4-0.2.8.md); this is the "no
+# worse on cloud" check, and the comparison for the README.
+# Cloud only, so it can run by day and in parallel:
+#   certo bench --config docs/benchmark/bench-0.2.8-auto-cloud.yaml --parallel 3 --max-cost 15
+models_file: docs/benchmark/models-0.2.8-cloud.yaml
+models_list_file: docs/benchmark/models_list-0.2.8-fit.yaml
+task_profiles_file: src/certo/data/task_profiles.yaml
+tasks: all
+repeats: 1
+arms:
+  - {name: auto-fit-cloud, strategy: auto}
+  - {name: haiku, strategy: single, model: claude-haiku-5-5}
+  - {name: sonnet, strategy: single, model: claude-sonnet-5-5}
+  - {name: luna, strategy: single, model: gpt-6-luna}
+  - {name: terra, strategy: single, model: gpt-6.1-terra}

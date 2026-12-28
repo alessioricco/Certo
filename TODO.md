@@ -351,6 +351,10 @@ layers) are done.
   task and Haiku for a `default` one, both verified. Left: a full run of
   an `auto` arm next to its models alone (cloud, or local plus cloud at
   night), so the README can show a number instead of "unmeasured".
+  Prepared 2026-12-28, not run: `docs/benchmark/bench-0.2.8-auto-cloud.yaml`
+  (auto on the four cloud models, and each alone; 65 runs, about $4.60,
+  an hour with `--parallel 3`). Also the "no worse on cloud" check of
+  item B. Waits for a working OpenAI key and the Author's OK.
 - **Why `qwen3.8` writes tool calls as text in some runs.** The
   reminder doesn't fix it (`docs/benchmark/reminders-0.1.26.md`: one
   real call, then back to text). Open: Ollama's template or parser, or
@@ -401,8 +405,16 @@ cut that first run's output from 2,949 lines to 1,021.)
   modes (one model, `--auto-model`, `--escalate`) in plain words, with
   what each costs. Also open: offering it with "This folder only".
   Done when a new user reaches the mode choice without reading the docs.
-- **GitHub Action**: an issue labelled `certo` becomes a pull request with
-  the verdict and checks in its description.
+- **GitHub Action: a live trial** (built 2026-12-28, `action.yml` and
+  `examples/certo-workflow.yml.example`; the Author's next features, in
+  order: this, run-the-app verification, an intuitive first setup).
+  Never run on GitHub yet. Needs a private test repository from the
+  Author, with a model variable and key secret; the Action is used from
+  a branch or tag of this repository (`@v0.2.8` exists only after the
+  release). Try: a verified issue, one that fails, one that changes
+  nothing, a second label on the same issue. Then a record page, and
+  drop "not yet tried" from the guide and README. Later, if asked:
+  `--escalate` in the Action, and `certo init` writing the workflow.
 - **Docs articles still to write** (ideas from 2026-10-18):
   share your benchmark results (with the benchmark file, as `docs/benchmark/` does).
 - **Docker mode: quieter, and the rest unproven.** First real run on

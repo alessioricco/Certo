@@ -1,0 +1,10 @@
+# Which models the cloud-only auto-model benchmark (Certo 0.2.8) uses: the
+# four cloud models of models-0.2.8-fit.yaml, without the local model, so
+# the fit rule is checked on cloud models alone. Ratings come from
+# models_list-0.2.8-fit.yaml. Keys are read from the environment, never
+# written here.
+models:
+  - name: claude-haiku-5-5
+  - name: claude-sonnet-5-5
+  - name: gpt-6-luna
+  - name: gpt-6.1-terra
