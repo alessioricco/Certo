@@ -405,16 +405,32 @@ cut that first run's output from 2,949 lines to 1,021.)
   modes (one model, `--auto-model`, `--escalate`) in plain words, with
   what each costs. Also open: offering it with "This folder only".
   Done when a new user reaches the mode choice without reading the docs.
-- **GitHub Action: a live trial** (built 2026-12-28, `action.yml` and
-  `examples/certo-workflow.yml.example`; the Author's next features, in
-  order: this, run-the-app verification, an intuitive first setup).
-  Never run on GitHub yet. Needs a private test repository from the
-  Author, with a model variable and key secret; the Action is used from
-  a branch of this repository before the release (`@main`, with
-  `certo-version: git+https://github.com/alessioricco/certo@main`). Try: a verified issue, one that fails, one that changes
-  nothing, a second label on the same issue. Then a record page, and
-  drop "not yet tried" from the guide and README. Later, if asked:
-  `--escalate` in the Action, and `certo init` writing the workflow.
+- **GitHub Action: after the live trial** (run 2026-12-28 on a
+  self-hosted runner with a local model, $0). Worked: an issue became a
+  verified pull request in under a minute; a short budget gave a draft;
+  a second label updated the same pull request (after a fix: older `gh`
+  fails on `gh pr edit`). Left: a record page in `docs/benchmark/` with
+  the starter project and issue texts; drop "not yet tried" from the
+  guide and README; a test of the CI-token limit (a pull request opened
+  with the Action's token starts no other workflow) on a repository with
+  CI. Found in the trial, each its own item below: the budget stop shows
+  as `stuck`, the no-argument script check, egg-info committed, README
+  rewrites. Later, if asked: `--escalate` in the Action, and `certo init`
+  writing the workflow.
+- **A time-budget stop during a fix attempt ends `stuck`.** The budget
+  cut the model's reply; the read timeout put the conversation in an
+  error state. Should give the budget verdict. Done with a test.
+- **Running a script with no arguments: exit 1 counts as failed.** A
+  command-line tool that prints its usage and exits 1 without arguments
+  failed the check and cost a fix attempt. Decide how a tool that needs
+  arguments is checked. Done with a test.
+- **Build leftovers (`*.egg-info`) count as changed files**, so the
+  Action commits them. Leave them out as environments and caches are.
+- **Agents rewrite the README when nobody asked** (all three trial
+  runs, also one with no code change, which then got a pull request
+  instead of only a comment). Find the guidance that asks for it;
+  decide whether it applies only when setup changed, or whether the
+  Action treats a docs-only change as no work.
 - **Docs articles still to write** (ideas from 2026-10-18):
   share your benchmark results (with the benchmark file, as `docs/benchmark/` does).
 - **Docker mode: quieter, and the rest unproven.** First real run on
