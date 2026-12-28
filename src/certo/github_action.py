@@ -16,8 +16,9 @@ Run as `python -m certo.github_action COMMAND ...`:
   cache it created (the result leaves those out).
 - `pr-body RESULT_JSON ISSUE OUT`: write the pull request description.
 - `comment RESULT_JSON OUTCOME ISSUE OUT [PR_URL] [LOG]`: write the comment
-  for the issue; LOG is Certo's standard error, quoted when there is no
-  result.
+  for the issue. OUTCOME is `pr`, `draft`, `comment`, or `publish-failed`
+  when the pull request couldn't be opened or updated; LOG is Certo's
+  standard error, quoted when there is no result.
 """
 
 from __future__ import annotations
@@ -207,6 +208,11 @@ def issue_comment(
         head = f"Certo opened {pr_url or 'a pull request'}: the checks pass."
     elif kind == "draft":
         head = f"Certo opened a draft, {pr_url or 'a pull request'}: the work isn't verified."
+    elif kind == "publish-failed":
+        head = (
+            "Certo finished, but couldn't open or update the pull request. "
+            f"The job's log says why; the branch `certo/issue-{issue}` may already hold the work."
+        )
     else:
         head = "Certo changed no file, so there is no pull request."
     parts = [head, "", *_summary_lines(result)]

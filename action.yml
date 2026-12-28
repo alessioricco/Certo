@@ -163,9 +163,11 @@ runs:
         git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" "HEAD:refs/heads/$branch"
         draft=()
         if [ "$OUTCOME" = "draft" ]; then draft=(--draft); fi
-        url=$(gh pr list --repo "$REPO" --head "$branch" --state open --json url --jq '.[0].url')
+        read -r number url < <(gh pr list --repo "$REPO" --head "$branch" --state open \
+          --json number,url --jq '.[0] // empty | "\(.number) \(.url)"') || true
         if [ -n "$url" ]; then
-          gh pr edit "$url" --body-file "$RUNNER_TEMP/certo/pr.md"
+          # The REST API: the pr edit command of older gh releases fails (Projects classic).
+          gh api --method PATCH "repos/$REPO/pulls/$number" -F "body=@$RUNNER_TEMP/certo/pr.md" --silent
         else
           url=$(gh pr create --repo "$REPO" --base "$BASE" --head "$branch" "${draft[@]}" \
             --title "Certo: $TITLE" --body-file "$RUNNER_TEMP/certo/pr.md")
@@ -173,13 +175,13 @@ runs:
         echo "url=$url" >> "$GITHUB_OUTPUT"
 
     - name: Comment on the issue
-      if: always() && env.CERTO_PYTHON != '' && steps.publish.outcome != 'failure'
+      if: always() && env.CERTO_PYTHON != ''
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}
         ISSUE: ${{ github.event.issue.number }}
         REPO: ${{ github.repository }}
-        OUTCOME: ${{ steps.result.outputs.outcome }}
+        OUTCOME: ${{ steps.publish.outcome == 'failure' && 'publish-failed' || steps.result.outputs.outcome }}
         URL: ${{ steps.publish.outputs.url }}
       run: |
         "$CERTO_PYTHON" -m certo.github_action comment "$RUNNER_TEMP/certo/result.json" \

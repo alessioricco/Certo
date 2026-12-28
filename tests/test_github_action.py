@@ -162,3 +162,18 @@ def test_the_example_workflow_uses_this_version_and_no_stored_token():
     assert action["uses"] == f"alessioricco/certo@v{certo.__version__}"
     # yaml reads the key `on` as True.
     assert workflow[True]["issues"]["types"] == ["labeled"]
+
+
+def test_the_comment_says_when_the_pull_request_failed():
+    text = ga.issue_comment(_result("verified"), "publish-failed", 7)
+    assert "couldn't open or update the pull request" in text
+    assert "`certo/issue-7`" in text
+
+
+def test_an_existing_pull_request_is_updated_through_the_rest_api():
+    action = (ROOT / "action.yml").read_text(encoding="utf-8")
+    assert "gh pr edit" not in action
+    assert 'gh api --method PATCH "repos/$REPO/pulls/$number"' in action
+    comment = action.split("- name: Comment on the issue", 1)[1]
+    assert "steps.publish.outcome != 'failure'" not in comment
+    assert "publish-failed" in comment
