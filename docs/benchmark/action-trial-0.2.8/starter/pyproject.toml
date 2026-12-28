@@ -1,0 +1,11 @@
+[project]
+name = "textkit"
+version = "0.1.0"
+description = "Small text helpers: a test project for Certo's GitHub Action."
+requires-python = ">=3.12"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

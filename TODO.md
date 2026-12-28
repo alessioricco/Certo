@@ -409,9 +409,9 @@ cut that first run's output from 2,949 lines to 1,021.)
   self-hosted runner with a local model, $0). Worked: an issue became a
   verified pull request in under a minute; a short budget gave a draft;
   a second label updated the same pull request (after a fix: older `gh`
-  fails on `gh pr edit`). Left: a record page in `docs/benchmark/` with
-  the starter project and issue texts; drop "not yet tried" from the
-  guide and README; a test of the CI-token limit (a pull request opened
+  fails on `gh pr edit`). Recorded in
+  `docs/benchmark/action-trial-0.2.8.md`. Left: a test of the CI-token
+  limit (a pull request opened
   with the Action's token starts no other workflow) on a repository with
   CI. Found in the trial, each its own item below: the budget stop shows
   as `stuck`, the no-argument script check, egg-info committed, README

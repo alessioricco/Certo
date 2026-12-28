@@ -10,8 +10,8 @@ Not released yet.
   failing checks; the issue gets a comment either way. The agent never
   sees a GitHub token or the model's key. Copy
   `examples/certo-workflow.yml.example`, set a model and a key, and add
-  the label ([the guide](../guides/github-action.md)). New and not yet
-  tried on a real repository.
+  the label ([the guide](../guides/github-action.md)). Tried once on a
+  test repository with a local model ([the record](../benchmark/action-trial-0.2.8.md)).
 - **`--api-key-file PATH`**: as `--api-key`, but the key comes from a
   file that Certo deletes before the agent starts, so the agent's shell
   can't read it from the environment or the command line. The GitHub

@@ -1,0 +1,32 @@
+# Certo's GitHub Action on a self-hosted runner on the model machine, with Qwen4 served
+# by Basalt on the same machine: no API key, no cost.
+name: Certo
+
+on:
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: certo-issue-${{ github.event.issue.number }}
+
+jobs:
+  certo:
+    if: github.event.label.name == 'certo'
+    runs-on: [self-hosted, model-server]
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: alessioricco/certo@main
+        with:
+          model: ${{ vars.CERTO_LLM_MODEL }}
+          base-url: http://localhost:8001/v1
+          max-minutes: ${{ vars.CERTO_MAX_MINUTES || '20' }}
+          # 0.2.8 isn't on PyPI yet: install Certo from the same branch.
+          certo-version: git+https://github.com/alessioricco/certo@main

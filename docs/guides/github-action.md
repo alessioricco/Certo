@@ -5,7 +5,8 @@ add the label `certo` to an issue; an agent does the work in GitHub's
 CI, Certo runs the project's own checks, and you get a pull request that
 says what was checked and whether it passed.
 
-It is new in 0.2.8 and hasn't had a live run on a real repository yet:
+It is new in 0.2.8 and has had one live trial, on a small test
+repository with a local model ([the record](../benchmark/action-trial-0.2.8.md)):
 try it on a test repository first.
 
 ## What happens
