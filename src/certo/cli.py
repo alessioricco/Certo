@@ -40,6 +40,7 @@ from .config import (
     load_app_check,
     load_config,
     load_settings_files,
+    take_key_file,
 )
 from .verification import _build_completion_contract, detect_project, run_full_verification
 from .escalation import format_rung_lines
@@ -463,6 +464,16 @@ def _build_parser() -> argparse.ArgumentParser:
         "--api-key",
         default=None,
         help="Override CERTO_LLM_API_KEY for this run only (pairs with --model when swapping providers).",
+    )
+    parser.add_argument(
+        "--api-key-file",
+        default=None,
+        metavar="PATH",
+        help=(
+            "As --api-key, but read the key from this file, then delete the file "
+            "before the agent starts. For CI: the key is never in the environment or "
+            "on the command line, where the agent's shell could read it."
+        ),
     )
     parser.add_argument(
         "--base-url",
@@ -1048,6 +1059,15 @@ def _run_task_command(
                 f"--milestone-count must be from {MIN_MILESTONE_COUNT} to {MAX_MILESTONE_COUNT}"
             )
         args.make_milestones = True
+
+    if args.api_key_file is not None:
+        if args.api_key is not None:
+            parser.error("--api-key and --api-key-file can't be used together")
+        try:
+            args.api_key = take_key_file(args.api_key_file)
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
 
     task = None
     if args.task is not None:

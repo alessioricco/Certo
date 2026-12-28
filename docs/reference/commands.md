@@ -20,7 +20,8 @@ Run a task through the agent, then verify the result.
 
 ```text
 certo TASK [--project NAME] [--execution {local,docker}] [--model MODEL]
-           [--api-key KEY] [--base-url URL] [--reasoning-effort LEVEL]
+           [--api-key KEY | --api-key-file PATH] [--base-url URL]
+           [--reasoning-effort LEVEL]
            [--agents-md TEXT] [--independent-tests] [--independent-tests-strict]
            [--interactive] [--verbose] [--max-steps N] [--max-time MINUTES]
            [--auto-model]
@@ -65,6 +66,7 @@ current folder, the file is read instead.
 | `--max-steps N` | `CERTO_MAX_ITERATIONS` (50), `CERTO_MAX_ITERATIONS_LOCAL` (150) on a local model | The most steps the agent may take in this run, on any model, local or cloud. In milestone mode each milestone gets `N` steps, and so does each fix attempt after a failed check. `N` is 1 or more. |
 | `--max-time MINUTES` | `CERTO_MAX_TASK_SECONDS` (30 minutes) | The time budget for this run, in minutes: the first run plus every retry. In milestone mode each milestone gets `MINUTES`. `MINUTES` is 1 or more. |
 | `--api-key KEY` | `CERTO_LLM_API_KEY` | API key for this run only. It ends up in your shell history. |
+| `--api-key-file PATH` | `CERTO_LLM_API_KEY` | As `--api-key`, but the key is read from a file, which Certo then deletes, before the agent starts. Meant for CI: the key never appears in the environment or on the command line, where the agent's shell could read it. An empty or unreadable file stops the run. |
 | `--base-url URL` | `CERTO_LLM_BASE_URL` | Server address for this run only. With `--model`, enough for a local model that needs no key. |
 | `--reasoning-effort LEVEL` | `CERTO_LLM_REASONING_EFFORT` | Reasoning effort for this run only: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, or any value the provider accepts. `none` or `off` turns it off. |
 | `--agents-md TEXT` | none | Write `TEXT` as the project's `AGENTS.md` before the task. Needs `--project`. |
@@ -1298,7 +1300,7 @@ certo mcp [--root DIR]... [--settings FILE]
 | `--settings FILE` | the user settings file | A settings file in the `.env` format that this server reads in place of the user settings file, so it can have its own model, time budget and limits. Environment variables and the `.env` of the folder the server starts in still come first. Only the settings change place: the model files stay in the user settings folder. A `FILE` that isn't a file is an error (exit 1). |
 
 It reads the settings as a run does, but needs no model to start: a tool
-can name one. The tools: `run_task` (every option of a run but `--api-key`,
+can name one. The tools: `run_task` (every option of a run but `--api-key`, `--api-key-file`,
 `--base-url` and `--verbose`, also with a task file or a milestones task file),
 `run_status`, `run_events`, `run_cancel`, `run_resume`, `list_runs`,
 `verify` (as a run), `checkpoints`, `rollback`, `check_model`,

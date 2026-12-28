@@ -993,6 +993,30 @@ def ensure_llm_configured(
     return cfg
 
 
+def take_key_file(path: str) -> str:
+    """Read an API key from `path`, then delete the file (`--api-key-file`).
+
+    For CI: the key reaches Certo without being in its environment or on its
+    command line, both of which the agent's shell could read, and the file is
+    gone before the agent starts. Raises ValueError if the file can't be read
+    or holds no key; the file is deleted only after a successful read.
+    """
+    try:
+        with open(path, encoding="utf-8") as handle:
+            key = handle.read().strip()
+    except OSError as exc:
+        raise ValueError(f"--api-key-file: can't read {path}: {exc.strerror or exc}") from None
+    try:
+        os.remove(path)
+    except OSError as exc:
+        raise ValueError(
+            f"--api-key-file: read {path} but couldn't delete it: {exc.strerror or exc}"
+        ) from None
+    if not key:
+        raise ValueError(f"--api-key-file: {path} is empty.")
+    return key
+
+
 def override_llm(
     cfg: Config,
     *,

@@ -3698,3 +3698,48 @@ def test_in_the_session_later_runs_in_a_folder_are_quieter(monkeypatch, tmp_path
     plain = capsys.readouterr()
     assert "  Model    openai/gpt-4o" in plain.out and "isn't a git repository" in plain.err
     assert calls[-1]["cfg"].ask_for_change is True
+
+
+def test_api_key_file_is_read_then_deleted_before_the_run(monkeypatch, tmp_path):
+    """--api-key-file (for CI): the key comes from the file, and the file is
+    gone before the agent starts, so the agent's shell can't read it."""
+    _clear_llm_settings(monkeypatch, tmp_path)
+    key_file = tmp_path / "key"
+    key_file.write_text("sk-from-file\n")
+    calls = {}
+
+    def _fake_run_task(task, cfg=None, **_state):
+        calls["cfg"] = cfg
+        calls["file_existed"] = key_file.exists()
+        return _fake_result()
+
+    monkeypatch.setattr(cli, "run_task", _fake_run_task)
+
+    exit_code = cli.main(["hi", "--model", "openai/gpt-5.6-luna", "--api-key-file", str(key_file)])
+
+    assert exit_code == 0
+    assert calls["cfg"].api_key == "sk-from-file"
+    assert calls["file_existed"] is False
+
+
+def test_api_key_file_that_is_missing_or_empty_stops_the_run(monkeypatch, tmp_path, capsys):
+    _clear_llm_settings(monkeypatch, tmp_path)
+    monkeypatch.setattr(cli, "run_task", lambda *a, **k: pytest.fail("must not run"))
+
+    missing = tmp_path / "missing"
+    assert cli.main(["hi", "--model", "m/x", "--api-key-file", str(missing)]) == 1
+    assert "can't read" in capsys.readouterr().err
+
+    empty = tmp_path / "empty"
+    empty.write_text("  \n")
+    assert cli.main(["hi", "--model", "m/x", "--api-key-file", str(empty)]) == 1
+    assert "is empty" in capsys.readouterr().err
+    assert not empty.exists()
+
+
+def test_api_key_and_api_key_file_together_are_refused(monkeypatch, tmp_path):
+    key_file = tmp_path / "key"
+    key_file.write_text("sk-x")
+    with pytest.raises(SystemExit):
+        cli.main(["hi", "--api-key", "sk-y", "--api-key-file", str(key_file)])
+    assert key_file.exists()

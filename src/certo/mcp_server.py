@@ -70,6 +70,7 @@ RUN_FLAGS: dict[str, tuple[str, ...] | str] = {
     "--acceptance-checks": ("run_task.acceptance_checks",),
     # No parameter, and why:
     "--api-key": "a key never passes through the editor's agent; it stays in your settings",
+    "--api-key-file": "a key never passes through the editor's agent; it stays in your settings",
     "--base-url": (
         "it says where the model calls, and so where your key is sent: it stays in your "
         "settings, or a model's base_url in models.yaml"
