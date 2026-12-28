@@ -2,6 +2,20 @@
 
 Not released yet.
 
+- **A GitHub Action: from an issue to a pull request.** Add the label
+  `certo` to an issue, and the Action runs Certo on it in CI. Verified
+  work becomes a pull request that closes the issue, with the verdict,
+  the checks, the model, the time and the cost in its description;
+  other work that changed files becomes a draft pull request with the
+  failing checks; the issue gets a comment either way. The agent never
+  sees a GitHub token or the model's key. Copy
+  `examples/certo-workflow.yml.example`, set a model and a key, and add
+  the label ([the guide](../guides/github-action.md)). New and not yet
+  tried on a real repository.
+- **`--api-key-file PATH`**: as `--api-key`, but the key comes from a
+  file that Certo deletes before the agent starts, so the agent's shell
+  can't read it from the environment or the command line. The GitHub
+  Action uses it.
 - **Ask about your project without starting a task.** In the
   interactive session, `/explain QUESTION` answers from the project's
   files: the agent can only list, search and read them, with no

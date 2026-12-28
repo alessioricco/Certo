@@ -846,6 +846,20 @@ given design was chosen.
   agent starts. `runner.py`'s `_prepare_agent_env()` calls it, then passes
   `project_env`/`terminal_env` to `build_agent()`. `tools.py` puts them in
   the terminal `Tool`'s `params` (`env` plus `terminal_type="subprocess"`).
+- **`github_action.py`** + `action.yml` (repository root) — the GitHub
+  Action. `action.yml` is a composite action: install Certo from PyPI
+  (`certo-version`, kept equal to `__version__` by a test), write the
+  key to a file in its own step, `certo TASKFILE --api-key-file ... --json`
+  on a branch `certo/issue-N`, then push and `gh pr create` in a later
+  step that alone has the token. Every decision and every text (task
+  from the issue event, `pr`/`draft`/`comment` from the JSON result, the
+  pull request and comment bodies, the paths to commit) is in
+  `github_action.py`, pure and unit-tested; the YAML only moves files.
+  Inputs reach scripts through `env:`, never `${{ }}` inside `run:` (a
+  test checks it), so an issue title can't inject shell. Commits only
+  `files_changed` paths, so a `.venv` Certo made is never committed.
+  `CERTO_PROJECTS_DIR` points at a missing folder so a repository with a
+  `projects/` folder is still the project. Not run live yet.
 - **`workspace.py`** — `build_workspace(cfg)` single dispatch point;
   `local` returns a path, `docker` returns a `DockerWorkspace`, both context
   managers.

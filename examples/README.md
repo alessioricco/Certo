@@ -26,6 +26,12 @@ export ANTHROPIC_API_KEY=...   # one variable per provider you listed
 How to write the model lines, where the results go and how to read
 them: [Compare models on one task](../docs/guides/compare-models-on-a-task.md).
 
+## Turn GitHub issues into pull requests
+
+`certo-workflow.yml.example` is the workflow for Certo's GitHub Action:
+copy it to `.github/workflows/certo.yml` in your repository. How to set
+it up: [The GitHub Action](../docs/guides/github-action.md).
+
 ## Start Certo's MCP server with its own settings
 
 `certo-mcp-launcher.sh.example` starts `certo mcp` for one MCP client

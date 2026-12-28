@@ -103,6 +103,7 @@ to standard error. Every verdict and its exit code is in
 
 ## Related
 
+- [Turn issues into pull requests](github-action.md): an agent does the work in CI, and the pull request says how it was checked
 - [Verify before every commit](verify-before-commit.md): run the same checks from a git hook
 - [Check another AI tool's work](verify-another-tools-work.md): the same checks after Claude Code, Cursor or Aider
 - [Make your project checkable](make-a-project-checkable.md)

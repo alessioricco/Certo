@@ -1,0 +1,180 @@
+name: Certo
+description: >-
+  Turn a GitHub issue into a pull request: a coding agent does the work, and
+  Certo runs the project's own checks before it says the work is verified.
+author: alessioricco
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  model:
+    description: >-
+      The model, as a LiteLLM id such as anthropic/claude-haiku-5-5
+      (CERTO_LLM_MODEL). Put it in a repository variable.
+    required: true
+  api-key:
+    description: >-
+      The model's API key, from a repository secret. Certo receives it in a
+      file it deletes before the agent starts, so the agent can't read it.
+    required: false
+    default: ""
+  base-url:
+    description: The model server's address, for a self-hosted model (CERTO_LLM_BASE_URL).
+    required: false
+    default: ""
+  max-cost:
+    description: The most one issue may cost, in US dollars (CERTO_MAX_TASK_COST).
+    required: false
+    default: "2"
+  max-minutes:
+    description: The time budget for one issue, in minutes.
+    required: false
+    default: "30"
+  certo-version:
+    description: The Certo version to install from PyPI.
+    required: false
+    default: "0.2.8"
+  github-token:
+    description: >-
+      The token that pushes the branch and opens the pull request. The agent
+      never sees it. A pull request opened with the default token doesn't
+      start other workflows; give a personal or app token to have them run.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  verdict:
+    description: Certo's verdict, or empty when the run gave none.
+    value: ${{ steps.result.outputs.verdict }}
+  outcome:
+    description: "What the Action did: pr, draft or comment."
+    value: ${{ steps.result.outputs.outcome }}
+  pull-request:
+    description: The pull request's address, when one was opened.
+    value: ${{ steps.publish.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the event
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        ISSUE: ${{ github.event.issue.number }}
+      run: |
+        if [ "$EVENT_NAME" != "issues" ] || [ -z "$ISSUE" ]; then
+          echo "::error::The Certo Action runs on an issues event (for example 'labeled')."
+          exit 1
+        fi
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.3.0
+
+    - name: Install Certo
+      shell: bash
+      env:
+        CERTO_VERSION: ${{ inputs.certo-version }}
+      run: |
+        uv tool install --python 3.12 "certo==$CERTO_VERSION"
+        uv tool dir --bin >> "$GITHUB_PATH"
+        echo "CERTO_PYTHON=$(uv tool dir)/certo/bin/python" >> "$GITHUB_ENV"
+
+    # The key goes to a file in this step only; the step's process ends here,
+    # and Certo deletes the file before the agent starts.
+    - name: Hand over the key
+      shell: bash
+      env:
+        KEY: ${{ inputs.api-key }}
+      run: |
+        umask 077
+        mkdir -p "$RUNNER_TEMP/certo"
+        if [ -n "$KEY" ]; then
+          printf '%s' "$KEY" > "$RUNNER_TEMP/certo/key"
+        fi
+
+    - name: Prepare the task and the branch
+      shell: bash
+      env:
+        ISSUE: ${{ github.event.issue.number }}
+      run: |
+        "$CERTO_PYTHON" -m certo.github_action task "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/certo/task.md"
+        # No GitHub token for the agent: remove the one actions/checkout may
+        # have stored in the repository's git settings.
+        git config --local --unset-all http.https://github.com/.extraheader || true
+        git checkout -B "certo/issue-$ISSUE"
+
+    - name: Run Certo
+      shell: bash
+      env:
+        CERTO_LLM_MODEL: ${{ inputs.model }}
+        CERTO_LLM_BASE_URL: ${{ inputs.base-url }}
+        CERTO_MAX_TASK_COST: ${{ inputs.max-cost }}
+        MAX_MINUTES: ${{ inputs.max-minutes }}
+        # An empty, never-created folder: the repository is always the project.
+        CERTO_PROJECTS_DIR: ${{ runner.temp }}/certo/no-projects
+      run: |
+        key_args=()
+        if [ -f "$RUNNER_TEMP/certo/key" ]; then
+          key_args=(--api-key-file "$RUNNER_TEMP/certo/key")
+        fi
+        set +e
+        certo "$RUNNER_TEMP/certo/task.md" "${key_args[@]}" --max-time "$MAX_MINUTES" --json \
+          > "$RUNNER_TEMP/certo/result.json" 2> >(tee "$RUNNER_TEMP/certo/log.txt" >&2)
+        echo "Certo exited with $?"
+        rm -f "$RUNNER_TEMP/certo/key"
+        exit 0
+
+    - name: Read the result
+      id: result
+      shell: bash
+      run: |
+        result="$RUNNER_TEMP/certo/result.json"
+        echo "verdict=$("$CERTO_PYTHON" -m certo.github_action verdict "$result")" >> "$GITHUB_OUTPUT"
+        echo "outcome=$("$CERTO_PYTHON" -m certo.github_action outcome "$result")" >> "$GITHUB_OUTPUT"
+
+    - name: Open the pull request
+      id: publish
+      if: steps.result.outputs.outcome != 'comment'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        ISSUE: ${{ github.event.issue.number }}
+        TITLE: ${{ github.event.issue.title }}
+        OUTCOME: ${{ steps.result.outputs.outcome }}
+        REPO: ${{ github.repository }}
+        BASE: ${{ github.event.repository.default_branch }}
+      run: |
+        branch="certo/issue-$ISSUE"
+        "$CERTO_PYTHON" -m certo.github_action pr-body "$RUNNER_TEMP/certo/result.json" "$ISSUE" "$RUNNER_TEMP/certo/pr.md"
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        # Only what the run changed: never an environment or cache it created.
+        "$CERTO_PYTHON" -m certo.github_action paths "$RUNNER_TEMP/certo/result.json" \
+          | xargs -0 git add -A --
+        git commit -q -m "Certo: $TITLE (#$ISSUE)"
+        git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" "HEAD:refs/heads/$branch"
+        draft=()
+        if [ "$OUTCOME" = "draft" ]; then draft=(--draft); fi
+        url=$(gh pr list --repo "$REPO" --head "$branch" --state open --json url --jq '.[0].url')
+        if [ -n "$url" ]; then
+          gh pr edit "$url" --body-file "$RUNNER_TEMP/certo/pr.md"
+        else
+          url=$(gh pr create --repo "$REPO" --base "$BASE" --head "$branch" "${draft[@]}" \
+            --title "Certo: $TITLE" --body-file "$RUNNER_TEMP/certo/pr.md")
+        fi
+        echo "url=$url" >> "$GITHUB_OUTPUT"
+
+    - name: Comment on the issue
+      if: always() && env.CERTO_PYTHON != '' && steps.publish.outcome != 'failure'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        ISSUE: ${{ github.event.issue.number }}
+        REPO: ${{ github.repository }}
+        OUTCOME: ${{ steps.result.outputs.outcome }}
+        URL: ${{ steps.publish.outputs.url }}
+      run: |
+        "$CERTO_PYTHON" -m certo.github_action comment "$RUNNER_TEMP/certo/result.json" \
+          "$OUTCOME" "$ISSUE" "$RUNNER_TEMP/certo/comment.md" "$URL" "$RUNNER_TEMP/certo/log.txt"
+        gh issue comment "$ISSUE" --repo "$REPO" --body-file "$RUNNER_TEMP/certo/comment.md"

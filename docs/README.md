@@ -97,6 +97,7 @@ takes you from install to your first verified project.
 | Set up my project so Certo can check it | [Make your project checkable](guides/make-a-project-checkable.md) |
 | Check that my web app or server really starts | [Check that the app starts](guides/check-that-the-app-starts.md) |
 | Check projects in CI | [Verify in CI](guides/verify-in-ci.md) |
+| Turn a GitHub issue into a checked pull request | [The GitHub Action](guides/github-action.md) |
 | Check my work before each commit | [Verify before every commit](guides/verify-before-commit.md) |
 | Check what another AI tool wrote (Claude Code, Cursor, Aider...) | [Check another AI tool's work](guides/verify-another-tools-work.md) |
 | Add my own pass/fail rules for a task | [Acceptance checks](guides/acceptance-checks.md) |

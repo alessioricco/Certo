@@ -1,0 +1,48 @@
+# Certo's GitHub Action: add the label `certo` to an issue, and Certo works on
+# it and opens a pull request with the verdict and the checks.
+#
+# Copy this file to .github/workflows/certo.yml in your repository, then set:
+#   - a repository variable CERTO_LLM_MODEL, e.g. anthropic/claude-haiku-5-5
+#   - a repository secret CERTO_LLM_API_KEY, the model's API key
+#   - in Settings > Actions > General: "Allow GitHub Actions to create and
+#     approve pull requests"
+# Guide: https://github.com/alessioricco/certo/blob/main/docs/guides/github-action.md
+
+name: Certo
+
+on:
+  issues:
+    types: [labeled]
+
+# One run per issue at a time; a new label waits for the previous run.
+concurrency:
+  group: certo-issue-${{ github.event.issue.number }}
+
+jobs:
+  certo:
+    # Only people with triage or write access can add a label, so only they
+    # can start a run (which costs money).
+    if: github.event.label.name == 'certo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The agent must not find a GitHub token in the repository's git
+          # settings.
+          persist-credentials: false
+
+      # Install the tools your project's checks need here, with their setup
+      # actions (actions/setup-node, actions/setup-go, actions/setup-java...).
+      # Python needs nothing: Certo makes the project's environment.
+
+      - uses: alessioricco/certo@v0.2.8
+        with:
+          model: ${{ vars.CERTO_LLM_MODEL }}
+          api-key: ${{ secrets.CERTO_LLM_API_KEY }}
+          # The most one issue may cost, in US dollars.
+          max-cost: "2"

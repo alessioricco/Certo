@@ -2603,3 +2603,19 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   saved bench run had hit 50 steps (82 logs), so this guards future
   larger tasks rather than fixing a measured loss; the 30-minute budget
   still bounds a slow model.
+- **The GitHub Action: label to run, a pull request only for verified
+  work, no secret the agent can read (2026-12-28).** The Author chose
+  the Action as the next feature and agreed this design: an Action in
+  Certo's repository plus a workflow file to copy; started by the label
+  `certo` (only triage/write access can label, so strangers can't start
+  paid runs); model in a repository variable, key in a secret, a cost
+  cap per issue (default $2); `verified` work opens a pull request that
+  closes the issue, other work with changes a draft, no changes only a
+  comment. The issue text is untrusted and the agent has a shell, so:
+  no GitHub token in the agent's step (checkout without stored
+  credentials, the Action also removes any), and the key reaches Certo
+  through `--api-key-file`, deleted before the agent starts. Not through
+  the environment or `--api-key`: a process's starting environment and
+  command line stay readable by its children on Linux even after
+  `os.environ` is cleared. One model for now (model files with keys for
+  `--escalate` would need the same care). Goes into 0.2.8, unreleased.

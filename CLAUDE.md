@@ -122,9 +122,12 @@ Every change that adds a feature bumps the third digit of the version
 (`0.1.2` → `0.1.3`), in the same commit as the feature. Bug fixes and docs
 alone don't bump it. The first two digits change only when the user decides
 on a bigger release. Never reuse a number: PyPI rejects it, even if that
-version was deleted. A bump updates three places, which
-`tests/test_version.py` checks agree: `version` in `pyproject.toml`,
-`__version__` in `src/certo/__init__.py`, and `uv.lock` (run `uv lock`).
+version was deleted. A bump updates four places: `version` in
+`pyproject.toml`, `__version__` in `src/certo/__init__.py` and `uv.lock`
+(run `uv lock`), which `tests/test_version.py` checks agree, and the
+`certo-version` default in `action.yml` with the `@v` tag in
+`examples/certo-workflow.yml.example`, which `tests/test_github_action.py`
+checks.
 `certo --version` prints the result.
 
 ## Working style
