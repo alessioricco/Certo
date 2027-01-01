@@ -57,6 +57,12 @@ Not released yet.
 
 ## Fixed
 
+- **A command-line tool that needs arguments** failed Certo's check
+  that runs each Python program with no arguments when it printed its
+  usage line and exited 1, as many hand-written tools do; only exit 2
+  (argparse, click) passed. Exit 1 with a `usage:` line now passes too,
+  unless the output has a Python traceback. Found in the GitHub Action's
+  trial, where the failed check sent the agent after correct code.
 - **A time budget that ran out during a fix attempt** gave `stuck`: the
   budget cut the model's reply, and the run ended in an error state. It
   now gives `budget_exhausted`, after one more run of the checks, as when

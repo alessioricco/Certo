@@ -2619,3 +2619,11 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   command line stay readable by its children on Linux even after
   `os.environ` is cleared. One model for now (model files with keys for
   `--escalate` would need the same care). Goes into 0.2.8, unreleased.
+- **A program that stops with its usage line may exit 1 too**
+  (2027-01-01, supersedes the exit-2-only part of "A program that stops
+  with its usage line has started"). In the GitHub Action's trial a
+  correct hand-written tool printed `usage:` and exited 1; the check
+  failed it and the fix attempt went after correct code, the harm the
+  first decision was about. Exit 1 or 2 with a line starting `usage:`
+  passes; a Python traceback in the output fails it, so a crash after a
+  usage line is still a crash.

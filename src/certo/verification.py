@@ -304,9 +304,10 @@ class CheckSpec:
     # at all. `execute_check` returns this directly when set; `command`
     # must be None alongside it.
     precomputed: CheckOutcome | None = None
-    # Exit codes that, with a line starting `usage:` in the output, mean the
-    # program started and asked for arguments, so it passes: argparse and
-    # click exit 2 that way. Only for running a program with no arguments.
+    # Exit codes that, with a line starting `usage:` in the output and no
+    # Python traceback, mean the program started and asked for arguments,
+    # so it passes: argparse and click exit 2 that way, many hand-written
+    # tools exit 1. Only for running a program with no arguments.
     usage_exit_codes: tuple[int, ...] = ()
     # Counts the tests a successful run ran, from its output; 0 makes the
     # check "skipped", not "passed". For runners that succeed with no tests
@@ -316,6 +317,7 @@ class CheckSpec:
 
 _CHECK_TIMEOUT_SECONDS = 300
 _USAGE_LINE = re.compile(r"^usage:", re.IGNORECASE | re.MULTILINE)
+_TRACEBACK = "Traceback (most recent call last):"
 
 
 def execute_check(
@@ -398,7 +400,11 @@ def execute_check(
             summary=f"{spec.name} ran no tests: none were found, or every one was skipped",
             output=output[-4000:],
         )
-    if result.returncode in spec.usage_exit_codes and _USAGE_LINE.search(output):
+    if (
+        result.returncode in spec.usage_exit_codes
+        and _USAGE_LINE.search(output)
+        and _TRACEBACK not in output
+    ):
         return CheckOutcome(
             name=spec.name,
             command=command_str,
@@ -851,8 +857,10 @@ def _python_plan(root: str, state: PythonEnvState | None = None) -> list[CheckSp
                     cwd=root,
                     env=env_vars,
                     # A CLI that needs a subcommand rightly stops with its
-                    # usage line; that still proves it starts.
-                    usage_exit_codes=(2,),
+                    # usage line; that still proves it starts. argparse
+                    # exits 2, hand-written tools often 1 (seen live in the
+                    # GitHub Action's trial, 2026-12-28).
+                    usage_exit_codes=(1, 2),
                 )
             )
     return specs

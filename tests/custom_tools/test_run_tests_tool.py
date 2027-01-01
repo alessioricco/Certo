@@ -1040,22 +1040,44 @@ def test_a_cli_that_needs_a_subcommand_passes_the_program_run(tmp_path):
 @pytest.mark.parametrize(
     "code",
     [
-        # A crash that happens to print "usage:" first is still a crash.
-        "print('usage: x'); raise SystemExit(1)",
-        # Exit 2 with no usage line isn't argparse asking for arguments.
+        # A crash after printing "usage:" is still a crash.
+        "print('usage: x'); raise RuntimeError('boom')",
+        # Exit 2 with no usage line isn't a program asking for arguments.
         "import sys; print('boom', file=sys.stderr); sys.exit(2)",
+        # Nor is an exit code the check doesn't allow.
+        "print('usage: x'); raise SystemExit(3)",
     ],
 )
-def test_only_a_usage_line_with_exit_2_passes(tmp_path, code):
+def test_only_a_usage_line_with_an_allowed_exit_passes(tmp_path, code):
     spec = CheckSpec(
         name="python app.py",
         primary=False,
         command=[sys.executable, "-c", code],
         cwd=str(tmp_path),
-        usage_exit_codes=(2,),
+        usage_exit_codes=(1, 2),
     )
 
     assert execute_check(spec).status == "failed"
+
+
+def test_a_hand_written_cli_that_exits_1_with_its_usage_passes(tmp_path):
+    # Live 2026-12-28 (the GitHub Action's trial): a tool that printed
+    # "usage: textkit {slug TEXT | count FILE | stats FILE}" to stderr and
+    # exited 1 failed this check, and the fix attempt went after correct code.
+    (tmp_path / "textkit.py").write_text(
+        "import sys\n\n\ndef main(argv=None):\n"
+        "    args = sys.argv[1:] if argv is None else argv\n"
+        "    if not args:\n"
+        "        print('usage: textkit {slug TEXT | count FILE}', file=sys.stderr)\n"
+        "        return 1\n    return 0\n\n\n"
+        "if __name__ == '__main__':\n    raise SystemExit(main())\n"
+    )
+    plan = _python_plan_for(tmp_path, _state(tmp_path))
+    (spec,) = [s for s in plan if s.name == "python textkit.py"]
+
+    outcome = execute_check(spec)
+
+    assert (outcome.status, outcome.exit_code) == ("passed", 1), outcome.output
 
 
 def test_a_usage_exit_fails_a_check_that_doesnt_allow_it(tmp_path):

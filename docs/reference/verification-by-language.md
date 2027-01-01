@@ -96,8 +96,10 @@ failure. Other tools (flake8, pylint, pyright) are not run.
   program starts without crashing. It can't test menus or prompts, because
   nobody types anything. A program that crashes when input ends (an
   uncaught `EOFError`) fails this check. A command-line program that
-  needs arguments passes when it stops with its usage line and exit code
-  2, as `argparse` and `click` do: it started, and asked for arguments.
+  needs arguments passes when it stops with its usage line (a line that
+  starts with `usage:`) and exit code 2, as `argparse` and `click` do, or
+  exit code 1, as many hand-written tools do: it started, and asked for
+  arguments. A Python traceback in the output still fails it.
 
 ## Node in detail
 
