@@ -265,9 +265,13 @@ To ask about Certo itself, use `?` or `/ask`.
 
 ### The first time: choose a model
 
-When no model is set up (a new install, or a model with no key), the
-session doesn't stop with an error: it asks, in the input box. It starts
-from what this computer already has, in this order:
+The session starts with the setup, in the input box, when there is no
+[`config.json`](../reference/configuration.md#the-configuration-file-configjson)
+yet, or when no model works (a model with no key). If a model already
+works (set up with Certo 0.2, or exported in your shell), Ctrl-C leaves
+the setup and the session goes on with that model; the next session asks
+again, until the file exists. The setup starts from what this computer
+already has, in this order:
 
 1. your model from Certo 0.2, if you have one and no `config.json` yet:
    it is offered, and copied over on yes;

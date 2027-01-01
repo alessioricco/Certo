@@ -207,6 +207,14 @@ def printing_to(pane: OutputPane, ask: Callable[..., str]) -> Iterator[None]:
 
 
 def _setup_intro(state: SessionState) -> str:
+    if not state.setup_needed:
+        from .config_file import config_path
+
+        return (
+            f"\nNo configuration yet ({config_path()}). Setting it up now: a question "
+            "or two, saved for every folder. Ctrl-C leaves the setup, and the session "
+            f"goes on with {state.model}."
+        )
     if state.model:
         return f"\n{state.model} can't be used yet: {state.setup_needed}\nSetting it up now."
     return (
@@ -455,9 +463,10 @@ def run_screen(
             if show_header:
                 for line in header(state, color=color, width=output.get_size().columns):
                     actions.say(line)
-            if state.setup_needed:
-                # No model yet: the setup first, here, instead of an error at
-                # the first task. `first` runs when it ends well (session.py).
+            if state.setup_needed or state.no_config:
+                # No model yet, or no config.json: the setup first, here,
+                # instead of an error at the first task. `first` runs when
+                # a model works after it (session.py).
                 print(_setup_intro(state))
                 handle(state, "/setup", actions)
             elif first:

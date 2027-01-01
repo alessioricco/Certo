@@ -57,6 +57,8 @@ work. That is how it is judged: daily use, not the benchmark.
     model comes from it, not from the old `.env` settings file; the old
     file's other settings are still read until they have a place in the
     JSON. Setup offers to import an old file's model.
+- **Setup runs by itself** when there is no `config.json` yet (the
+  Author, 2027-01-01), even if a 0.2 model works; Ctrl-C leaves it.
 - **Setup follows what is already there:**
   1. an existing configuration, if there is one;
   2. otherwise an OpenAI or Anthropic key found in the environment,

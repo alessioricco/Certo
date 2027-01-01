@@ -515,6 +515,12 @@ def test_read_settings_says_why_no_task_can_run(monkeypatch, tmp_path):
     monkeypatch.setenv("CERTO_LLM_BASE_URL", "http://localhost:11434")
     session.read_settings(state)
     assert state.setup_needed == "" and state.model == "openai/some-model"
+    # A model works, but there is no config.json yet: the setup still comes first.
+    assert state.no_config
+    (tmp_path / "config" / "certo").mkdir(parents=True)
+    (tmp_path / "config" / "certo" / "config.json").write_text("{}")
+    session.read_settings(state)
+    assert not state.no_config
 
 
 # --- the header, files, the shell, /diff and /undo (0.2.7) -------------------

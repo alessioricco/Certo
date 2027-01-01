@@ -231,3 +231,47 @@ def test_tab_after_an_at_completes_the_file_and_the_task_gets_its_path(monkeypat
         threading.Thread(target=feed, daemon=True).start()
         assert session.run_loop(state, actions, input=pipe, output=DummyOutput()) == 0
     assert runs == [["explain source/app.py"]]
+
+
+def test_with_no_config_file_the_setup_comes_first_and_ctrl_c_keeps_the_model(monkeypatch):
+    """A model works (from the 0.2 settings), but there is no config.json:
+    the session starts with the setup; leaving it, the session goes on."""
+    from certo import quick_setup
+    from certo.init_cmd import Cancelled
+
+    state = session.SessionState(folder="/work", model="openai/old-model", no_config=True)
+
+    def fake_setup(prompter, again="certo init"):
+        try:
+            prompter.ask("Which model")
+        except Cancelled:
+            return False
+        return True
+
+    monkeypatch.setattr(quick_setup, "quick_setup", fake_setup)
+    monkeypatch.setattr(session, "read_settings", lambda st: None)
+    runs = []
+
+    def command(name, argv):
+        return 0 if session._setup(state) else 1
+
+    actions = session.Actions(
+        run=lambda argv, live: runs.append(argv), command=command, say=lambda _l: None
+    )
+    out = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", out)
+    with create_pipe_input() as pipe:
+
+        def feed():
+            _wait_for(lambda: state.live is not None and state.live.question)
+            pipe.send_text("\x03")  # Ctrl-C in the setup's question
+            _wait_for(lambda: state.live is None)
+            pipe.send_text("/quit\r")
+
+        threading.Thread(target=feed, daemon=True).start()
+        code = session.run_loop(state, actions, input=pipe, output=DummyOutput())
+    assert code == 0
+    printed = out.getvalue()
+    assert "No configuration yet (" in printed and "config.json" in printed
+    assert "the session goes on with openai/old-model" in printed
+    assert state.model == "openai/old-model" and not state.setup_needed

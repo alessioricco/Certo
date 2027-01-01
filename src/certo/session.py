@@ -162,6 +162,9 @@ class SessionState:
     # Why no task can run yet (no model, or no key for it); "" when one can.
     # The session then starts with the setup instead of waiting for a task.
     setup_needed: str = ""
+    # No config.json yet: the session starts with the setup too, even when
+    # a model from the 0.2 settings or the shell works (NEXT.md, slice 1).
+    no_config: bool = False
     # How the last run in this folder ended, for the header ("verified, 2 hours
     # ago: /resume continues it"); "" when there was none.
     last_here: str = ""
@@ -796,7 +799,8 @@ def session_main(
         if name != "setup":
             return command(name, argv)
         ok = _setup(state)
-        if ok and first:
+        # Left or failed, the first task still runs when a model works.
+        if (ok or not state.setup_needed) and first:
             # `certo -i "task"` with no model yet: the task, now that one is set.
             waiting, first[:] = list(first), []
             print(f"> {shlex.join(waiting)}")
@@ -940,8 +944,10 @@ def _diff_or_undo(
 def read_settings(state: SessionState) -> None:
     """The model, its list and the switches, as the settings say now."""
     from .config import ConfigError, defer_llm_check, load_config
+    from .config_file import config_path
 
     state.setup_needed = ""
+    state.no_config = not os.path.isfile(config_path())
     try:
         cfg = load_config()
     except ConfigError as exc:
