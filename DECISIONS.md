@@ -2673,3 +2673,15 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   `certo init`'s questions too, so both look the same. The setup ticks
   several providers and several models per provider; a refused key
   leaves that provider out instead of bringing the menu back.
+- **Next (0.3): local models by address, not by id; the setup edits what
+  is there; `/model` is a menu** (2027-01-01, the Author: "not everyone
+  knows their model id"). The setup's one menu lists the cloud
+  providers, Ollama (address only, Enter keeps localhost), a model server
+  at an address, and "another provider" (the only place an id is typed).
+  Enter skips every typed question. With a `config.json`, the setup first
+  shows its models, ticks their lines and models, reuses saved keys, and
+  writes the whole list back: unticked models are removed, only added
+  ones are tested, and unticking everything leaves the file as it was.
+  `/model` opens a menu of the file's models; the pick is saved as the
+  model in use (the shell's `CERTO_LLM_MODEL` still wins, so then it is
+  for the session only), and its last line opens the setup.

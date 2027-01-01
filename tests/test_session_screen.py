@@ -332,3 +332,67 @@ def test_the_setups_menus_are_drawn_over_the_prompt_and_answered_by_keys(monkeyp
     assert "Which providers? OpenAI, Anthropic, Gemini" in printed
     assert "Use which now? c" in printed
     assert "Leave?" not in printed  # left with Esc: no answer to keep
+
+
+def test_model_opens_a_menu_of_the_files_models_and_the_setup(monkeypatch, tmp_path):
+    import json
+
+    from certo import quick_setup
+    from certo.config import forget_settings_files
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    for name in ("CERTO_LLM_MODEL", "CERTO_LLM_API_KEY", "CERTO_LLM_BASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "certo" / "config.json"
+    path.parent.mkdir()
+    local = {"base_url": "http://localhost:11434"}
+    path.write_text(
+        json.dumps({"model": "ollama/a", "models": {"ollama/a": local, "ollama/b": local}})
+    )
+    forget_settings_files()
+    setups = []
+    monkeypatch.setattr(quick_setup, "quick_setup", lambda prompter, again="": setups.append(1))
+    state = session.SessionState(folder=str(tmp_path))
+    session.read_settings(state)
+    assert state.model == "ollama/a" and not state.no_config
+
+    def command(name, argv):
+        assert name == "model-menu"
+        return session._model_menu(state)
+
+    actions = session.Actions(run=lambda argv, live: None, command=command, say=print)
+    out = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", out)
+
+    def menu_open():
+        return state.live is not None and state.live.menu is not None
+
+    try:
+        with create_pipe_input() as pipe:
+
+            def feed():
+                pipe.send_text("/model\r")
+                _wait_for(menu_open)
+                pipe.send_text("2")  # ollama/b
+                _wait_for(lambda: state.live is None)
+                pipe.send_text("/model\r")
+                _wait_for(menu_open)
+                pipe.send_text("3")  # change models: the setup
+                _wait_for(lambda: state.live is None)
+                pipe.send_text("/quit\r")
+
+            threading.Thread(target=feed, daemon=True).start()
+            code = session.run_loop(state, actions, input=pipe, output=DummyOutput())
+    finally:
+        forget_settings_files()
+    assert code == 0
+    assert json.loads(path.read_text())["model"] == "ollama/b"
+    assert state.model == "ollama/b" and state.model_override == ""
+    assert setups == [1]
+    printed = out.getvalue()
+    assert (
+        "Which model? ollama/b" in printed
+        and "Model: ollama/b, saved as the one in use." in printed
+    )
+    assert "Which model? Change models" in printed

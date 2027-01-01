@@ -33,7 +33,16 @@ from dataclasses import dataclass, field
 from typing import TextIO
 
 from .config import ConfigError, forget_settings_files, load_settings_files, user_settings_path
-from .config_file import config_path, llm_values, read_config_file, save_model
+from .config_file import (
+    ConfigFile,
+    ModelEntry,
+    config_path,
+    entry_fields,
+    expand,
+    llm_values,
+    read_config_file,
+    replace_models,
+)
 from .provider_models import KeyRefused, ListError, list_models, usable
 from .init_cmd import (
     Cancelled,
@@ -55,8 +64,11 @@ OLLAMA_HERE = "http://localhost:11434"
 # How long one answer from a local model may take: it can need more than
 # the default 300 seconds to think.
 LOCAL_TIMEOUT_SECONDS = 1200
-ANOTHER = "Another provider (any LiteLLM model id)"
+OLLAMA = "Ollama (local models, no key)"
+SERVER = "A model server at an address (vLLM, LM Studio, llama.cpp...)"
+ANOTHER = "Another provider (advanced: a LiteLLM model id)"
 TYPE_ID = "Another model (type its id)"
+ADD_ONE = "Add one (type its LiteLLM id)"
 # The models shown at first in a provider's list; the rest one choice away.
 SHOWN_MODELS = 12
 
@@ -125,6 +137,33 @@ def _name(provider: Provider) -> str:
     return provider.label.split(" (", 1)[0]
 
 
+def _plural(count: int, word: str) -> str:
+    return f"{count} {word}{'s' if count != 1 else ''}"
+
+
+# --- What the menu lists ------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Item:
+    """A line of the setup's menu: a cloud provider, Ollama, a model
+    server at an address, or any LiteLLM id."""
+
+    kind: str  # "provider" | "ollama" | "server" | "other"
+    provider: Provider | None = None
+
+
+def group_of(model: str, providers: list[Provider]) -> Item:
+    """Which line of the menu a model of the file belongs to."""
+    prefix = model.split("/", 1)[0] if "/" in model else ""
+    if prefix in ("ollama", "ollama_chat"):
+        return Item("ollama")
+    if prefix == "hosted_vllm":
+        return Item("server")
+    provider = next((p for p in providers if p.id == prefix and p.key_env and p.model), None)
+    return Item("provider", provider) if provider else Item("other")
+
+
 def provider_menu(providers: list[Provider], env: Mapping[str, str]) -> list[tuple[Provider, str]]:
     """The cloud providers with the label each gets: those whose key is
     exported first, in the providers' order, then the others."""
@@ -133,6 +172,296 @@ def provider_menu(providers: list[Provider], env: Mapping[str, str]) -> list[tup
     return [(p, f"{_name(p)} (key found in {p.key_env})") for p in found] + [
         (p, _name(p)) for p in cloud if p not in found
     ]
+
+
+def setup_menu(
+    providers: list[Provider],
+    env: Mapping[str, str],
+    existing: dict[str, ModelEntry],
+    ollama_here: bool,
+) -> tuple[list[Item], list[str], set[int]]:
+    """The menu's items, their labels, and the ones ticked at first: the
+    lines the file already has models for; with no file yet, the
+    providers whose key is exported and Ollama when it runs here."""
+    counts: dict[Item, int] = {}
+    for model in existing:
+        item = group_of(model, providers)
+        counts[item] = counts.get(item, 0) + 1
+    items, labels, ticked = [], [], set()
+
+    def add(item: Item, label: str, tick: bool) -> None:
+        count = counts.get(item, 0)
+        if count:
+            label += f" · {_plural(count, 'model')} set up"
+        if count or tick:
+            ticked.add(len(items))
+        items.append(item)
+        labels.append(label)
+
+    for provider, label in provider_menu(providers, env):
+        found = (env.get(provider.key_env or "") or "").strip()
+        add(Item("provider", provider), label, bool(found) and not existing)
+    add(Item("ollama"), OLLAMA + (" · running on this computer" if ollama_here else ""), False)
+    if ollama_here and not existing:
+        ticked.add(len(items) - 1)
+    add(Item("server"), SERVER, False)
+    add(Item("other"), ANOTHER, False)
+    return items, labels, ticked
+
+
+# --- Keys ---------------------------------------------------------------------
+
+
+def _ask_key(
+    prompter: Prompter,
+    env: Mapping[str, str],
+    question: str = "Does this server need a key?",
+    optional: bool = True,
+) -> tuple[str | None, str | None]:
+    """How a key is kept: (as written in the file, the value to try it
+    with). The user chooses between the file and a variable; Enter on an
+    empty answer gives no key."""
+    options = [
+        *(["No key"] if optional else []),
+        "Type it: it is saved in the config file (readable only by you)",
+        "It is in an environment variable: the file names the variable",
+    ]
+    index = prompter.choose(question, options, 0) + (0 if optional else 1)
+    if index == 0:
+        return None, None
+    if index == 1:
+        key = prompter.secret("Key (hidden, Enter to skip)")
+        return (key or None), (key or None)
+    while True:
+        name = prompter.ask("Variable name (Enter to skip)").strip().lstrip("$").strip("{}")
+        if not name:
+            return None, None
+        value = (env.get(name) or "").strip()
+        if value:
+            return f"${{{name}}}", value
+        prompter.say(f"{name} isn't set in this shell. Export it first, or type another name.")
+
+
+def _saved_key(
+    entries: list[ModelEntry], path: str, env: Mapping[str, str]
+) -> tuple[str, str] | None:
+    """The key the file already has for these models: (as written, its
+    value), or None."""
+    for entry in entries:
+        if entry.api_key:
+            try:
+                return entry.api_key, expand(entry.api_key, env, path, "a saved key")
+            except ConfigError:
+                return None
+    return None
+
+
+# --- Choosing models ----------------------------------------------------------
+
+
+def _choose_models(
+    prompter: Prompter,
+    question: str,
+    models: list[str],
+    ticked: list[str],
+    type_default: str | None = None,
+) -> list[str]:
+    """Some of `models`: the first ones, all of them one choice away, or
+    ids typed. `ticked`: ticked at first (the first model when empty)."""
+    models = [*[m for m in ticked if m not in models], *models]
+    wanted = set(ticked) or {models[0]}
+    if any(models.index(m) >= SHOWN_MODELS for m in wanted):
+        shown = models  # a ticked model would be hidden
+    else:
+        shown = models[:SHOWN_MODELS]
+    more = [f"All {len(models)} models"] if len(models) > len(shown) else []
+    options = [*shown, *more, TYPE_ID]
+    picked = prompter.choose_many(question, options, {shown.index(m) for m in wanted})
+    listed, typed_at = shown, len(options) - 1
+    if more and len(shown) in picked:
+        again = {i for i in picked if i < len(shown)}
+        picked = prompter.choose_many(question, [*models, TYPE_ID], again)
+        listed, typed_at = models, len(models)
+    result = [listed[i] for i in picked if i < len(listed)]
+    if typed_at in picked:
+        typed = prompter.ask("Model id (Enter to skip)", type_default)
+        if typed:
+            result.append(typed)
+    return list(dict.fromkeys(result))
+
+
+def _provider_choices(
+    prompter: Prompter,
+    env: Mapping[str, str],
+    provider: Provider,
+    config: ConfigFile | None,
+    list_fn: Callable[[Provider, str], list[str]],
+) -> list[Choice]:
+    """A cloud provider's key (the file's, the environment's, or asked),
+    then the models it can use that the user ticks."""
+    say = prompter.say
+    name, key_env = _name(provider), provider.key_env or ""
+    mine = {
+        m: e
+        for m, e in (config.models.items() if config else ())
+        if group_of(m, [provider]).provider is provider
+    }
+    saved = _saved_key(list(mine.values()), config.path, env) if config else None
+    stored, value = saved if saved else (None, (env.get(key_env) or "").strip())
+    if not value:
+        where = f" Get one at {provider.key_url}" if provider.key_url else ""
+        say(f"Certo needs your {name} API key.{where}")
+        stored, value = _ask_key(prompter, env, f"Your {name} key:", optional=False)
+        if not value:
+            say(f"No key given, so {name} is left out. /setup can add it later.")
+            return []
+    try:
+        models = usable(provider, list_fn(provider, value))
+    except KeyRefused as exc:
+        whose = "the key you gave" if stored else f"the key in {key_env}"
+        say(f"{name} refused {whose} ({exc}), so it is left out. /setup can add it later.")
+        return []
+    except ListError as exc:
+        say(f"Couldn't read {name}'s list of models ({exc}).")
+        models = []
+    if not models and not mine:
+        typed = prompter.ask("Model (Enter to skip)", provider.model)
+        picked = [_with_prefix(provider, typed)] if typed else []
+    else:
+        picked = _choose_models(
+            prompter, f"Which {name} models?", models, list(mine), provider.model
+        )
+        picked = [_with_prefix(provider, m) for m in picked]
+    if not picked:
+        say(f"No {name} model chosen, so {name} is left out.")
+    return [Choice(model, f"{name}: {model}", api_key=stored) for model in picked]
+
+
+def _local_models(
+    prompter: Prompter,
+    kind: str,
+    address: str,
+    names: list[str],
+    mine: dict[str, ModelEntry],
+    stored_key: str | None,
+) -> list[Choice]:
+    """The models the user ticks among those a local server has."""
+    prefix = "ollama" if kind == "ollama" else "hosted_vllm"
+    ids = [f"{prefix}/{n}" for n in names]
+    ticked = [m for m in mine if m.startswith(prefix + "/")]
+    if not ticked and kind == "ollama":
+        ollama = next(p for p in load_providers() if p.id == "ollama")
+        ticked = [ids[_preferred_installed(ollama, names)]]
+    where = "Ollama" if kind == "ollama" else "the server"
+    picked = _choose_models(prompter, f"Which models on {where} at {address}?", ids, ticked)
+    return [
+        Choice(
+            m if "/" in m else f"{prefix}/{m}",
+            f"{m.split('/', 1)[-1]} at {address}",
+            base_url=address,
+            api_key=stored_key,
+            timeout_seconds=LOCAL_TIMEOUT_SECONDS,
+        )
+        for m in picked
+    ]
+
+
+def _server_choices(
+    prompter: Prompter,
+    env: Mapping[str, str],
+    kind: str,
+    config: ConfigFile | None,
+    fetch_server: Callable[[str, str | None], tuple[str, str, list[str]]],
+) -> list[Choice]:
+    """Ollama (`kind` "ollama") or a model server at an address: the
+    address (the file's, or Ollama's usual one, as the default), a key if
+    the server wants one, then its models to tick."""
+    say = prompter.say
+    wanted = "ollama" if kind == "ollama" else "server"
+    mine = {
+        m: e for m, e in (config.models.items() if config else ()) if group_of(m, []).kind == wanted
+    }
+    default = next((e.base_url for e in mine.values() if e.base_url), None)
+    if kind == "ollama":
+        default = default or OLLAMA_HERE
+        address = prompter.ask("Ollama's address (Enter for the one shown)", default)
+    else:
+        address = prompter.ask(
+            "The server's address, for example http://192.168.1.20:8001 (Enter to skip)",
+            default,
+        )
+    if not address:
+        say("No address given, so no model server is set up.")
+        return []
+    saved = _saved_key(list(mine.values()), config.path, env) if config else None
+    stored, key = saved if saved else (None, None)
+    try:
+        try:
+            found, at, names = fetch_server(address, key)
+        except NeedsKey:
+            if key:
+                raise
+            say("The server wants a key.")
+            stored, key = _ask_key(prompter, env)
+            if not key:
+                say("No key given, so the server is left out.")
+                return []
+            found, at, names = fetch_server(address, key)
+        else:
+            if found == "openai" and not saved:
+                stored, key = _ask_key(prompter, env)
+    except NeedsKey:
+        say("The server refused the key, so it is left out.")
+        return []
+    except ServerError as exc:
+        if kind == "ollama":
+            say(f"Ollama didn't answer at {address} ({exc}), so it is left out.")
+        else:
+            say(f"Nothing answered at {address} ({exc}), so the server is left out.")
+        say("Check the address.")
+        if kind == "ollama":
+            say("If Ollama runs on another machine, start it there with OLLAMA_HOST=0.0.0.0.")
+        return []
+    if not names:
+        say(f"The server at {at} has no models yet, so it is left out.")
+        return []
+    return _local_models(prompter, found, at, names, mine, stored)
+
+
+def _other_choices(prompter: Prompter, config: ConfigFile | None) -> list[Choice]:
+    """Any LiteLLM ids: the file's, kept or not, and one more typed."""
+    mine = {
+        m: e
+        for m, e in (config.models.items() if config else ())
+        if group_of(m, []).kind == "other"
+    }
+    # group_of with no providers calls every cloud id "other": keep only
+    # ids no provider of the menu takes.
+    providers = load_providers()
+    mine = {m: e for m, e in mine.items() if group_of(m, providers).kind == "other"}
+    kept: list[Choice] = []
+    add = True
+    if mine:
+        names = list(mine)
+        picked = prompter.choose_many(
+            "Which of these do you keep?", [*names, ADD_ONE], set(range(len(names)))
+        )
+        kept = [
+            Choice(n, n, mine[n].base_url, mine[n].api_key, mine[n].timeout_seconds)
+            for i, n in enumerate(names)
+            if i in picked
+        ]
+        add = len(names) in picked
+    if not add:
+        return kept
+    model = prompter.ask("LiteLLM model id, for example mistral/mistral-large (Enter to skip)")
+    if not model:
+        return kept
+    key = prompter.secret("Its API key (hidden, Enter to skip)") or None
+    base_url = prompter.ask("Its address, if it has one (Enter to skip)")
+    base_url = normalize_base_url(base_url) if base_url else None
+    timeout = LOCAL_TIMEOUT_SECONDS if base_url else None
+    return [*kept, Choice(model, model, base_url=base_url, api_key=key, timeout_seconds=timeout)]
 
 
 def _old_settings(path: str) -> Choice | None:
@@ -156,226 +485,21 @@ def _old_settings(path: str) -> Choice | None:
     )
 
 
-def _ask_key(
-    prompter: Prompter,
-    env: Mapping[str, str],
-    question: str = "Does this server need a key?",
-    optional: bool = True,
-) -> tuple[str | None, str | None]:
-    """How a key is kept: (as written in the file, the value to try it
-    with). The user chooses between the file and a variable."""
-    options = [
-        *(["No key"] if optional else []),
-        "Type it: it is saved in the config file (readable only by you)",
-        "It is in an environment variable: the file names the variable",
-    ]
-    index = prompter.choose(question, options, 0) + (0 if optional else 1)
-    if index == 0:
-        return None, None
-    if index == 1:
-        key = prompter.secret("Key (hidden)")
-        return (key or None), (key or None)
-    while True:
-        name = prompter.ask("Variable name (for example SERVER_API_KEY)").strip().lstrip("$")
-        name = name.strip("{}")
-        if not name:
-            return None, None
-        value = (env.get(name) or "").strip()
-        if value:
-            return f"${{{name}}}", value
-        prompter.say(f"{name} isn't set in this shell. Export it first, or type another name.")
+def describe_config(config: ConfigFile) -> list[str]:
+    """The file's models, one line each, the one in use marked."""
+    lines = []
+    for model, entry in config.models.items():
+        where = f" at {entry.base_url}" if entry.base_url else ""
+        mark = " (in use)" if model == config.model else ""
+        lines.append(f"  • {model}{where}{mark}")
+    return lines
 
 
-def _pick(prompter: Prompter, names: list[str], preferred: int, what: str) -> str:
-    if len(names) == 1:
-        return names[0]
-    return names[prompter.choose(f"Which {what}?", names, preferred)]
+def _entry(choice: Choice) -> dict:
+    return entry_fields(ModelEntry(choice.base_url, choice.api_key, choice.timeout_seconds))
 
 
-def _server_choice(
-    prompter: Prompter,
-    env: Mapping[str, str],
-    base_url: str,
-    fetch: Callable[[str, str | None], tuple[str, str, list[str]]],
-) -> Choice | None:
-    """The model to use on the server at `base_url`, or None (it said why)."""
-    key = stored = None
-    try:
-        try:
-            kind, address, names = fetch(base_url, None)
-        except NeedsKey:
-            prompter.say("The server wants a key.")
-            stored, key = _ask_key(prompter, env)
-            if not key:
-                return None
-            kind, address, names = fetch(base_url, key)
-        else:
-            if kind == "openai":
-                stored, key = _ask_key(prompter, env)
-    except NeedsKey:
-        prompter.say("The server refused the key.")
-        return None
-    except ServerError as exc:
-        prompter.say(f"No model server answered at {base_url} ({exc}). Check the address.")
-        return None
-    if not names:
-        prompter.say(f"The server at {address} has no models yet.")
-        return None
-    if kind == "ollama":
-        ollama = next(p for p in load_providers() if p.id == "ollama")
-        name = _pick(prompter, names, _preferred_installed(ollama, names), "installed model")
-        return Choice(
-            f"ollama/{name}",
-            f"{name} on Ollama at {address}",
-            base_url=address,
-            timeout_seconds=LOCAL_TIMEOUT_SECONDS,
-        )
-    name = _pick(prompter, names, 0, "model")
-    return Choice(
-        f"hosted_vllm/{name}",
-        f"{name} at {address}",
-        base_url=address,
-        api_key=stored,
-        timeout_seconds=LOCAL_TIMEOUT_SECONDS,
-    )
-
-
-def _local_choice(
-    prompter: Prompter,
-    env: Mapping[str, str],
-    fetch_ollama: Callable[[str], list[str]],
-    fetch_server: Callable[[str, str | None], tuple[str, str, list[str]]],
-    also: bool,
-) -> Choice | None:
-    """Step 3: a local model, or None."""
-    try:
-        here = fetch_ollama(OLLAMA_HERE)
-    except (OSError, ValueError):
-        here = []
-    options = []
-    if here:
-        options.append(f"Ollama on this computer ({len(here)} model{'s' * (len(here) != 1)})")
-    options += ["A model server at an address (Ollama, vLLM, LM Studio...)", "No"]
-    question = "Do you also use a local model?" if also else "Do you use a local model?"
-    index = prompter.choose(question, options, len(options) - 1 if also else 0)
-    if options[index] == "No":
-        return None
-    if here and index == 0:
-        ollama = next(p for p in load_providers() if p.id == "ollama")
-        name = _pick(prompter, here, _preferred_installed(ollama, here), "installed model")
-        return Choice(
-            f"ollama/{name}",
-            f"{name} on Ollama on this computer",
-            base_url=OLLAMA_HERE,
-            timeout_seconds=LOCAL_TIMEOUT_SECONDS,
-        )
-    address = prompter.ask("Address (for example http://192.168.1.20:11434)")
-    if not address:
-        return None
-    return _server_choice(prompter, env, address, fetch_server)
-
-
-def _choose_models(prompter: Prompter, provider: Provider, models: list[str]) -> list[str]:
-    """Some of the provider's models, the recommended one ticked: the
-    first ones, all of them one choice away, or ids typed."""
-    question = f"Which {_name(provider)} models?"
-    shown = models[:SHOWN_MODELS]
-    more = [f"All {len(models)} models"] if len(models) > len(shown) else []
-    options = [*shown, *more, TYPE_ID]
-    picked = prompter.choose_many(question, options, {0})
-    listed, typed_at = shown, len(options) - 1
-    if more and len(shown) in picked:
-        ticked = {i for i in picked if i < len(shown)}
-        picked = prompter.choose_many(question, [*models, TYPE_ID], ticked)
-        listed, typed_at = models, len(models)
-    result = [listed[i] for i in picked if i < len(listed)]
-    if typed_at in picked:
-        result.append(_with_prefix(provider, prompter.ask("Model id", provider.model)))
-    return list(dict.fromkeys(result))
-
-
-def _other_choice(prompter: Prompter) -> Choice | None:
-    """Any LiteLLM model id, with its key and address if it needs them."""
-    model = ""
-    while not model:
-        model = prompter.ask("LiteLLM model id (for example deepseek/deepseek-chat)")
-    key = prompter.secret("API key (hidden, Enter to skip)") or None
-    base_url = prompter.ask("Base URL (Enter to skip)")
-    base_url = normalize_base_url(base_url) if base_url else None
-    timeout = LOCAL_TIMEOUT_SECONDS if base_url else None
-    return Choice(model, model, base_url=base_url, api_key=key, timeout_seconds=timeout)
-
-
-def _provider_choices(
-    prompter: Prompter,
-    env: Mapping[str, str],
-    provider: Provider,
-    list_fn: Callable[[Provider, str], list[str]],
-) -> list[Choice]:
-    """A provider's key, then the models it can use that the user ticks."""
-    say = prompter.say
-    name, key_env = _name(provider), provider.key_env or ""
-    value = (env.get(key_env) or "").strip()
-    stored = None
-    if not value:
-        where = f" Get one at {provider.key_url}" if provider.key_url else ""
-        say(f"Certo needs your {name} API key.{where}")
-        stored, value = _ask_key(prompter, env, f"Your {name} key:", optional=False)
-        if not value:
-            say(f"No key given, so {name} is left out. /setup can add it later.")
-            return []
-    try:
-        models = usable(provider, list_fn(provider, value))
-    except KeyRefused as exc:
-        whose = f"the key in {key_env}" if stored is None else "the key you gave"
-        say(f"{name} refused {whose} ({exc}), so it is left out. /setup can add it later.")
-        return []
-    except ListError as exc:
-        say(f"Couldn't read {name}'s list of models ({exc}).")
-        models = []
-    if models:
-        picked = _choose_models(prompter, provider, models)
-    else:
-        picked = [_with_prefix(provider, prompter.ask("Model", provider.model))]
-    if not picked:
-        say(f"No {name} model chosen.")
-    return [Choice(model, f"{name}: {model}", api_key=stored) for model in picked]
-
-
-def _cloud_choices(
-    prompter: Prompter,
-    env: Mapping[str, str],
-    providers: list[Provider],
-    list_fn: Callable[[Provider, str], list[str]],
-) -> list[Choice]:
-    """Step 2: the cloud providers the user ticks (those with a key found
-    ticked already), and the models of each; [] for only a local model."""
-    menu = provider_menu(providers, env)
-    found = {i for i, (p, _l) in enumerate(menu) if (env.get(p.key_env or "") or "").strip()}
-    options = [label for _p, label in menu] + [ANOTHER]
-    picked = prompter.choose_many(
-        "Which model providers do you use? (none: only a local model)", options, found
-    )
-    chosen: list[Choice] = []
-    for index in picked:
-        if index == len(menu):
-            other = _other_choice(prompter)
-            if other is not None:
-                chosen.append(other)
-        else:
-            chosen += _provider_choices(prompter, env, menu[index][0], list_fn)
-    return chosen
-
-
-def _save(choice: Choice, path: str, use: bool) -> None:
-    save_model(
-        choice.model,
-        base_url=choice.base_url,
-        api_key=choice.api_key,
-        timeout_seconds=choice.timeout_seconds,
-        use=use,
-        path=path,
-    )
+# --- The setup ----------------------------------------------------------------
 
 
 def quick_setup(
@@ -390,9 +514,10 @@ def quick_setup(
     check: Callable[[Mapping[str, str] | None, TextIO], bool] = run_check,
     again: str = "certo init",
 ) -> bool:
-    """Ask for the models, save them in config.json (`path`), and test
-    them. True when the model in use is saved and its test call passed.
-    `again`: what to type to run the setup once more, for the messages."""
+    """Show the models set up, let the user tick and untick them, save
+    the list in config.json (`path`), and test the new ones. True when
+    the model in use works (its test call passed, or it was there
+    before). `again`: what to type to run the setup once more."""
     env = os.environ if env is None else env
     path = config_path() if path is None else path
     old_path = user_settings_path() if old_path is None else old_path
@@ -401,24 +526,48 @@ def quick_setup(
     say = prompter.say
     chosen: list[Choice] = []
     try:
-        existing = read_config_file(path)
-        old = _old_settings(old_path) if existing is None else None
+        config = read_config_file(path)
+        old = _old_settings(old_path) if config is None else None
         if old is not None and prompter.confirm(f"Use your model from Certo 0.2? {old.label}"):
             chosen.append(old)
         if not chosen:
-            chosen += _cloud_choices(prompter, env, providers, list_provider_models)
-            local = _local_choice(prompter, env, fetch_ollama, fetch_server, bool(chosen))
-            if local is not None:
-                chosen.append(local)
+            existing = dict(config.models) if config else {}
+            if config is not None and existing:
+                say(f"Your models now ({path}):")
+                for line in describe_config(config):
+                    say(line)
+                say("Tick or untick below to change them.")
+            try:
+                ollama_here = bool(fetch_ollama(OLLAMA_HERE))
+            except (OSError, ValueError):
+                ollama_here = False
+            items, labels, ticked = setup_menu(providers, env, existing, ollama_here)
+            picked = prompter.choose_many(
+                "Which models do you use? Cloud providers and local ones", labels, ticked
+            )
+            for index in picked:
+                item = items[index]
+                if item.kind == "provider" and item.provider is not None:
+                    chosen += _provider_choices(
+                        prompter, env, item.provider, config, list_provider_models
+                    )
+                elif item.kind in ("ollama", "server"):
+                    chosen += _server_choices(prompter, env, item.kind, config, fetch_server)
+                else:
+                    chosen += _other_choices(prompter, config)
+        chosen = list({c.model: c for c in chosen}.values())
         if not chosen:
-            say(f"No model was chosen, so nothing was saved. To try again: {again}")
+            kept = " Your configuration is unchanged." if config is not None else ""
+            say(f"No model was chosen, so nothing was saved.{kept} To try again: {again}")
             return False
-        in_use = chosen[0]
+        current = config.model if config is not None else None
+        in_use = next((c for c in chosen if c.model == current), chosen[0])
         if len(chosen) > 1:
+            labels = [c.label + (" (in use now)" if c.model == current else "") for c in chosen]
             index = prompter.choose(
                 "Which one do you want to use now? (/model switches)",
-                [c.label for c in chosen],
-                0,
+                labels,
+                chosen.index(in_use),
             )
             in_use = chosen[index]
     except Cancelled:
@@ -428,20 +577,22 @@ def quick_setup(
         say(f"Error: {exc}")
         return False
 
+    before = set(config.models) if config is not None else set()
     try:
-        for choice in chosen:
-            _save(choice, path, use=choice is in_use)
-        config = read_config_file(path)
+        replace_models({c.model: _entry(c) for c in chosen}, in_use.model, path)
+        saved = read_config_file(path)
     except (ConfigError, OSError) as exc:
         say(f"Error: couldn't save the settings: {exc}")
         return False
-    say(f"Saved in {path}")
+    removed = sorted(before - {c.model for c in chosen})
+    say(f"Saved in {path}" + (f" (removed: {', '.join(removed)})" if removed else ""))
     if env is os.environ:
         forget_settings_files()  # the next run reads the file again
         _say_what_wins(in_use.model, say)
     ok = True
-    for choice in [in_use, *(c for c in chosen if c is not in_use)]:
-        values = {"CERTO_LLM_MODEL": choice.model, **llm_values(config, env, choice.model)}
+    new = [c for c in chosen if c.model not in before]
+    for choice in sorted(new, key=lambda c: c is not in_use):
+        values = {"CERTO_LLM_MODEL": choice.model, **llm_values(saved, env, choice.model)}
         passed = check(values, prompter.out)
         ok = ok and (passed or choice is not in_use)
         if not passed:

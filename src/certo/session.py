@@ -63,7 +63,7 @@ COMMANDS: tuple[Command, ...] = (
     Command("/rollback", "N", "go back to checkpoint N (asks first)"),
     Command("/check", "", "test that the model works, with one small call"),
     Command("/setup", "", "choose the model Certo uses, and save it for all projects"),
-    Command("/model", "[NAME|N|default]", "list your models, or use one for the next tasks"),
+    Command("/model", "[NAME|N|default]", "choose your model from a menu, or change your models"),
     Command("/mode", "manual|auto|escalate", "the model mode"),
     Command("/effort", "default|low|medium|high", "the reasoning effort"),
     Command("/clear", "", "clear the screen"),
@@ -630,6 +630,9 @@ def _model_command(state: SessionState, rest: str, actions: Actions) -> None:
     from .named_models import is_model_id, unknown_name_message
 
     if not rest:
+        if _has_config_models():
+            actions.command("model-menu", [])  # drawn in the command's thread
+            return
         for line in model_list_lines(state):
             actions.say(line)
         return
@@ -650,6 +653,62 @@ def _model_command(state: SessionState, rest: str, actions: Actions) -> None:
     if state.mode != "manual":
         state.set_mode("manual")
     actions.say(f"Model for the next tasks: {rest}.")
+
+
+CHANGE_MODELS = "Change models: add, remove, or another provider (setup)"
+
+
+def _has_config_models() -> bool:
+    from .config import ConfigError
+    from .config_file import read_config_file
+
+    try:
+        config = read_config_file()
+    except ConfigError:
+        return False
+    return config is not None and bool(config.models)
+
+
+def _model_menu(state: SessionState) -> int:
+    """`/model` with a config.json, in the command's thread: a menu of
+    its models, the one in use marked, and the setup as its last line.
+    The model picked becomes the one in use, saved in the file."""
+    from .config import forget_settings_files
+    from .config_file import use_model
+    from .init_cmd import Cancelled
+    from .menus import Pick
+
+    live = state.live
+    if live is None:
+        for line in model_list_lines(state):
+            print(line)
+        return 0
+    names = [c.name for c in state.models]
+    current = state.model_override or state.model
+    width = max((len(n) for n in names), default=0)
+    options = [
+        f"{c.name:<{width}}  {c.where}" + ("  ✔ in use" if c.name == current else "")
+        for c in state.models
+    ]
+    position = names.index(current) if current in names else 0
+    try:
+        index = live.pick(Pick("Which model?", [*options, CHANGE_MODELS], position=position))
+    except Cancelled:
+        print("The model is unchanged.")
+        return 0
+    if index == len(names):
+        return 0 if _setup(state) else 1
+    model = names[index]
+    use_model(model)
+    forget_settings_files()
+    read_settings(state)
+    # The shell's CERTO_LLM_MODEL still comes first: the pick is then for
+    # this session's tasks.
+    state.model_override = "" if state.model == model else model
+    if state.mode != "manual":
+        state.set_mode("manual")
+    print(f"Model: {model}, saved as the one in use.")
+    return 0
 
 
 def _run(state: SessionState, argv: list[str], actions: Actions) -> None:
@@ -822,6 +881,8 @@ def session_main(
             return _shell(state, argv[0])
         if name in ("diff", "undo"):
             return _diff_or_undo(state, name, argv, command)
+        if name == "model-menu":
+            return _model_menu(state)
         if name != "setup":
             return command(name, argv)
         ok = _setup(state)

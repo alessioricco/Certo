@@ -175,7 +175,7 @@ The commands:
 | `/rollback N` | Go back to checkpoint `N` (asks first). |
 | `/check` | Test that the model works, with one small call (`certo check`). |
 | `/setup` | Choose the models Certo uses, and save them in `config.json` for all folders ([below](#the-first-time-choose-a-model)). |
-| `/model` | List your models (those of `config.json`, else those enabled in `models.yaml`), numbered, the one the next tasks use marked. |
+| `/model` | Choose your model from a menu of those in `config.json`, or change your models (its last line opens the setup). With no `config.json`, lists the models `models.yaml` enables. |
 | `/model NAME`, `/model N` | Use this model for the next tasks: a name from the list (Tab completes it), its number, or a LiteLLM id (`provider/model`). |
 | `/model default` | Back to the configured model (`CERTO_LLM_MODEL`). |
 | `/mode manual\|auto\|escalate` | Set the mode, as Ctrl+T. |
@@ -194,11 +194,14 @@ Your models (now: claude-haiku-5-5):
 /model NAME or /model N uses one for the next tasks; /model default goes back to the configured one (claude-haiku-5-5).
 ```
 
-The list comes from
-[`config.json`](../reference/configuration.md#the-configuration-file-configjson)
-when it has models; then each is named by its model id, and choosing one
-brings its key, address and timeout from the file. Without it, the list
-is the models `models.yaml` enables: a name brings its whole entry, so
+With a
+[`config.json`](../reference/configuration.md#the-configuration-file-configjson),
+`/model` alone opens a menu of its models, the one in use marked. The
+one you pick becomes the one in use, saved in the file, with its own key,
+address and timeout. The menu's last line, "Change models", opens the
+setup. During a run, `/model` prints the list instead. `/model NAME` and
+`/model N` still pick one for the next tasks only. Without `config.json`,
+`/model` lists the models `models.yaml` enables: a name brings its whole entry, so
 `/model qwen4-35b-local` runs on the server that entry names. A name that isn't in the list is refused, and the model
 stays as it was: `'qwen4-35b' isn't one of your models. Did you mean
 qwen4-35b-local? The model is unchanged.` Choosing a model switches the
@@ -275,21 +278,11 @@ already has, in this order:
 
 1. your model from Certo 0.2, if you have one and no `config.json` yet:
    it is offered, and copied over on yes;
-2. the cloud providers you use, ticked in one menu: those whose key is
+2. otherwise one menu with every kind of model, cloud and local. What
+   this computer already has comes ticked: a provider whose key is
    exported in your shell (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
-   `GEMINI_API_KEY` and the others `certo init` knows) come ticked
-   already, marked `key found in ...`. For each provider ticked, Certo
-   asks for a key when none was found: typed (hidden: never shown on
-   screen, in the transcript or in the input history) or the name of the
-   variable that holds it. Then it asks the provider which models that
-   key can use, and lists the ones it can work with (chat models that
-   can call tools), the recommended one ticked. Tick as many as you
-   like. A key the provider refuses is said at once, and that provider
-   is left out. "Another provider" takes any LiteLLM model id;
-3. then a local model: [Ollama](ollama-and-local-models.md) on this
-   computer, when it runs with a model installed, or a model server at an
-   address you give (Ollama, or an OpenAI-compatible server such as vLLM
-   or LM Studio).
+   `GEMINI_API_KEY` and the others `certo init` knows), and Ollama when
+   it runs here.
 
 The questions are menus, drawn above the input box as Claude Code draws
 its own: ↑↓ move, a number goes to its line, Space ticks, Enter
@@ -297,24 +290,57 @@ confirms, Esc leaves the setup. In a menu with one answer, a number
 answers at once.
 
 ```text
-Which model providers do you use? (none: only a local model)
-  1. [✔] OpenAI (key found in OPENAI_API_KEY)
-❯ 2. [✔] Anthropic
+Which models do you use? Cloud providers and local ones
+❯ 1. [✔] OpenAI (key found in OPENAI_API_KEY)
+  2. [ ] Anthropic
   3. [ ] Google Gemini
   4. [ ] DeepSeek
   5. [ ] Kimi
   6. [ ] MiniMax
-  7. [ ] Another provider (any LiteLLM model id)
+  7. [✔] Ollama (local models, no key) · running on this computer
+  8. [ ] A model server at an address (vLLM, LM Studio, llama.cpp...)
+  9. [ ] Another provider (advanced: a LiteLLM model id)
 Space to select · Enter to confirm · ↑↓ to move · Esc to cancel
 ```
 
-Each answer stays in the transcript as one line (`Which model providers
-do you use? ... OpenAI (key found in OPENAI_API_KEY), Anthropic`). When
-you have set up more than one model, the last question is which one to
-use now; `/model` switches later. Then:
+Then, for each line ticked:
+
+- **A cloud provider:** its key, when none was found: typed (hidden:
+  never shown on screen, in the transcript or in the input history) or
+  the name of the variable that holds it. Then Certo asks the provider
+  which models that key can use, and lists the ones it can work with
+  (chat models that can call tools), the recommended one ticked. Tick
+  as many as you like. A key the provider refuses is said at once, and
+  that provider is left out.
+- **Ollama:** only its address (Enter keeps `http://localhost:11434`;
+  type another machine's if it runs there). Certo lists the models
+  installed there to tick. No model id to know.
+- **A model server at an address:** its address, and whether it needs a
+  key. Certo asks the server for its models and lists them.
+- **Another provider:** any LiteLLM model id, for a provider not in the
+  list. Only here do you type an id.
+
+Enter on an empty answer skips a question: no address, no key, no id.
+
+Each answer stays in the transcript as one line. When you have more
+than one model, the last question is which one to use now; `/model`
+switches later. Then:
 
 ```text
 Saved in /home/me/.config/certo/config.json
+```
+
+**Changing your models later.** `/setup` (or `/model`, then its last
+line) shows what the file has, then the same menu with your models
+ticked: tick a provider or a model to add it, untick it to remove it.
+A key already in the file is used again, not asked. Only the models you
+add get a test call. Unticking everything changes nothing.
+
+```text
+Your models now (/home/me/.config/certo/config.json):
+  • anthropic/claude-sonnet-5-5 (in use)
+  • ollama/qwen4:35b-a3b-q4_K_M at http://localhost:11434
+Tick or untick below to change them.
 ```
 
 A long list shows the newest 12 first, with the whole list one choice

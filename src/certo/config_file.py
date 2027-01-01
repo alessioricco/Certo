@@ -228,3 +228,28 @@ def use_model(model: str, path: str | None = None) -> str:
     data.pop("model", None)
     _write_private(path, json.dumps({"model": model, **data}, indent=2) + "\n")
     return path
+
+
+def replace_models(models: dict[str, dict], model: str, path: str | None = None) -> str:
+    """Make `models` (id → its settings, as written in the file) the
+    file's whole list, with `model` in use. The file's other fields are
+    kept. Returns the file's path."""
+    path = config_path() if path is None else path
+    existing = read_config_file(path)
+    data = dict(existing.data) if existing else {}
+    data.pop("model", None)
+    data["models"] = models
+    _write_private(path, json.dumps({"model": model, **data}, indent=2) + "\n")
+    return path
+
+
+def entry_fields(entry: ModelEntry) -> dict:
+    """An entry as the file writes it: only the fields it has."""
+    fields: dict = {}
+    if entry.base_url:
+        fields["base_url"] = entry.base_url
+    if entry.api_key:
+        fields["api_key"] = entry.api_key
+    if entry.timeout_seconds is not None:
+        fields["timeout_seconds"] = entry.timeout_seconds
+    return fields
