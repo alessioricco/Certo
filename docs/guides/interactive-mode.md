@@ -275,59 +275,45 @@ already has, in this order:
 
 1. your model from Certo 0.2, if you have one and no `config.json` yet:
    it is offered, and copied over on yes;
-2. a cloud provider, from one menu: the providers whose key is exported
-   in your shell (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`
-   and the others `certo init` knows) come first, marked `key found in
-   ...`, then the others. For one with no key found, you type the key
-   (hidden: never shown on screen, in the transcript or in the input
-   history) or name the variable that holds it. Certo then asks the
-   provider which models that key can use, and lists the ones it can
-   work with (chat models that can call tools), the recommended one
-   first. A key the provider refuses is said at once, and the menu comes
-   back. "Another provider" takes any LiteLLM model id;
+2. the cloud providers you use, ticked in one menu: those whose key is
+   exported in your shell (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
+   `GEMINI_API_KEY` and the others `certo init` knows) come ticked
+   already, marked `key found in ...`. For each provider ticked, Certo
+   asks for a key when none was found: typed (hidden: never shown on
+   screen, in the transcript or in the input history) or the name of the
+   variable that holds it. Then it asks the provider which models that
+   key can use, and lists the ones it can work with (chat models that
+   can call tools), the recommended one ticked. Tick as many as you
+   like. A key the provider refuses is said at once, and that provider
+   is left out. "Another provider" takes any LiteLLM model id;
 3. then a local model: [Ollama](ollama-and-local-models.md) on this
    computer, when it runs with a model installed, or a model server at an
    address you give (Ollama, or an OpenAI-compatible server such as vLLM
    or LM Studio).
 
+The questions are menus, drawn above the input box as Claude Code draws
+its own: ↑↓ move, a number goes to its line, Space ticks, Enter
+confirms, Esc leaves the setup. In a menu with one answer, a number
+answers at once.
+
 ```text
-Which model provider do you use?
-  1. OpenAI
-  2. Anthropic
-  3. Google Gemini
-  4. DeepSeek
-  5. Kimi
-  6. MiniMax
-  7. Another provider (any LiteLLM model id)
-  8. None: I use only a local model
-Choice [1]: 2
-Certo needs your Anthropic API key. Get one at https://platform.claude.com/settings/keys
-Your Anthropic key:
-  1. Type it: it is saved in the config file (readable only by you)
-  2. It is in an environment variable: the file names the variable
-Choice [1]: 1
-Key (hidden): (hidden)
-Which Anthropic model?
-  1. anthropic/claude-sonnet-5-5
-  2. anthropic/claude-opus-5-5
-  3. anthropic/claude-sonnet-5
-  4. Another model (type its id)
-Choice [1]:
-Do you also use a local model?
-  1. A model server at an address (Ollama, vLLM, LM Studio...)
-  2. No
-Choice [2]: 1
-Address (for example http://192.168.1.20:11434): 192.168.1.20:8001
-Does this server need a key?
-  1. No key
-  2. Type it: it is saved in the config file (readable only by you)
-  3. It is in an environment variable: the file names the variable
-Choice [1]: 3
-Variable name (for example SERVER_API_KEY): SERVER_KEY
-Which one do you want to use now? (/model switches)
-  1. Anthropic: anthropic/claude-sonnet-5-5
-  2. qwen4 at http://192.168.1.20:8001/v1
-Choice [1]: 1
+Which model providers do you use? (none: only a local model)
+  1. [✔] OpenAI (key found in OPENAI_API_KEY)
+❯ 2. [✔] Anthropic
+  3. [ ] Google Gemini
+  4. [ ] DeepSeek
+  5. [ ] Kimi
+  6. [ ] MiniMax
+  7. [ ] Another provider (any LiteLLM model id)
+Space to select · Enter to confirm · ↑↓ to move · Esc to cancel
+```
+
+Each answer stays in the transcript as one line (`Which model providers
+do you use? ... OpenAI (key found in OPENAI_API_KEY), Anthropic`). When
+you have set up more than one model, the last question is which one to
+use now; `/model` switches later. Then:
+
+```text
 Saved in /home/me/.config/certo/config.json
 ```
 

@@ -80,6 +80,10 @@ KEYS = (
 )
 
 
+# What the screen answers a menu with when Esc leaves it.
+ESCAPE = "\x1b"
+
+
 class LiveRun:
     """A run working in its thread: what the status line shows, its
     questions to the prompt, and its cancel token."""
@@ -99,6 +103,7 @@ class LiveRun:
         self.cancel = threading.Event()
         self.question = ""  # a question of the run's, waiting at the prompt
         self.secret = False  # the question's answer is typed hidden (an API key)
+        self.menu: Any = None  # menus.Pick waiting for an answer, drawn over the prompt
         # (project folder, checkpoint number): the files as this run found
         # them, set when it ends, for /diff and /undo.
         self.undo_point: tuple[str, int] | None = None
@@ -132,13 +137,34 @@ class LiveRun:
             raise RunCancelled()
         return answer
 
+    def pick(self, menu: Any) -> int | list[int]:
+        """In the run's thread: draw `menu` (menus.Pick) over the prompt
+        and wait until it is answered. Esc raises init_cmd.Cancelled; a
+        stopped run raises `RunCancelled`."""
+        from .cancel import RunCancelled
+        from .init_cmd import Cancelled
+
+        self.menu = menu
+        if self.cancel.is_set():
+            self.menu = None
+            raise RunCancelled()
+        self._refresh()
+        answer = self._answers.get()
+        self.menu = None
+        self._refresh()
+        if answer is None:
+            raise RunCancelled()
+        if answer == ESCAPE:
+            raise Cancelled()
+        return menu.result()
+
     def answer(self, text: str | None) -> None:
         self._answers.put(text)
 
     def stop(self) -> None:
         """Stop the run after its current step, and any question it asks."""
         self.cancel.set()
-        if self.question:
+        if self.question or self.menu is not None:
             self.answer(None)
 
     def model_now(self) -> str:
@@ -999,14 +1025,21 @@ def _setup(state: SessionState) -> bool:
     import builtins
     import getpass
 
-    from .init_cmd import Prompter
+    from .init_cmd import Cancelled, Prompter
     from .quick_setup import quick_setup
+
+    def pick(menu):
+        live = state.live
+        if live is None:  # no screen to draw on
+            raise Cancelled()
+        return live.pick(menu)
 
     prompter = Prompter(
         # Looked up when called: the screen put its own in their place.
         input_fn=lambda prompt: builtins.input(prompt),
         secret_fn=lambda prompt: getpass.getpass(prompt),
         menus=False,
+        pick_fn=pick,
     )
     ok = quick_setup(prompter, again="/setup")
     read_settings(state)

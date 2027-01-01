@@ -32,6 +32,7 @@ from collections.abc import Callable, Iterator, Sequence
 from typing import Any
 
 from .session import (
+    ESCAPE,
     Actions,
     LiveRun,
     SessionState,
@@ -242,7 +243,14 @@ def run_screen(
     from prompt_toolkit.filters import Condition
     from prompt_toolkit.history import FileHistory, InMemoryHistory
     from prompt_toolkit.key_binding import KeyBindings
-    from prompt_toolkit.layout import Float, FloatContainer, HSplit, Layout, Window
+    from prompt_toolkit.layout import (
+        ConditionalContainer,
+        Float,
+        FloatContainer,
+        HSplit,
+        Layout,
+        Window,
+    )
     from prompt_toolkit.layout.controls import BufferControl, FormattedTextControl
     from prompt_toolkit.layout.dimension import Dimension
     from prompt_toolkit.layout.menus import CompletionsMenu
@@ -256,6 +264,7 @@ def run_screen(
     from prompt_toolkit.styles import Style
     from prompt_toolkit.widgets import Frame
 
+    from .menus import PICK_STYLE
     from .style import use_color
 
     pane = OutputPane()
@@ -310,7 +319,28 @@ def run_screen(
             print(f"Error: {exc}")
         return False  # clears the box
 
+    def current_menu():
+        live = state.live
+        return live.menu if live is not None else None
+
+    menu_open = Condition(lambda: current_menu() is not None)
+
+    def menu_lines() -> list[tuple[str, str]]:
+        menu = current_menu()
+        return menu.lines() if menu is not None else []
+
+    def menu_answered(text: str | None) -> None:
+        """Keep the question and its answer in the transcript, then answer."""
+        menu, live = current_menu(), state.live
+        if menu is None or live is None:
+            return
+        if text != ESCAPE:
+            print(f"{menu.question} {menu.answer_text()}")
+        live.answer(text)
+
     buffer = Buffer(
+        # Typing goes nowhere while a menu waits: its keys answer it.
+        read_only=menu_open,
         multiline=False,
         completer=SlashCompleter(),
         complete_while_typing=True,
@@ -345,6 +375,15 @@ def run_screen(
     body = HSplit(
         [
             Window(PaneControl(), wrap_lines=True),
+            ConditionalContainer(
+                Window(
+                    FormattedTextControl(menu_lines),
+                    wrap_lines=True,
+                    dont_extend_height=True,
+                    always_hide_cursor=True,
+                ),
+                filter=menu_open,
+            ),
             Frame(input_window),
             Window(FormattedTextControl(status), height=2),
         ]
@@ -355,6 +394,34 @@ def run_screen(
     )
 
     keys = KeyBindings()
+
+    # A menu waiting for an answer (the setup's) takes the keys first.
+    @keys.add("up", filter=menu_open, eager=True)
+    def _menu_up(event) -> None:
+        current_menu().move(-1)
+
+    @keys.add("down", filter=menu_open, eager=True)
+    def _menu_down(event) -> None:
+        current_menu().move(1)
+
+    @keys.add(" ", filter=menu_open, eager=True)
+    def _menu_space(event) -> None:
+        current_menu().toggle()
+
+    @keys.add("enter", filter=menu_open, eager=True)
+    def _menu_enter(event) -> None:
+        menu_answered("")
+
+    @keys.add("escape", filter=menu_open, eager=True)
+    def _menu_escape(event) -> None:
+        menu_answered(ESCAPE)
+
+    for number in range(1, 10):
+
+        @keys.add(str(number), filter=menu_open, eager=True)
+        def _menu_digit(event, number=number) -> None:
+            if current_menu().digit(number):
+                menu_answered("")
 
     @keys.add("s-tab")
     def _ask(event) -> None:
@@ -409,6 +476,7 @@ def run_screen(
                 "status.keys": "bg:#262626 #8a8a8a",
                 "frame.border": "#5f87af",
                 "prompt": "bold",
+                **PICK_STYLE,
             }
         ),
         full_screen=True,

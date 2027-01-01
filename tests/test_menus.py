@@ -60,7 +60,7 @@ def test_the_drawing_marks_the_cursor_and_the_choices():
 
 
 def test_prompter_uses_menus_only_when_told_or_on_a_real_terminal(monkeypatch):
-    monkeypatch.setattr(menus, "choose", lambda question, options, default=0: 1)
+    monkeypatch.setattr(menus, "pick", lambda state: 1)
 
     assert Prompter(menus=True).choose("Pick", ["a", "b"]) == 1
     # Injected input (tests, scripts): numbered questions.
@@ -71,7 +71,7 @@ def test_ctrl_c_in_a_menu_cancels(monkeypatch):
     def interrupted(*_a, **_k):
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(menus, "choose", interrupted)
+    monkeypatch.setattr(menus, "pick", interrupted)
     with pytest.raises(Cancelled):
         Prompter(menus=True).confirm("Sure?")
 
@@ -207,3 +207,76 @@ def test_with_no_model_yet_the_docs_link_is_given(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "certo ask needs a model, and none is set up yet" in out
     assert menus.DOCS_URL in out
+
+
+# --- the pick menu, as in Claude Code ------------------------------------------
+
+
+def test_pick_draws_numbers_and_the_pointer_on_the_current_line():
+    state = menus.Pick("Which?", ["OpenAI", "Anthropic"], position=1)
+    text = "".join(fragment for _style, fragment in state.lines())
+    assert text.startswith("Which?\n")
+    assert "  1. OpenAI\n" in text and "❯ 2. Anthropic\n" in text
+    assert menus.PICK_HELP in text
+
+
+def test_pick_arrows_wrap_and_a_number_answers_a_one_answer_menu():
+    state = menus.Pick("Which?", ["a", "b", "c"])
+    state.move(-1)
+    assert state.position == 2
+    state.move(1)
+    assert state.position == 0
+    assert state.digit(9) is False and state.position == 0  # no option 9
+    assert state.digit(2) is True and state.result() == 1
+    assert state.answer_text() == "b"
+
+
+def test_pick_many_ticks_with_space_and_numbers():
+    state = menus.Pick("Which?", ["a", "b", "c"], many=True, checked={0})
+    state.move(1)
+    state.toggle()
+    assert state.digit(1) is False  # a number ticks, it doesn't answer
+    assert state.result() == [1]
+    text = "".join(fragment for _style, fragment in state.lines())
+    assert "❯ 1. [ ] a\n" in text and "  2. [✔] b\n" in text
+    assert menus.PICK_MANY_HELP in text
+    assert state.answer_text() == "b"
+    state.move(1)
+    state.toggle()
+    assert state.answer_text() == "none"
+
+
+def test_pick_on_a_terminal(monkeypatch):
+    assert _press(DOWN + ENTER, menus.pick, menus.Pick("Which?", ["a", "b"])) == 1
+    assert _press("2", menus.pick, menus.Pick("Which?", ["a", "b", "c"])) == 1
+    many = menus.Pick("Which?", ["a", "b", "c"], many=True)
+    assert _press(" " + DOWN + DOWN + " " + ENTER, menus.pick, many) == [0, 2]
+    with pytest.raises(KeyboardInterrupt):
+        _press("\x1b", menus.pick, menus.Pick("Which?", ["a"]))
+
+
+def test_prompter_choose_many_numbered_and_drawn():
+    answers = iter(["", "5", "1,3", "0"])
+    out = []
+    prompter = Prompter(input_fn=lambda p: next(answers), out=None, menus=False)
+    prompter.say = out.append
+    assert prompter.choose_many("Which?", ["a", "b", "c"], {1}) == [1]  # Enter: the ticked
+    assert prompter.choose_many("Which?", ["a", "b", "c"], set()) == [0, 2]  # 5, then 1,3
+    assert "Please enter numbers from 1 to 3, or 0 for none." in out
+    assert prompter.choose_many("Which?", ["a", "b", "c"], {0}) == []
+
+    drawn = []
+
+    def pick(state):
+        drawn.append(state)
+        if state.question == "Leave?":
+            raise Cancelled()
+        return [0, 2] if state.many else 1
+
+    prompter = Prompter(input_fn=lambda p: "", menus=False, pick_fn=pick)
+    assert prompter.choose_many("Which?", ["a", "b", "c"], {2}) == [0, 2]
+    assert drawn[-1].checked == {2}
+    assert prompter.choose("One?", ["a", "b"], 1) == 1 and drawn[-1].position == 1
+    assert prompter.confirm("Sure?") is False  # "No" is option 1
+    with pytest.raises(Cancelled):
+        prompter.choose("Leave?", ["a"])

@@ -56,7 +56,6 @@ OLLAMA_HERE = "http://localhost:11434"
 # the default 300 seconds to think.
 LOCAL_TIMEOUT_SECONDS = 1200
 ANOTHER = "Another provider (any LiteLLM model id)"
-ONLY_LOCAL = "None: I use only a local model"
 TYPE_ID = "Another model (type its id)"
 # The models shown at first in a provider's list; the rest one choice away.
 SHOWN_MODELS = 12
@@ -276,21 +275,23 @@ def _local_choice(
     return _server_choice(prompter, env, address, fetch_server)
 
 
-def _choose_model(prompter: Prompter, provider: Provider, models: list[str]) -> str:
-    """One of the provider's models: the first ones, all of them one
-    choice away, or an id typed."""
-    question = f"Which {_name(provider)} model?"
+def _choose_models(prompter: Prompter, provider: Provider, models: list[str]) -> list[str]:
+    """Some of the provider's models, the recommended one ticked: the
+    first ones, all of them one choice away, or ids typed."""
+    question = f"Which {_name(provider)} models?"
     shown = models[:SHOWN_MODELS]
     more = [f"All {len(models)} models"] if len(models) > len(shown) else []
     options = [*shown, *more, TYPE_ID]
-    index = prompter.choose(question, options, 0)
-    if index < len(shown):
-        return shown[index]
-    if more and index == len(shown):
-        index = prompter.choose(question, [*models, TYPE_ID], 0)
-        if index < len(models):
-            return models[index]
-    return _with_prefix(provider, prompter.ask("Model id", provider.model))
+    picked = prompter.choose_many(question, options, {0})
+    listed, typed_at = shown, len(options) - 1
+    if more and len(shown) in picked:
+        ticked = {i for i in picked if i < len(shown)}
+        picked = prompter.choose_many(question, [*models, TYPE_ID], ticked)
+        listed, typed_at = models, len(models)
+    result = [listed[i] for i in picked if i < len(listed)]
+    if typed_at in picked:
+        result.append(_with_prefix(provider, prompter.ask("Model id", provider.model)))
+    return list(dict.fromkeys(result))
 
 
 def _other_choice(prompter: Prompter) -> Choice | None:
@@ -305,48 +306,65 @@ def _other_choice(prompter: Prompter) -> Choice | None:
     return Choice(model, model, base_url=base_url, api_key=key, timeout_seconds=timeout)
 
 
-def _cloud_choice(
+def _provider_choices(
+    prompter: Prompter,
+    env: Mapping[str, str],
+    provider: Provider,
+    list_fn: Callable[[Provider, str], list[str]],
+) -> list[Choice]:
+    """A provider's key, then the models it can use that the user ticks."""
+    say = prompter.say
+    name, key_env = _name(provider), provider.key_env or ""
+    value = (env.get(key_env) or "").strip()
+    stored = None
+    if not value:
+        where = f" Get one at {provider.key_url}" if provider.key_url else ""
+        say(f"Certo needs your {name} API key.{where}")
+        stored, value = _ask_key(prompter, env, f"Your {name} key:", optional=False)
+        if not value:
+            say(f"No key given, so {name} is left out. /setup can add it later.")
+            return []
+    try:
+        models = usable(provider, list_fn(provider, value))
+    except KeyRefused as exc:
+        whose = f"the key in {key_env}" if stored is None else "the key you gave"
+        say(f"{name} refused {whose} ({exc}), so it is left out. /setup can add it later.")
+        return []
+    except ListError as exc:
+        say(f"Couldn't read {name}'s list of models ({exc}).")
+        models = []
+    if models:
+        picked = _choose_models(prompter, provider, models)
+    else:
+        picked = [_with_prefix(provider, prompter.ask("Model", provider.model))]
+    if not picked:
+        say(f"No {name} model chosen.")
+    return [Choice(model, f"{name}: {model}", api_key=stored) for model in picked]
+
+
+def _cloud_choices(
     prompter: Prompter,
     env: Mapping[str, str],
     providers: list[Provider],
     list_fn: Callable[[Provider, str], list[str]],
-) -> Choice | None:
-    """Step 2: a cloud provider, its key, and one of the models the key
-    can use; None for "only a local model"."""
+) -> list[Choice]:
+    """Step 2: the cloud providers the user ticks (those with a key found
+    ticked already), and the models of each; [] for only a local model."""
     menu = provider_menu(providers, env)
-    options = [label for _p, label in menu] + [ANOTHER, ONLY_LOCAL]
-    say = prompter.say
-    while True:
-        index = prompter.choose("Which model provider do you use?", options, 0)
-        if options[index] == ONLY_LOCAL:
-            return None
-        if options[index] == ANOTHER:
-            return _other_choice(prompter)
-        provider = menu[index][0]
-        name, key_env = _name(provider), provider.key_env or ""
-        value = (env.get(key_env) or "").strip()
-        stored = None
-        if not value:
-            where = f" Get one at {provider.key_url}" if provider.key_url else ""
-            say(f"Certo needs your {name} API key.{where}")
-            stored, value = _ask_key(prompter, env, f"Your {name} key:", optional=False)
-            if not value:
-                say("No key given.")
-                continue
-        try:
-            models = usable(provider, list_fn(provider, value))
-        except KeyRefused as exc:
-            whose = f"the key in {key_env}" if stored is None else "the key you gave"
-            say(f"{name} refused {whose} ({exc}). Check it, or choose again.")
-            continue
-        except ListError as exc:
-            say(f"Couldn't read {name}'s list of models ({exc}).")
-            models = []
-        if models:
-            model = _choose_model(prompter, provider, models)
+    found = {i for i, (p, _l) in enumerate(menu) if (env.get(p.key_env or "") or "").strip()}
+    options = [label for _p, label in menu] + [ANOTHER]
+    picked = prompter.choose_many(
+        "Which model providers do you use? (none: only a local model)", options, found
+    )
+    chosen: list[Choice] = []
+    for index in picked:
+        if index == len(menu):
+            other = _other_choice(prompter)
+            if other is not None:
+                chosen.append(other)
         else:
-            model = _with_prefix(provider, prompter.ask("Model", provider.model))
-        return Choice(model, f"{name}: {model}", api_key=stored)
+            chosen += _provider_choices(prompter, env, menu[index][0], list_fn)
+    return chosen
 
 
 def _save(choice: Choice, path: str, use: bool) -> None:
@@ -388,9 +406,7 @@ def quick_setup(
         if old is not None and prompter.confirm(f"Use your model from Certo 0.2? {old.label}"):
             chosen.append(old)
         if not chosen:
-            cloud = _cloud_choice(prompter, env, providers, list_provider_models)
-            if cloud is not None:
-                chosen.append(cloud)
+            chosen += _cloud_choices(prompter, env, providers, list_provider_models)
             local = _local_choice(prompter, env, fetch_ollama, fetch_server, bool(chosen))
             if local is not None:
                 chosen.append(local)

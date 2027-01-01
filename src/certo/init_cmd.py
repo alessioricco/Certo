@@ -198,6 +198,7 @@ class Prompter:
         out: TextIO | None = None,
         menus: bool | None = None,
         docs_fn: Callable[[str], None] | None = None,
+        pick_fn: Callable[[_menus.Pick], int | list[int]] | None = None,
     ) -> None:
         self._input = input_fn
         # An answer starting with "?" is a question for `certo ask`.
@@ -207,6 +208,9 @@ class Prompter:
         if menus is None:
             menus = input_fn is input and out is None and _menus.available()
         self.menus = menus
+        # Draws a menu somewhere else (the session's screen); raises
+        # Cancelled when it is left.
+        self._pick = pick_fn
 
     def say(self, text: str = "") -> None:
         print(text, file=self.out, flush=True)
@@ -231,12 +235,38 @@ class Prompter:
         answer = self._line(f"{question}{suffix}: ")
         return answer or (default or "")
 
+    def _drawn(self, state: _menus.Pick) -> int | list[int] | None:
+        """The answer of a drawn menu, or None when menus aren't drawn here."""
+        if self._pick is not None:
+            return self._pick(state)
+        if not self.menus:
+            return None
+        try:
+            return _menus.pick(state)
+        except (KeyboardInterrupt, EOFError) as exc:
+            raise Cancelled from exc
+
+    def choose_many(self, question: str, options: list[str], checked: set[int]) -> list[int]:
+        """Several of `options`, by index, in order; `checked`: ticked at first."""
+        drawn = self._drawn(_menus.Pick(question, options, many=True, checked=set(checked)))
+        if drawn is not None:
+            return list(drawn)  # type: ignore[arg-type]
+        self.say(question)
+        for i, option in enumerate(options, start=1):
+            self.say(f"  {i}. {option}")
+        default = " ".join(str(i + 1) for i in sorted(checked)) or "0"
+        while True:
+            answer = self.ask("Choices (numbers, separated by spaces; 0 for none)", default)
+            numbers = answer.replace(",", " ").split()
+            if all(n.isdigit() for n in numbers) and numbers:
+                picked = sorted({int(n) - 1 for n in numbers if n != "0"})
+                if all(0 <= i < len(options) for i in picked):
+                    return picked
+            self.say(f"Please enter numbers from 1 to {len(options)}, or 0 for none.")
+
     def confirm(self, question: str) -> bool:
-        if self.menus:
-            try:
-                return _menus.confirm(question)
-            except (KeyboardInterrupt, EOFError) as exc:
-                raise Cancelled from exc
+        if self._pick is not None or self.menus:
+            return self.choose(question, ["Yes", "No"], 0) == 0
         while True:
             answer = self._line(f"{question} [Y/n]: ").lower()
             if answer in ("", "y", "yes"):
@@ -246,11 +276,9 @@ class Prompter:
             self.say("Please answer y or n.")
 
     def choose(self, question: str, options: list[str], default: int = 0) -> int:
-        if self.menus:
-            try:
-                return _menus.choose(question, options, default)
-            except (KeyboardInterrupt, EOFError) as exc:
-                raise Cancelled from exc
+        drawn = self._drawn(_menus.Pick(question, options, position=default))
+        if drawn is not None:
+            return drawn  # type: ignore[return-value]
         self.say(question)
         for i, option in enumerate(options, start=1):
             self.say(f"  {i}. {option}")

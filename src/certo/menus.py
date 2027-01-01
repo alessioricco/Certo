@@ -205,3 +205,136 @@ def _checklist_once(question: str, state: ChecklistState) -> int | str | None:
     )
     app = Application(layout=Layout(body), key_bindings=keys, full_screen=False)
     return app.run()
+
+
+# --- The pick menu, as in Claude Code (NEXT.md) -------------------------------
+
+PICK_HELP = "Enter to confirm · ↑↓ to move · Esc to cancel"
+PICK_MANY_HELP = "Space to select · Enter to confirm · ↑↓ to move · Esc to cancel"
+
+
+@dataclass
+class Pick:
+    """A question with numbered options, drawn as Claude Code draws its
+    menus: `❯` on the current line, a number key to jump (and, in a
+    one-answer menu, to answer). With `many`, Space ticks options and
+    Enter confirms the ticked ones. Plain Python: the keys are tested
+    without a terminal; the session and the terminal only draw it."""
+
+    question: str
+    options: list[str]
+    position: int = 0
+    many: bool = False
+    checked: set[int] = field(default_factory=set)
+
+    def move(self, step: int) -> None:
+        self.position = (self.position + step) % len(self.options)
+
+    def toggle(self) -> None:
+        if self.many:
+            self.checked ^= {self.position}
+
+    def digit(self, number: int) -> bool:
+        """A number key: go to that option (a toggle too with `many`).
+        True when it answers the menu (one-answer menus)."""
+        if not 1 <= number <= len(self.options):
+            return False
+        self.position = number - 1
+        if self.many:
+            self.toggle()
+            return False
+        return True
+
+    def result(self) -> int | list[int]:
+        return sorted(self.checked) if self.many else self.position
+
+    def answer_text(self) -> str:
+        """The answer, as the transcript keeps it."""
+        if not self.many:
+            return self.options[self.position]
+        return ", ".join(self.options[i] for i in sorted(self.checked)) or "none"
+
+    def lines(self) -> list[tuple[str, str]]:
+        """(style, text) fragments to draw."""
+        out: list[tuple[str, str]] = [("class:pick.question", f"{self.question}\n")]
+        width = len(str(len(self.options)))
+        for i, option in enumerate(self.options):
+            here = i == self.position
+            pointer = "❯" if here else " "
+            mark = ("[✔] " if i in self.checked else "[ ] ") if self.many else ""
+            style = "class:pick.current" if here else ""
+            out.append((style, f"{pointer} {i + 1:>{width}}. {mark}{option}\n"))
+        out.append(("class:pick.help", PICK_MANY_HELP if self.many else PICK_HELP))
+        return out
+
+
+PICK_STYLE = {
+    "pick.question": "bold",
+    "pick.current": "#5fafff bold",
+    "pick.help": "#8a8a8a",
+}
+
+
+def pick(state: Pick) -> int | list[int]:
+    """Draw `state` on the terminal until it is answered. "?" asks
+    Certo's docs, then draws it again. Esc and Ctrl-C raise
+    KeyboardInterrupt."""
+    while True:
+        picked = _pick_once(state)
+        if picked != ASK:
+            return state.result()
+        docs_question()
+
+
+def _pick_once(state: Pick) -> str | None:
+    from prompt_toolkit.application import Application
+    from prompt_toolkit.key_binding import KeyBindings
+    from prompt_toolkit.layout import Layout, Window
+    from prompt_toolkit.layout.controls import FormattedTextControl
+    from prompt_toolkit.styles import Style
+
+    keys = KeyBindings()
+
+    @keys.add("up")
+    @keys.add("k")
+    def _up(event) -> None:
+        state.move(-1)
+
+    @keys.add("down")
+    @keys.add("j")
+    def _down(event) -> None:
+        state.move(1)
+
+    @keys.add(" ")
+    def _space(event) -> None:
+        state.toggle()
+
+    @keys.add("enter")
+    def _enter(event) -> None:
+        event.app.exit(result=None)
+
+    for number in range(1, 10):
+
+        @keys.add(str(number))
+        def _digit(event, number=number) -> None:
+            if state.digit(number):
+                event.app.exit(result=None)
+
+    @keys.add("?")
+    def _question(event) -> None:
+        event.app.exit(result=ASK)
+
+    @keys.add("escape", eager=True)
+    @keys.add("c-c")
+    def _cancel(event) -> None:
+        event.app.exit(exception=KeyboardInterrupt())
+
+    body = Window(
+        FormattedTextControl(lambda: state.lines()),
+        always_hide_cursor=True,
+        dont_extend_height=True,
+    )
+    app = Application(
+        layout=Layout(body), key_bindings=keys, style=Style.from_dict(PICK_STYLE), full_screen=False
+    )
+    return app.run()

@@ -2663,3 +2663,13 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   installed price list marks as calling tools: a model Certo can't drive,
   or one LiteLLM doesn't know, isn't offered; "Another model" still
   takes any id. Reading a list costs nothing.
+- **Next (0.3): menus drawn as Claude Code draws them, and several
+  answers where several make sense** (2027-01-01, the Author). One menu
+  (`menus.Pick`) for the session and the terminal: `❯` on the current
+  line, numbers, a number key answers a one-answer menu, Space ticks in
+  a many-answer one, Esc leaves. In the session it is drawn above the
+  input box, whose typing is off while it waits; the answer stays in the
+  transcript as one line. It replaces prompt_toolkit's `choice()` for
+  `certo init`'s questions too, so both look the same. The setup ticks
+  several providers and several models per provider; a refused key
+  leaves that provider out instead of bringing the menu back.

@@ -71,23 +71,26 @@ $ certo init
 Certo setup. Press Enter to accept the default in [brackets].
 
 Which model provider do you want to use?
-▸  1. OpenAI
-   2. Anthropic (Claude)
-   3. Google Gemini
-   4. DeepSeek
-   5. Kimi (Moonshot AI)
-   6. MiniMax
-   7. Ollama (local models, no API key)
-   8. Other (any LiteLLM model id)
+❯ 1. OpenAI
+  2. Anthropic (Claude)
+  3. Google Gemini
+  4. DeepSeek
+  5. Kimi (Moonshot AI)
+  6. MiniMax
+  7. Ollama (local models, no API key)
+  8. Other (any LiteLLM model id)
+Enter to confirm · ↑↓ to move · Esc to cancel
 
 Model [openai/gpt-6.1-sol]:
 API key (hidden):
 Save these settings for:
-▸  1. All projects on this computer (recommended)
-   2. This folder only
+❯ 1. All projects on this computer (recommended)
+  2. This folder only
+Enter to confirm · ↑↓ to move · Esc to cancel
 Create a folder with sample tasks to try?
-▸  1. Yes
-   2. No
+❯ 1. Yes
+  2. No
+Enter to confirm · ↑↓ to move · Esc to cancel
 ```
 
 Without a full terminal (output piped, or `TERM=dumb`), the same questions
@@ -119,8 +122,9 @@ asks whether to set up more models:
 
 ```text
 Set up more models now?
-▸  1. No, one model is enough for now
-   2. Yes: add models and keys, then choose how Certo uses them
+❯ 1. No, one model is enough for now
+  2. Yes: add models and keys, then choose how Certo uses them
+Enter to confirm · ↑↓ to move · Esc to cancel
 ```
 
 One model is all you need to start, so the default is No. Yes runs

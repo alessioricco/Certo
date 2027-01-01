@@ -96,8 +96,8 @@ def _data(path):
 
 
 # The provider menu with nothing exported: 1 OpenAI, 2 Anthropic, ... 7 another
-# provider, 8 only a local model.
-ONLY_LOCAL = "8"
+# provider; several numbers tick several; 0 ticks none: only a local model.
+ONLY_LOCAL = "0"
 
 
 def test_the_provider_menu_puts_exported_keys_first():
@@ -167,20 +167,41 @@ def test_a_long_list_shows_the_first_models_and_all_one_choice_away(tmp_path):
     assert "3. All 4 models" in script.out.getvalue()
 
 
-def test_a_refused_key_is_said_and_the_menu_comes_back(tmp_path):
+def test_a_refused_key_leaves_the_provider_out(tmp_path):
     def listed(provider, key):
         raise qs.KeyRefused("HTTP 401")
 
-    # OpenAI (key found) is refused; then only a local model; then no local model.
-    script = Script(answers=["", ONLY_LOCAL, "2"])
+    # OpenAI (key found, ticked) is refused; then no local model.
+    script = Script(answers=["", "2"])
     ok, path, _ = _run(script, tmp_path, {"OPENAI_API_KEY": SECRET}, listed=listed)
     assert not ok and not os.path.exists(path)
     shown = script.out.getvalue()
-    assert "OpenAI refused the key in OPENAI_API_KEY (HTTP 401). Check it, or choose again." in (
-        shown
-    )
-    assert shown.count("Which model provider do you use?") == 2
+    assert "OpenAI refused the key in OPENAI_API_KEY (HTTP 401), so it is left out." in shown
     assert "No model was chosen, so nothing was saved. To try again: /setup" in shown
+
+
+def test_several_providers_and_several_models_in_one_setup(tmp_path):
+    def listed(provider, key):
+        return {
+            "openai": ["gpt-6.1-sol", "o4-mini"],
+            "anthropic": ["claude-sonnet-5-5", "claude-opus-5-5"],
+        }[provider.id]
+
+    # Both found and ticked; OpenAI: the recommended; Anthropic: both; no
+    # local model; use the third now.
+    script = Script(answers=["", "", "1 2", "", "3"])
+    env = {"OPENAI_API_KEY": SECRET, "ANTHROPIC_API_KEY": SECRET}
+    ok, path, checked = _run(script, tmp_path, env, listed=listed)
+    assert ok
+    data = _data(path)
+    assert data["model"] == "anthropic/claude-opus-5-5"
+    assert set(data["models"]) == {
+        "openai/gpt-6.1-sol",
+        "anthropic/claude-sonnet-5-5",
+        "anthropic/claude-opus-5-5",
+    }
+    assert len(checked) == 3 and checked[0]["CERTO_LLM_MODEL"] == "anthropic/claude-opus-5-5"
+    assert "Choices (numbers, separated by spaces; 0 for none) [1 2]:" in script.out.getvalue()
 
 
 def test_no_list_falls_back_to_the_recommended_model(tmp_path):
@@ -268,12 +289,12 @@ def test_another_provider_takes_any_litellm_id(tmp_path):
 
 
 def test_no_key_given_saves_nothing(tmp_path):
-    # Anthropic; "in a variable" with no name; then only a local model; then no.
-    script = Script(answers=["2", "2", "", ONLY_LOCAL, "2"])
+    # Anthropic; "in a variable" with no name; then no local model.
+    script = Script(answers=["2", "2", "", "2"])
     ok, path, _ = _run(script, tmp_path, {})
     assert not ok and not os.path.exists(path)
     shown = script.out.getvalue()
-    assert "No key given." in shown
+    assert "No key given, so Anthropic is left out. /setup can add it later." in shown
     assert "No model was chosen, so nothing was saved. To try again: /setup" in shown
 
 

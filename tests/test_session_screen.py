@@ -275,3 +275,60 @@ def test_with_no_config_file_the_setup_comes_first_and_ctrl_c_keeps_the_model(mo
     assert "No configuration yet (" in printed and "config.json" in printed
     assert "the session goes on with openai/old-model" in printed
     assert state.model == "openai/old-model" and not state.setup_needed
+
+
+def test_the_setups_menus_are_drawn_over_the_prompt_and_answered_by_keys(monkeypatch):
+    """In the session, a menu is drawn as Claude Code draws one: ↑↓ and
+    Space tick, Enter confirms, a number answers, Esc leaves."""
+    from certo import quick_setup
+    from certo.init_cmd import Cancelled
+
+    state = session.SessionState(folder="/work", model="openai/m", no_config=True)
+    got = {}
+
+    def fake_setup(prompter, again="certo init"):
+        got["many"] = prompter.choose_many(
+            "Which providers?", ["OpenAI", "Anthropic", "Gemini"], {0}
+        )
+        got["one"] = prompter.choose("Use which now?", ["a", "b", "c"])
+        try:
+            prompter.choose("Leave?", ["x", "y"])
+        except Cancelled:
+            got["left"] = True
+        return False
+
+    monkeypatch.setattr(quick_setup, "quick_setup", fake_setup)
+    monkeypatch.setattr(session, "read_settings", lambda st: None)
+    actions = session.Actions(
+        run=lambda argv, live: None,
+        command=lambda name, argv: 0 if session._setup(state) else 1,
+        say=lambda _l: None,
+    )
+    out = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", out)
+
+    def menu_is(question):
+        return lambda: (
+            state.live is not None and getattr(state.live.menu, "question", "") == question
+        )
+
+    with create_pipe_input() as pipe:
+
+        def feed():
+            _wait_for(menu_is("Which providers?"))
+            pipe.send_text("\x1b[B \x1b[B \r")  # down, tick Anthropic, down, tick Gemini, Enter
+            _wait_for(menu_is("Use which now?"))
+            pipe.send_text("3")  # a number answers at once
+            _wait_for(menu_is("Leave?"))
+            pipe.send_text("\x1b")
+            _wait_for(lambda: state.live is None)
+            pipe.send_text("/quit\r")
+
+        threading.Thread(target=feed, daemon=True).start()
+        code = session.run_loop(state, actions, input=pipe, output=DummyOutput())
+    assert code == 0
+    assert got == {"many": [0, 1, 2], "one": 2, "left": True}
+    printed = out.getvalue()
+    assert "Which providers? OpenAI, Anthropic, Gemini" in printed
+    assert "Use which now? c" in printed
+    assert "Leave?" not in printed  # left with Esc: no answer to keep
