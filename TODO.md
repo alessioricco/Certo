@@ -413,11 +413,8 @@ cut that first run's output from 2,949 lines to 1,021.)
   `docs/benchmark/action-trial-0.2.8.md`. Left: a test of the CI-token
   limit (a pull request opened
   with the Action's token starts no other workflow) on a repository with
-  CI. Found in the trial, each its own item below: egg-info committed, README
-  rewrites. Later, if asked: `--escalate` in the Action, and `certo init`
+  CI. Found in the trial: README rewrites (its own item below). Later, if asked: `--escalate` in the Action, and `certo init`
   writing the workflow.
-- **Build leftovers (`*.egg-info`) count as changed files**, so the
-  Action commits them. Leave them out as environments and caches are.
 - **Agents rewrite the README when nobody asked** (all three trial
   runs, also one with no code change, which then got a pull request
   instead of only a comment). Find the guidance that asks for it;

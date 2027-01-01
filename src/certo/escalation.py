@@ -328,6 +328,9 @@ _LISTING_SKIP_DIRS = {
     ".tox",
     "dist",
     "build",
+    # setuptools' build output; `NAME.egg-info` folders are matched by
+    # suffix in `_skipped_dir`.
+    ".eggs",
     # Rust, Maven and Gradle build output, which verification itself writes.
     "target",
     ".gradle",
@@ -350,12 +353,19 @@ _LISTING_SKIP_DIRS = {
 _MAX_LISTED_FILES = 30
 
 
+def _skipped_dir(name: str) -> bool:
+    """A folder left out of the listing. `pip install -e .` writes
+    `NAME.egg-info` next to the code; in the GitHub Action's trial
+    (2026-12-28) its files were listed as the run's work and committed."""
+    return name in _LISTING_SKIP_DIRS or name.endswith(".egg-info")
+
+
 def workspace_listing(root: str) -> dict[str, tuple[int, int]]:
     """Every file under `root` (relative path -> size and modification time),
     skipping caches, environments and `.certo/`."""
     listing: dict[str, tuple[int, int]] = {}
     for dirpath, dirs, files in os.walk(root):
-        dirs[:] = sorted(d for d in dirs if d not in _LISTING_SKIP_DIRS)
+        dirs[:] = sorted(d for d in dirs if not _skipped_dir(d))
         for name in files:
             path = os.path.join(dirpath, name)
             try:

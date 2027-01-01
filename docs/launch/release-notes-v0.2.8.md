@@ -57,6 +57,11 @@ Not released yet.
 
 ## Fixed
 
+- **Python build folders (`*.egg-info`, `.eggs`)** were listed in
+  "Files changed" when the agent ran `pip install -e .`, so a run that
+  changed no code didn't count as unchanged, and the GitHub Action
+  committed them. They are now left out, as environments and caches
+  are. Found in the GitHub Action's trial.
 - **A command-line tool that needs arguments** failed Certo's check
   that runs each Python program with no arguments when it printed its
   usage line and exited 1, as many hand-written tools do; only exit 2
