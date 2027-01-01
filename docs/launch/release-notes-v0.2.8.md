@@ -1,6 +1,10 @@
 # Certo v0.2.8
 
-Not released yet.
+Certo now works from GitHub: label an issue `certo`, and it comes back
+as a pull request with Certo's verdict and the checks it ran, a draft
+when the work isn't verified. Local models get more room too: 150 steps
+a run, and Qwen4 as the example local model, which on a fast server
+verified all 13 benchmark tasks in 41 minutes.
 
 - **A GitHub Action: from an issue to a pull request.** Add the label
   `certo` to an issue, and the Action runs Certo on it in CI. Verified

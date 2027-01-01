@@ -54,12 +54,15 @@ working agreements in `CLAUDE.md`.
 - **Honest output.** A verdict never claims more than its checks prove;
   docs never show output that wasn't produced by a real run.
 
-## Where we are (November 2026)
+## Where we are (January 2027)
 
-- 0.2.4 is on PyPI (2026-11-19). Certo verifies Python, Node, Go, Rust
+- 0.2.8 is on PyPI (2027-01-01). Certo verifies Python, Node, Go, Rust
   and Java projects, with escalation between models, automatic model
   choice, milestones (also planned by Certo), an interactive session, an
-  MCP server, resume, Docker and server modes, and a benchmark.
+  MCP server, a GitHub Action that turns an issue into a checked pull
+  request, resume, Docker and server modes, and a benchmark.
+- Qwen4 35B-A3B on a fast local server verified all 13 bundled tasks in
+  41 minutes at no cost; the hidden tests failed one of them.
 - Model ratings are computed from public benchmark data, prices and the
   user's own runs. On the 13 bundled tasks, a ladder from a free local
   model to a cloud one solved 12 for $0.51, 10 of them on the local
@@ -176,14 +179,13 @@ profiles, the router mode) is in `TODO.md`.
 
 ## Now, next, later
 
-- **Now:** 0.2.5: independent tests from the spec, measured on the
-  benchmark first (0.2.4, with model configuration, Certo-planned
-  milestones and the interactive session, was released on 2026-11-19).
-- **Next:** the remaining commands over MCP; the pull-request CI; more
-  "make it verifiable" skills; the simple first run.
-- **Later:** more of run-the-app verification (a first HTTP start check
-  is in 0.2.6), new ecosystems, the GitHub Action,
-  local-model tuning.
+- **Now:** 0.2.8 is released (2027-01-01), with the GitHub Action. The
+  Author is planning a new, different version of Certo; until it is
+  decided, this version gets fixes.
+- **Next:** more of run-the-app verification (a first HTTP start check
+  is in 0.2.6); an intuitive first setup; more "make it verifiable"
+  skills.
+- **Later:** new ecosystems, local-model tuning.
 - **Possible:** an integration with Jev, TypeSafe's model for fast,
   typed decisions (choose one of a list, score, yes or no, with a
   confidence). It would be optional and off unless the user turns it
