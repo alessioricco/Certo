@@ -101,6 +101,10 @@ next one.
 
 ## Later, to discuss
 
+- Signing in with a subscription (ChatGPT, and others) instead of an API
+  key, as Codex does: only if the provider's terms allow a third-party
+  tool to use it, and LiteLLM supports it. API keys only until then (the
+  Author, 2027-01-01).
 - Whether the agent may work outside the project folder, and with which
   other tools on the machine.
 - Escalation between models, and the rest of the multi-model machinery.
