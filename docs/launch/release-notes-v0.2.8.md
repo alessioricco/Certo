@@ -57,6 +57,11 @@ Not released yet.
 
 ## Fixed
 
+- **A time budget that ran out during a fix attempt** gave `stuck`: the
+  budget cut the model's reply, and the run ended in an error state. It
+  now gives `budget_exhausted`, after one more run of the checks, as when
+  the budget runs out during the first run; work that passes them is
+  `verified`. Found in the GitHub Action's trial.
 - **The agent's `run_tests` tool on a Node project** ran `npm run build`
   every time, so a project with only a `test` script got `Missing
   script: "build"`. It now runs what Certo's own check runs: `npm run

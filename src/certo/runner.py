@@ -1635,6 +1635,18 @@ def _verify_and_report(
             return outcome
 
         retry_status = conversation.state.execution_status
+        spent = _budget_spent(conversation, deadline)
+        if spent and retry_status in _ABORTED_STATUSES and not _hit_step_limit(conversation):
+            # The budget cut the fix attempt's model call (deadline.py): the
+            # budget ran out, the agent didn't get stuck. As after the first
+            # run, the work is checked once. Seen in a live run with a
+            # 1-minute budget, 2026-12-28, which ended `stuck`.
+            found = _verify_after_budget(
+                conversation, cfg, emit, task, runner, on_verification, spent, before
+            )
+            return replace(
+                found, checks=found.checks or tuple(run.checks), retries_used=retries_used
+            )
         step_limited = retry_status in _ABORTED_STATUSES and _hit_step_limit(conversation)
         if step_limited:
             _emit_notice(emit, _step_limit_notice(_model_cfg(cfg, model_chain)))

@@ -1488,6 +1488,71 @@ def test_agent_gets_stuck_mid_retry(monkeypatch):
     assert outcome.retries_used == 1
 
 
+def test_a_fix_attempt_cut_by_the_time_budget_is_not_stuck(monkeypatch):
+    # Live 2026-12-28 (the GitHub Action trial, a 1-minute budget): the
+    # budget cut the fix attempt's model call, the conversation ended in
+    # an error state, and the run was reported `stuck`.
+    now = [0.0]
+    monkeypatch.setattr(runner.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(runner, "stop_at_deadline", lambda *_a: nullcontext())
+    runs = iter(
+        [
+            _run(_check(status="failed", exit_code=1, summary="1 failed")),
+            _run(_check(summary="3 passed")),
+        ]
+    )
+    monkeypatch.setattr(runner, "_run_verification", lambda _dir, *_a: next(runs))
+
+    class _CutAtDeadline(_FakeConversation):
+        def run(self) -> None:
+            super().run()
+            now[0] = 100.0
+            runner._CUT_AT_DEADLINE.add(self)
+
+    conversation = _CutAtDeadline(statuses_after_run=[ConversationExecutionStatus.ERROR])
+    outcome = runner._verify_and_report(
+        conversation,
+        _cfg(verify_tests="always", max_verify_retries=2),
+        lambda _m: None,
+        "do the thing",
+        deadline=50.0,
+    )
+
+    assert outcome.verification_state == "verified"  # checked once, as after a first run
+    assert outcome.retries_used == 1
+    assert conversation.run_calls == 1
+
+
+def test_a_fix_attempt_cut_by_the_time_budget_keeps_failing_checks(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(runner.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(runner, "stop_at_deadline", lambda *_a: nullcontext())
+    monkeypatch.setattr(
+        runner,
+        "_run_verification",
+        lambda _dir, *_a: _run(_check(status="failed", exit_code=1, summary="1 failed")),
+    )
+
+    class _CutAtDeadline(_FakeConversation):
+        def run(self) -> None:
+            super().run()
+            now[0] = 100.0
+            runner._CUT_AT_DEADLINE.add(self)
+
+    conversation = _CutAtDeadline(statuses_after_run=[ConversationExecutionStatus.ERROR])
+    outcome = runner._verify_and_report(
+        conversation,
+        _cfg(verify_tests="always", max_verify_retries=2),
+        lambda _m: None,
+        "do the thing",
+        deadline=50.0,
+    )
+
+    assert outcome.verification_state == "budget_exhausted"
+    assert outcome.checks and outcome.checks[0].status == "failed"
+    assert outcome.retries_used == 1
+
+
 def _step_limit_event(code: str = "MaxIterationsReached"):
     from openhands.sdk.event.conversation_error import ConversationErrorEvent
 

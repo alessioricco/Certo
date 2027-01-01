@@ -413,13 +413,9 @@ cut that first run's output from 2,949 lines to 1,021.)
   `docs/benchmark/action-trial-0.2.8.md`. Left: a test of the CI-token
   limit (a pull request opened
   with the Action's token starts no other workflow) on a repository with
-  CI. Found in the trial, each its own item below: the budget stop shows
-  as `stuck`, the no-argument script check, egg-info committed, README
+  CI. Found in the trial, each its own item below: the no-argument script check, egg-info committed, README
   rewrites. Later, if asked: `--escalate` in the Action, and `certo init`
   writing the workflow.
-- **A time-budget stop during a fix attempt ends `stuck`.** The budget
-  cut the model's reply; the read timeout put the conversation in an
-  error state. Should give the budget verdict. Done with a test.
 - **Running a script with no arguments: exit 1 counts as failed.** A
   command-line tool that prints its usage and exits 1 without arguments
   failed the check and cost a fix attempt. Decide how a tool that needs
