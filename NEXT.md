@@ -61,8 +61,9 @@ work. That is how it is judged: daily use, not the benchmark.
   Author, 2027-01-01), even if a 0.2 model works; Ctrl-C leaves it.
 - **Setup follows what is already there:**
   1. an existing configuration, if there is one;
-  2. otherwise an OpenAI or Anthropic key found in the environment,
-     offered to the user;
+  2. otherwise one menu of cloud providers, those with a key found in
+     the environment first; then the provider's own list of models for
+     that key, to choose from (the Author, 2027-01-01);
   3. then: do you also use a local model? If so, find it (Ollama, or a
      server at an address the user gives), test it, and save it.
 - **It asks before editing files or running commands,** with "allow

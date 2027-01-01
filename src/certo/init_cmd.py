@@ -68,6 +68,10 @@ class Provider:
     smaller_models: tuple[tuple[str, str], ...] = ()
     # Written as CERTO_LLM_TIMEOUT_SECONDS when the provider is chosen.
     llm_timeout_seconds: int | None = None
+    # Where the setup lists the models a key can use, and how the key is
+    # sent there ("bearer", "anthropic", "google"); None: no list.
+    models_url: str | None = None
+    models_auth: str | None = None
 
 
 def load_providers() -> list[Provider]:

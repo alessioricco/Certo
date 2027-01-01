@@ -5,13 +5,15 @@ The order follows what the computer already has:
 
 1. the Certo 0.2 settings file, when there is no config.json yet: its
    model is offered and copied over;
-2. a provider's key exported in the shell (`OPENAI_API_KEY`,
-   `ANTHROPIC_API_KEY`, ...): that provider's model is offered, and the
-   file keeps no key, because the variable is read each time;
+2. a cloud provider, from one menu: those whose key is exported in the
+   shell (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...) first, then the
+   others, whose key is typed (saved in the file) or named as `${NAME}`.
+   The provider's own list of models for that key is then shown
+   (provider_models.py). An exported standard key is never copied: the
+   file keeps no key, and the variable is read each time;
 3. then a local model: Ollama on this computer, or a server at an address
    the user gives (Ollama, or any OpenAI-compatible server such as vLLM),
-   with the key it needs written in the file or named as `${NAME}`;
-4. with nothing chosen yet, the usual questions (a provider, a typed key).
+   with the key it needs written in the file or named as `${NAME}`.
 
 Each model saved is tested with the same call as `certo check`. The
 interactive session runs this by itself when no model works, and as
@@ -22,7 +24,6 @@ in the session's input box, in arrow-key menus, or in a test.
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import urllib.error
@@ -33,14 +34,14 @@ from typing import TextIO
 
 from .config import ConfigError, forget_settings_files, load_settings_files, user_settings_path
 from .config_file import config_path, llm_values, read_config_file, save_model
+from .provider_models import KeyRefused, ListError, list_models, usable
 from .init_cmd import (
     Cancelled,
     Prompter,
     Provider,
-    Settings,
     _preferred_installed,
     fetch_ollama_models,
-    gather_settings,
+    _with_prefix,
     load_providers,
     normalize_base_url,
     run_check,
@@ -54,8 +55,11 @@ OLLAMA_HERE = "http://localhost:11434"
 # How long one answer from a local model may take: it can need more than
 # the default 300 seconds to think.
 LOCAL_TIMEOUT_SECONDS = 1200
-OTHER = "Another provider, or a key I type"
-NONE = "None of these"
+ANOTHER = "Another provider (any LiteLLM model id)"
+ONLY_LOCAL = "None: I use only a local model"
+TYPE_ID = "Another model (type its id)"
+# The models shown at first in a provider's list; the rest one choice away.
+SHOWN_MODELS = 12
 
 
 @dataclass(frozen=True)
@@ -118,16 +122,17 @@ def fetch_server_models(
     return "openai", api, ids
 
 
-def detect_keys(providers: list[Provider], env: Mapping[str, str]) -> list[Choice]:
-    """Each provider whose key is exported, in the providers' order."""
-    return [
-        Choice(
-            provider.model,
-            f"{provider.label.split(' (', 1)[0]}: {provider.model}, "
-            f"with the key in {provider.key_env}",
-        )
-        for provider in providers
-        if provider.key_env and provider.model and (env.get(provider.key_env) or "").strip()
+def _name(provider: Provider) -> str:
+    return provider.label.split(" (", 1)[0]
+
+
+def provider_menu(providers: list[Provider], env: Mapping[str, str]) -> list[tuple[Provider, str]]:
+    """The cloud providers with the label each gets: those whose key is
+    exported first, in the providers' order, then the others."""
+    cloud = [p for p in providers if p.key_env and p.model]
+    found = [p for p in cloud if (env.get(p.key_env or "") or "").strip()]
+    return [(p, f"{_name(p)} (key found in {p.key_env})") for p in found] + [
+        (p, _name(p)) for p in cloud if p not in found
     ]
 
 
@@ -152,15 +157,20 @@ def _old_settings(path: str) -> Choice | None:
     )
 
 
-def _ask_key(prompter: Prompter, env: Mapping[str, str]) -> tuple[str | None, str | None]:
-    """How the server's key is kept: (as written in the file, the value to
-    try it with). The user chooses between the file and a variable."""
+def _ask_key(
+    prompter: Prompter,
+    env: Mapping[str, str],
+    question: str = "Does this server need a key?",
+    optional: bool = True,
+) -> tuple[str | None, str | None]:
+    """How a key is kept: (as written in the file, the value to try it
+    with). The user chooses between the file and a variable."""
     options = [
-        "No key",
+        *(["No key"] if optional else []),
         "Type it: it is saved in the config file (readable only by you)",
         "It is in an environment variable: the file names the variable",
     ]
-    index = prompter.choose("Does this server need a key?", options, 0)
+    index = prompter.choose(question, options, 0) + (0 if optional else 1)
     if index == 0:
         return None, None
     if index == 1:
@@ -266,28 +276,77 @@ def _local_choice(
     return _server_choice(prompter, env, address, fetch_server)
 
 
-def _typed_choice(prompter: Prompter, env: Mapping[str, str], providers) -> Choice | None:
-    """Step 4: the usual questions: a provider, a model, a key."""
-    settings: Settings | None = gather_settings(
-        argparse.Namespace(provider=None, model=None, base_url=None, yes=False),
-        prompter,
-        providers=providers,
-        env=env,
-        interactive=True,
-    )
-    if settings is None or (not settings.has_key and not settings.base_url):
-        return None
-    key = settings.api_key
-    if settings.key_env and settings.key_env != settings.provider.key_env:
-        key = f"${{{settings.key_env}}}"
-    timeout = settings.provider.llm_timeout_seconds if settings.base_url else None
-    return Choice(
-        settings.model,
-        settings.model,
-        base_url=settings.base_url,
-        api_key=key,
-        timeout_seconds=timeout,
-    )
+def _choose_model(prompter: Prompter, provider: Provider, models: list[str]) -> str:
+    """One of the provider's models: the first ones, all of them one
+    choice away, or an id typed."""
+    question = f"Which {_name(provider)} model?"
+    shown = models[:SHOWN_MODELS]
+    more = [f"All {len(models)} models"] if len(models) > len(shown) else []
+    options = [*shown, *more, TYPE_ID]
+    index = prompter.choose(question, options, 0)
+    if index < len(shown):
+        return shown[index]
+    if more and index == len(shown):
+        index = prompter.choose(question, [*models, TYPE_ID], 0)
+        if index < len(models):
+            return models[index]
+    return _with_prefix(provider, prompter.ask("Model id", provider.model))
+
+
+def _other_choice(prompter: Prompter) -> Choice | None:
+    """Any LiteLLM model id, with its key and address if it needs them."""
+    model = ""
+    while not model:
+        model = prompter.ask("LiteLLM model id (for example deepseek/deepseek-chat)")
+    key = prompter.secret("API key (hidden, Enter to skip)") or None
+    base_url = prompter.ask("Base URL (Enter to skip)")
+    base_url = normalize_base_url(base_url) if base_url else None
+    timeout = LOCAL_TIMEOUT_SECONDS if base_url else None
+    return Choice(model, model, base_url=base_url, api_key=key, timeout_seconds=timeout)
+
+
+def _cloud_choice(
+    prompter: Prompter,
+    env: Mapping[str, str],
+    providers: list[Provider],
+    list_fn: Callable[[Provider, str], list[str]],
+) -> Choice | None:
+    """Step 2: a cloud provider, its key, and one of the models the key
+    can use; None for "only a local model"."""
+    menu = provider_menu(providers, env)
+    options = [label for _p, label in menu] + [ANOTHER, ONLY_LOCAL]
+    say = prompter.say
+    while True:
+        index = prompter.choose("Which model provider do you use?", options, 0)
+        if options[index] == ONLY_LOCAL:
+            return None
+        if options[index] == ANOTHER:
+            return _other_choice(prompter)
+        provider = menu[index][0]
+        name, key_env = _name(provider), provider.key_env or ""
+        value = (env.get(key_env) or "").strip()
+        stored = None
+        if not value:
+            where = f" Get one at {provider.key_url}" if provider.key_url else ""
+            say(f"Certo needs your {name} API key.{where}")
+            stored, value = _ask_key(prompter, env, f"Your {name} key:", optional=False)
+            if not value:
+                say("No key given.")
+                continue
+        try:
+            models = usable(provider, list_fn(provider, value))
+        except KeyRefused as exc:
+            whose = f"the key in {key_env}" if stored is None else "the key you gave"
+            say(f"{name} refused {whose} ({exc}). Check it, or choose again.")
+            continue
+        except ListError as exc:
+            say(f"Couldn't read {name}'s list of models ({exc}).")
+            models = []
+        if models:
+            model = _choose_model(prompter, provider, models)
+        else:
+            model = _with_prefix(provider, prompter.ask("Model", provider.model))
+        return Choice(model, f"{name}: {model}", api_key=stored)
 
 
 def _save(choice: Choice, path: str, use: bool) -> None:
@@ -309,6 +368,7 @@ def quick_setup(
     old_path: str | None = None,
     fetch_models: Callable[[str], list[str]] | None = None,
     fetch_server: Callable[[str, str | None], tuple[str, str, list[str]]] = fetch_server_models,
+    list_provider_models: Callable[[Provider, str], list[str]] = list_models,
     check: Callable[[Mapping[str, str] | None, TextIO], bool] = run_check,
     again: str = "certo init",
 ) -> bool:
@@ -328,21 +388,15 @@ def quick_setup(
         if old is not None and prompter.confirm(f"Use your model from Certo 0.2? {old.label}"):
             chosen.append(old)
         if not chosen:
-            found = detect_keys(providers, env)
-            if found:
-                options = [c.label for c in found] + [NONE]
-                index = prompter.choose("Which model do you want to use?", options, 0)
-                if index < len(found):
-                    chosen.append(found[index])
+            cloud = _cloud_choice(prompter, env, providers, list_provider_models)
+            if cloud is not None:
+                chosen.append(cloud)
             local = _local_choice(prompter, env, fetch_ollama, fetch_server, bool(chosen))
             if local is not None:
                 chosen.append(local)
         if not chosen:
-            typed = _typed_choice(prompter, env, providers)
-            if typed is None:
-                say(f"No model was chosen, so nothing was saved. To try again: {again}")
-                return False
-            chosen.append(typed)
+            say(f"No model was chosen, so nothing was saved. To try again: {again}")
+            return False
         in_use = chosen[0]
         if len(chosen) > 1:
             index = prompter.choose(

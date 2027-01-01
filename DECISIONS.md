@@ -2654,3 +2654,12 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   GitHub Action and the MCP server still read it, so nothing that works
   today breaks. A project's own Certo settings, if needed later, go in a
   file of Certo's, never in the project's `.env`.
+- **Next (0.3): the setup lists the provider's own models** (2027-01-01,
+  the Author: "tell it I have ChatGPT and it shows the available
+  models"). One menu of cloud providers, exported keys first; the chosen
+  provider's list endpoint (in `providers.toml`) is read with the key,
+  so the choice is what that key can really use, and a refused key shows
+  up before anything is saved. The list keeps only chat models LiteLLM's
+  installed price list marks as calling tools: a model Certo can't drive,
+  or one LiteLLM doesn't know, isn't offered; "Another model" still
+  takes any id. Reading a list costs nothing.

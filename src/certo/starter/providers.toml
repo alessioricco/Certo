@@ -1,4 +1,6 @@
 # Providers and default models offered by `certo init`, in menu order.
+# `models_url` lists the models a key can use, for the setup's menu
+# (`models_auth`: how the key is sent: bearer, anthropic or google).
 #
 # Keep this the only place these defaults live. Before each release, check
 # every `model` against the provider's own model list (`source`) and
@@ -13,6 +15,8 @@ label = "OpenAI"
 model = "openai/gpt-6.1-sol"
 key_env = "OPENAI_API_KEY"
 key_url = "https://platform.openai.com/api-keys"
+models_url = "https://api.openai.com/v1/models"
+models_auth = "bearer"
 source = "https://developers.openai.com/api/docs/models"
 checked = "2026-10-15"
 
@@ -22,6 +26,8 @@ label = "Anthropic (Claude)"
 model = "anthropic/claude-sonnet-5-5"
 key_env = "ANTHROPIC_API_KEY"
 key_url = "https://platform.claude.com/settings/keys"
+models_url = "https://api.anthropic.com/v1/models?limit=1000"
+models_auth = "anthropic"
 source = "https://platform.claude.com/docs/en/about-claude/models/overview"
 checked = "2026-10-15"
 
@@ -31,6 +37,8 @@ label = "Google Gemini"
 model = "gemini/gemini-3.8-flash"
 key_env = "GEMINI_API_KEY"
 key_url = "https://aistudio.google.com/apikey"
+models_url = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
+models_auth = "google"
 source = "https://ai.google.dev/gemini-api/docs/models"
 checked = "2026-10-15"
 
@@ -44,6 +52,8 @@ label = "DeepSeek"
 model = "deepseek/deepseek-flash"
 key_env = "DEEPSEEK_API_KEY"
 key_url = "https://platform.deepseek.com/api_keys"
+models_url = "https://api.deepseek.com/models"
+models_auth = "bearer"
 source = "https://api-docs.deepseek.com/quick_start/pricing"
 checked = "2026-10-20"
 
@@ -56,6 +66,8 @@ label = "Kimi (Moonshot AI)"
 model = "moonshot/kimi-k3.1-pro"
 key_env = "MOONSHOT_API_KEY"
 key_url = "https://platform.kimi.ai/console/api-keys"
+models_url = "https://api.moonshot.ai/v1/models"
+models_auth = "bearer"
 source = "https://platform.kimi.ai/docs/pricing/chat"
 checked = "2026-11-07"
 

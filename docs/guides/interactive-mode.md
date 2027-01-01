@@ -275,21 +275,43 @@ already has, in this order:
 
 1. your model from Certo 0.2, if you have one and no `config.json` yet:
    it is offered, and copied over on yes;
-2. a provider's key exported in your shell (`OPENAI_API_KEY`,
-   `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` and the others `certo init`
-   knows): that provider's model is offered;
+2. a cloud provider, from one menu: the providers whose key is exported
+   in your shell (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`
+   and the others `certo init` knows) come first, marked `key found in
+   ...`, then the others. For one with no key found, you type the key
+   (hidden: never shown on screen, in the transcript or in the input
+   history) or name the variable that holds it. Certo then asks the
+   provider which models that key can use, and lists the ones it can
+   work with (chat models that can call tools), the recommended one
+   first. A key the provider refuses is said at once, and the menu comes
+   back. "Another provider" takes any LiteLLM model id;
 3. then a local model: [Ollama](ollama-and-local-models.md) on this
    computer, when it runs with a model installed, or a model server at an
    address you give (Ollama, or an OpenAI-compatible server such as vLLM
-   or LM Studio);
-4. with nothing chosen, what `certo init` asks: the provider, the model,
-   and the key, typed hidden (never shown on screen, in the transcript or
-   in the input history).
+   or LM Studio).
 
 ```text
-Which model do you want to use?
-  1. Anthropic: anthropic/claude-sonnet-5-5, with the key in ANTHROPIC_API_KEY
-  2. None of these
+Which model provider do you use?
+  1. OpenAI
+  2. Anthropic
+  3. Google Gemini
+  4. DeepSeek
+  5. Kimi
+  6. MiniMax
+  7. Another provider (any LiteLLM model id)
+  8. None: I use only a local model
+Choice [1]: 2
+Certo needs your Anthropic API key. Get one at https://platform.claude.com/settings/keys
+Your Anthropic key:
+  1. Type it: it is saved in the config file (readable only by you)
+  2. It is in an environment variable: the file names the variable
+Choice [1]: 1
+Key (hidden): (hidden)
+Which Anthropic model?
+  1. anthropic/claude-sonnet-5-5
+  2. anthropic/claude-opus-5-5
+  3. anthropic/claude-sonnet-5
+  4. Another model (type its id)
 Choice [1]:
 Do you also use a local model?
   1. A model server at an address (Ollama, vLLM, LM Studio...)
@@ -303,11 +325,15 @@ Does this server need a key?
 Choice [1]: 3
 Variable name (for example SERVER_API_KEY): SERVER_KEY
 Which one do you want to use now? (/model switches)
-  1. Anthropic: anthropic/claude-sonnet-5-5, with the key in ANTHROPIC_API_KEY
+  1. Anthropic: anthropic/claude-sonnet-5-5
   2. qwen4 at http://192.168.1.20:8001/v1
 Choice [1]: 1
 Saved in /home/me/.config/certo/config.json
 ```
+
+A long list shows the newest 12 first, with the whole list one choice
+away. MiniMax has no list Certo can read, so it offers its recommended
+model to accept or change.
 
 The answers are saved in one file,
 [`config.json`](../reference/configuration.md#the-configuration-file-configjson):
@@ -316,7 +342,7 @@ The answers are saved in one file,
 {
   "model": "anthropic/claude-sonnet-5-5",
   "models": {
-    "anthropic/claude-sonnet-5-5": {},
+    "anthropic/claude-sonnet-5-5": {"api_key": "sk-ant-..."},
     "hosted_vllm/qwen4": {
       "base_url": "http://192.168.1.20:8001/v1",
       "api_key": "${SERVER_KEY}",

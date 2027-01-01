@@ -48,7 +48,21 @@ def _no_server(url, key):
     raise qs.ServerError("connection refused")
 
 
-def _run(script, tmp_path, env, fetch=_no_ollama, server=_no_server, ok=True, old=None):
+def _recommended(provider, key):
+    """A provider's list with only its recommended model."""
+    return [provider.model.split("/", 1)[1]]
+
+
+def _run(
+    script,
+    tmp_path,
+    env,
+    fetch=_no_ollama,
+    server=_no_server,
+    ok=True,
+    old=None,
+    listed=_recommended,
+):
     checked = []
 
     def check(values, out):
@@ -69,6 +83,7 @@ def _run(script, tmp_path, env, fetch=_no_ollama, server=_no_server, ok=True, ol
         old_path=str(old_path),
         fetch_models=fetch,
         fetch_server=server,
+        list_provider_models=listed,
         check=check,
         again="/setup",
     )
@@ -80,32 +95,108 @@ def _data(path):
         return json.load(f)
 
 
-def test_detect_keys_finds_each_exported_key_in_the_providers_order():
-    found = qs.detect_keys(load_providers(), {"ANTHROPIC_API_KEY": SECRET, "OPENAI_API_KEY": "x"})
-    assert [c.model.split("/")[0] for c in found] == ["openai", "anthropic"]
-    assert "with the key in ANTHROPIC_API_KEY" in found[1].label
-    assert qs.detect_keys(load_providers(), {"OPENAI_API_KEY": "  "}) == []
+# The provider menu with nothing exported: 1 OpenAI, 2 Anthropic, ... 7 another
+# provider, 8 only a local model.
+ONLY_LOCAL = "8"
 
 
-def test_an_exported_key_is_one_answer_away_and_is_never_copied(tmp_path):
-    script = Script(answers=["", ""])  # Enter: the key's model; Enter: no local model
-    ok, path, checked = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET})
+def test_the_provider_menu_puts_exported_keys_first():
+    menu = qs.provider_menu(load_providers(), {"ANTHROPIC_API_KEY": SECRET, "GEMINI_API_KEY": " "})
+    labels = [label for _p, label in menu]
+    assert labels[0] == "Anthropic (key found in ANTHROPIC_API_KEY)"
+    assert labels[1:3] == ["OpenAI", "Google Gemini"]
+    assert all(p.id not in ("ollama", "other") for p, _l in menu)
+
+
+def test_an_exported_key_lists_the_providers_models_and_is_never_copied(tmp_path):
+    asked = []
+
+    def listed(provider, key):
+        asked.append((provider.id, key))
+        return ["claude-opus-5-5", "claude-sonnet-5-5", "some-embedding-model"]
+
+    # Enter: Anthropic (its key is found); Enter: the recommended model; Enter: no local.
+    script = Script(answers=["", "", ""])
+    ok, path, checked = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET}, listed=listed)
     assert ok
     data = _data(path)
-    assert data["model"].startswith("anthropic/")
-    assert data["models"] == {data["model"]: {}}
-    assert SECRET not in open(path, encoding="utf-8").read()
+    assert data == {
+        "model": "anthropic/claude-sonnet-5-5",
+        "models": {"anthropic/claude-sonnet-5-5": {}},
+    }
+    assert asked == [("anthropic", SECRET)]
     if os.name != "nt":  # Windows has no owner-only file mode
         assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
     assert checked[0]["CERTO_LLM_API_KEY"] == SECRET  # the test call uses the real key
     shown = script.out.getvalue()
-    assert "Which model do you want to use?" in shown and "Do you also use a local model?" in shown
+    assert "1. anthropic/claude-sonnet-5-5\n  2. anthropic/claude-opus-5-5\n" in shown
+    assert "some-embedding-model" not in shown  # not a model Certo can drive
+    assert "Do you also use a local model?" in shown
     assert SECRET not in shown and f"Saved in {path}" in shown
 
 
+def test_a_provider_with_no_exported_key_asks_for_one_and_lists_its_models(tmp_path):
+    def listed(provider, key):
+        assert key == SECRET
+        return ["claude-sonnet-5-5", "claude-opus-5-5"]
+
+    # Anthropic; type the key; the second model; Enter: no local model.
+    script = Script(answers=["2", "1", "2", ""], secrets=[SECRET])
+    ok, path, checked = _run(script, tmp_path, {}, listed=listed)
+    assert ok
+    assert _data(path)["models"] == {"anthropic/claude-opus-5-5": {"api_key": SECRET}}
+    shown = script.out.getvalue()
+    assert "Certo needs your Anthropic API key. Get one at https://" in shown
+    assert "Your Anthropic key:" in shown and SECRET not in shown
+
+
+def test_a_long_list_shows_the_first_models_and_all_one_choice_away(tmp_path):
+    names = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-6"]
+    monkey = qs.SHOWN_MODELS
+    qs.SHOWN_MODELS = 2
+    try:
+        # Anthropic; "All 4 models"; the fourth; Enter: no local.
+        script = Script(answers=["", "3", "4", ""])
+        ok, path, _ = _run(
+            script, tmp_path, {"ANTHROPIC_API_KEY": SECRET}, listed=lambda p, k: names
+        )
+    finally:
+        qs.SHOWN_MODELS = monkey
+    assert ok
+    assert _data(path)["model"] == "anthropic/claude-sonnet-4-6"
+    assert "3. All 4 models" in script.out.getvalue()
+
+
+def test_a_refused_key_is_said_and_the_menu_comes_back(tmp_path):
+    def listed(provider, key):
+        raise qs.KeyRefused("HTTP 401")
+
+    # OpenAI (key found) is refused; then only a local model; then no local model.
+    script = Script(answers=["", ONLY_LOCAL, "2"])
+    ok, path, _ = _run(script, tmp_path, {"OPENAI_API_KEY": SECRET}, listed=listed)
+    assert not ok and not os.path.exists(path)
+    shown = script.out.getvalue()
+    assert "OpenAI refused the key in OPENAI_API_KEY (HTTP 401). Check it, or choose again." in (
+        shown
+    )
+    assert shown.count("Which model provider do you use?") == 2
+    assert "No model was chosen, so nothing was saved. To try again: /setup" in shown
+
+
+def test_no_list_falls_back_to_the_recommended_model(tmp_path):
+    def listed(provider, key):
+        raise qs.ListError("timed out")
+
+    script = Script(answers=["", "", ""])  # the provider; Enter: the model offered; no local
+    ok, path, _ = _run(script, tmp_path, {"OPENAI_API_KEY": SECRET}, listed=listed)
+    assert ok
+    assert _data(path)["model"] == "openai/gpt-6.1-sol"
+    assert "Couldn't read OpenAI's list of models (timed out)." in script.out.getvalue()
+
+
 def test_a_cloud_key_and_a_local_ollama_are_both_saved_and_both_tested(tmp_path):
-    # The key's model; Ollama on this computer (its only model); use the local one now.
-    script = Script(answers=["1", "1", "2"])
+    # OpenAI; its model; Ollama on this computer (its only model); use the local one now.
+    script = Script(answers=["1", "1", "1", "2"])
     ok, path, checked = _run(
         script, tmp_path, {"OPENAI_API_KEY": SECRET}, fetch=lambda url: ["qwen3.8:27b"]
     )
@@ -116,7 +207,7 @@ def test_a_cloud_key_and_a_local_ollama_are_both_saved_and_both_tested(tmp_path)
         "base_url": "http://localhost:11434",
         "timeout_seconds": 1200,
     }
-    assert data["models"][next(m for m in data["models"] if m.startswith("openai/"))] == {}
+    assert data["models"]["openai/gpt-6.1-sol"] == {}
     assert [c["CERTO_LLM_MODEL"].split("/")[0] for c in checked] == ["ollama", "openai"]
     assert "CERTO_LLM_API_KEY" not in checked[0]
 
@@ -128,8 +219,8 @@ def test_a_server_at_an_address_with_a_key_in_a_variable(tmp_path):
         asked.append((url, key))
         return "openai", "http://gpu:8001/v1", ["qwen4"]
 
-    # Nothing exported; a server at an address; its key is in a variable.
-    script = Script(answers=["1", "gpu:8001", "3", "MISSING", "SERVER_KEY"])
+    # Only a local model; a server at an address; its key is in a variable.
+    script = Script(answers=[ONLY_LOCAL, "1", "gpu:8001", "3", "MISSING", "SERVER_KEY"])
     ok, path, checked = _run(script, tmp_path, {"SERVER_KEY": SECRET}, server=server)
     assert ok
     data = _data(path)
@@ -147,8 +238,8 @@ def test_a_server_that_wants_a_key_gets_the_typed_one_in_the_file(tmp_path):
             raise qs.NeedsKey("401")
         return "openai", "http://gpu:8001/v1", ["a", "b"]
 
-    # A server at an address; type the key; the second model.
-    script = Script(answers=["1", "gpu:8001", "2", "2"], secrets=[SECRET])
+    # Only a local model; a server at an address; type the key; the second model.
+    script = Script(answers=[ONLY_LOCAL, "1", "gpu:8001", "2", "2"], secrets=[SECRET])
     ok, path, _ = _run(script, tmp_path, {}, server=server)
     assert ok
     assert _data(path)["models"]["hosted_vllm/b"]["api_key"] == SECRET
@@ -160,7 +251,7 @@ def test_an_ollama_server_at_an_address_needs_no_key_question(tmp_path):
     def server(url, key):
         return "ollama", "http://turing:11434", ["qwen4:35b"]
 
-    script = Script(answers=["1", "turing:11434"])
+    script = Script(answers=[ONLY_LOCAL, "1", "turing:11434"])
     ok, path, _ = _run(script, tmp_path, {}, server=server)
     assert ok
     assert _data(path)["models"] == {
@@ -168,24 +259,22 @@ def test_an_ollama_server_at_an_address_needs_no_key_question(tmp_path):
     }
 
 
-def test_a_server_that_does_not_answer_falls_back_to_the_usual_questions(tmp_path):
-    # A server; its address; then Anthropic (provider 2), its model, a typed key.
-    script = Script(answers=["1", "nowhere:1", "2", ""], secrets=[SECRET])
+def test_another_provider_takes_any_litellm_id(tmp_path):
+    # Another provider; its id; its key (hidden); no address; no local model.
+    script = Script(answers=["7", "mistral/mistral-large", "", ""], secrets=[SECRET])
     ok, path, _ = _run(script, tmp_path, {})
     assert ok
-    assert "No model server answered at nowhere:1" in script.out.getvalue()
-    data = _data(path)
-    assert data["model"].startswith("anthropic/")
-    assert data["models"][data["model"]] == {"api_key": SECRET}
+    assert _data(path)["models"] == {"mistral/mistral-large": {"api_key": SECRET}}
 
 
 def test_no_key_given_saves_nothing(tmp_path):
-    script = Script(answers=["2", "2", ""], secrets=[""])  # no local; Anthropic; no key
+    # Anthropic; "in a variable" with no name; then only a local model; then no.
+    script = Script(answers=["2", "2", "", ONLY_LOCAL, "2"])
     ok, path, _ = _run(script, tmp_path, {})
     assert not ok and not os.path.exists(path)
-    assert "No model was chosen, so nothing was saved. To try again: /setup" in (
-        script.out.getvalue()
-    )
+    shown = script.out.getvalue()
+    assert "No key given." in shown
+    assert "No model was chosen, so nothing was saved. To try again: /setup" in shown
 
 
 def test_the_0_2_model_is_offered_and_its_key_reference_kept(tmp_path):
@@ -208,7 +297,7 @@ def test_the_0_2_model_is_not_offered_once_there_is_a_config_file(tmp_path):
     folder = tmp_path / "config" / "certo"
     folder.mkdir(parents=True)
     (folder / "config.json").write_text('{"model": "openai/x", "models": {"openai/x": {}}}')
-    script = Script(answers=["", ""])
+    script = Script(answers=["", "", ""])
     ok, path, _ = _run(
         script, tmp_path, {"ANTHROPIC_API_KEY": SECRET}, old="CERTO_LLM_MODEL=ollama/q\n"
     )
@@ -218,7 +307,7 @@ def test_the_0_2_model_is_not_offered_once_there_is_a_config_file(tmp_path):
 
 
 def test_a_failed_test_call_keeps_the_settings_and_says_how_to_go_on(tmp_path):
-    script = Script(answers=["", ""])
+    script = Script(answers=["", "", ""])
     ok, path, _ = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET}, ok=False)
     assert not ok and os.path.exists(path)
     assert f"Fix what the check says in {path}, or run the setup again: /setup" in (
