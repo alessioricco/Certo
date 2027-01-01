@@ -2627,3 +2627,20 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   first decision was about. Exit 1 or 2 with a line starting `usage:`
   passes; a Python traceback in the output fails it, so a crash after a
   usage line is still a crash.
+
+- **Next (0.3): the models in one JSON file, keys where the user wants
+  them (2027-01-01, the `next` branch only; supersedes there the
+  2026-12-08 entry's "saved in the user settings file").** The Author
+  wants one simple JSON file with everything in it, and keys for servers
+  with no standard variable (Ollama, Basalt) need a place. The file is
+  `~/.config/certo/config.json`: `model` in use and `models` by LiteLLM
+  id, each with `base_url`, `api_key`, `timeout_seconds` when needed. A
+  provider with a standard key variable (`OPENAI_API_KEY`, ...) keeps no
+  key in the file; that variable is read. Any other key is written in the
+  file (owner-only) or named as `${NAME}`, replaced when the file is
+  read: the user's choice. The file feeds the same `CERTO_LLM_*`
+  settings, between the folder's `.env` and the old user settings file;
+  when it exists, the old file's four model lines are ignored, so a key
+  is never paired with another model. The environment still comes first,
+  for scripts and the Action. A server at an address gets `hosted_vllm/`,
+  never `openai/`, so an OpenAI key is never sent to it.

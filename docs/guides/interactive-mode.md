@@ -174,8 +174,8 @@ The commands:
 | `/checkpoints` | List the checkpoints. |
 | `/rollback N` | Go back to checkpoint `N` (asks first). |
 | `/check` | Test that the model works, with one small call (`certo check`). |
-| `/setup` | Choose the model Certo uses, and save it for all projects ([below](#the-first-time-choose-a-model)). |
-| `/model` | List the models enabled in `models.yaml`, numbered, the one the next tasks use marked. |
+| `/setup` | Choose the models Certo uses, and save them in `config.json` for all folders ([below](#the-first-time-choose-a-model)). |
+| `/model` | List your models (those of `config.json`, else those enabled in `models.yaml`), numbered, the one the next tasks use marked. |
 | `/model NAME`, `/model N` | Use this model for the next tasks: a name from the list (Tab completes it), its number, or a LiteLLM id (`provider/model`). |
 | `/model default` | Back to the configured model (`CERTO_LLM_MODEL`). |
 | `/mode manual\|auto\|escalate` | Set the mode, as Ctrl+T. |
@@ -194,9 +194,12 @@ Your models (now: claude-haiku-5-5):
 /model NAME or /model N uses one for the next tasks; /model default goes back to the configured one (claude-haiku-5-5).
 ```
 
-A name from the list brings its whole `models.yaml` entry: its key,
-address and settings, so `/model qwen4-35b-local` runs on the server that
-entry names. A name that isn't in the list is refused, and the model
+The list comes from
+[`config.json`](../reference/configuration.md#the-configuration-file-configjson)
+when it has models; then each is named by its model id, and choosing one
+brings its key, address and timeout from the file. Without it, the list
+is the models `models.yaml` enables: a name brings its whole entry, so
+`/model qwen4-35b-local` runs on the server that entry names. A name that isn't in the list is refused, and the model
 stays as it was: `'qwen4-35b' isn't one of your models. Did you mean
 qwen4-35b-local? The model is unchanged.` Choosing a model switches the
 mode to manual.
@@ -263,46 +266,76 @@ To ask about Certo itself, use `?` or `/ask`.
 ### The first time: choose a model
 
 When no model is set up (a new install, or a model with no key), the
-session doesn't stop with an error: it asks, in the input box (since
-0.2.7). It first looks for what this computer already has:
+session doesn't stop with an error: it asks, in the input box. It starts
+from what this computer already has, in this order:
 
-- a provider's key exported in your shell (`OPENAI_API_KEY`,
-  `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` and the others `certo init`
-  knows);
-- an [Ollama](ollama-and-local-models.md) server on this computer with a
-  model installed.
+1. your model from Certo 0.2, if you have one and no `config.json` yet:
+   it is offered, and copied over on yes;
+2. a provider's key exported in your shell (`OPENAI_API_KEY`,
+   `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` and the others `certo init`
+   knows): that provider's model is offered;
+3. then a local model: [Ollama](ollama-and-local-models.md) on this
+   computer, when it runs with a model installed, or a model server at an
+   address you give (Ollama, or an OpenAI-compatible server such as vLLM
+   or LM Studio);
+4. with nothing chosen, what `certo init` asks: the provider, the model,
+   and the key, typed hidden (never shown on screen, in the transcript or
+   in the input history).
 
 ```text
-No model is set up yet, and Certo needs one to work. Setting it up now: a question or two, saved for every folder. Ctrl-C leaves the setup.
 Which model do you want to use?
   1. Anthropic: anthropic/claude-sonnet-5-5, with the key in ANTHROPIC_API_KEY
-  2. Another provider or model (a few questions)
+  2. None of these
 Choice [1]:
+Do you also use a local model?
+  1. A model server at an address (Ollama, vLLM, LM Studio...)
+  2. No
+Choice [2]: 1
+Address (for example http://192.168.1.20:11434): 192.168.1.20:8001
+Does this server need a key?
+  1. No key
+  2. Type it: it is saved in the config file (readable only by you)
+  3. It is in an environment variable: the file names the variable
+Choice [1]: 3
+Variable name (for example SERVER_API_KEY): SERVER_KEY
+Which one do you want to use now? (/model switches)
+  1. Anthropic: anthropic/claude-sonnet-5-5, with the key in ANTHROPIC_API_KEY
+  2. qwen4 at http://192.168.1.20:8001/v1
+Choice [1]: 1
+Saved in /home/me/.config/certo/config.json
 ```
 
-Enter takes the first. The key is not copied: the settings file only
-names the variable (`CERTO_LLM_API_KEY=${ANTHROPIC_API_KEY}`). "Another
-provider or model" asks what `certo init` asks: the provider, the model,
-and the key, typed hidden (it is never shown on screen, in the
-transcript or in the input history). When nothing is found, those
-questions come at once.
+The answers are saved in one file,
+[`config.json`](../reference/configuration.md#the-configuration-file-configjson):
 
-Then Certo saves the choice and makes one small test call, as
-[`certo check`](../reference/commands.md#certo-check) does:
-
-```text
-Saved for all projects in /home/me/.config/certo/.env
-Checking the model anthropic/claude-haiku-5-5... ok: reachable, tool calling works.
-Ready. Type what you want done in this folder; /help lists the commands.
+```json
+{
+  "model": "anthropic/claude-sonnet-5-5",
+  "models": {
+    "anthropic/claude-sonnet-5-5": {},
+    "hosted_vllm/qwen4": {
+      "base_url": "http://192.168.1.20:8001/v1",
+      "api_key": "${SERVER_KEY}",
+      "timeout_seconds": 1200
+    }
+  }
+}
 ```
 
-- The model is saved in the user settings file, so it works in every
-  folder. Only the model's own lines of that file change; your other
-  settings stay.
-- `/setup` runs it again at any time, to change model. It asks before
-  replacing a model you already saved.
-- Ctrl-C leaves the setup. Until a model is set, a message gets `No
-  model is set up yet, so no task can run. /setup chooses one.`
+- A provider's own key variable is never copied: the file keeps no key
+  for that model, and Certo reads the variable each time.
+- Another key is yours to place: typed, it is written in the file, which
+  only you can read; or the file names the variable that holds it
+  (`${SERVER_KEY}`), and Certo reads it when it reads the file.
+- Then Certo makes one small test call to each model it saved, as
+  [`certo check`](../reference/commands.md#certo-check) does.
+- `/model` lists the file's models and switches between them, each with
+  its own key and address.
+- `/setup` runs it again at any time, to add a model. The file's other
+  models stay.
+- Ctrl-C leaves the setup, and nothing is written. Until a model is set,
+  a message gets `No model is set up yet, so no task can run. /setup
+  chooses one.`
 - If your shell exports `CERTO_LLM_MODEL`, or the folder's `.env` sets
   one, that one still comes first, and the setup says so.
 - `certo "task"` in a terminal offers the same setup (`Set one up now?`)
@@ -310,8 +343,9 @@ Ready. Type what you want done in this folder; /help lists the commands.
   pipe and `--json` still get the error.
 
 The setup doesn't create the folder with sample tasks, and doesn't set
-up several models: [`certo init`](../reference/commands.md#certo-init)
-and [`certo init models`](../reference/commands.md#certo-init-models) do.
+up ladders or automatic model choice:
+[`certo init`](../reference/commands.md#certo-init) and
+[`certo init models`](../reference/commands.md#certo-init-models) do.
 
 ## Why the agent doesn't ask by default
 

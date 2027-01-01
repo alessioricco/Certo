@@ -229,7 +229,7 @@ def test_model_takes_a_litellm_id_and_without_models_any_name():
     assert state.model_override == "openai/gpt-6-luna"
     bare = _state()
     handle(bare, "/model", actions)
-    assert said[-1].startswith("No models enabled in models.yaml")
+    assert said[-1].startswith("No list of models yet")
     handle(bare, "/model whatever", actions)
     assert bare.model_override == "whatever"
 

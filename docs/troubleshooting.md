@@ -141,7 +141,7 @@ environment, as in [Getting started](getting-started.md#1-install).
 **You see:**
 
 ```text
-Configuration error: CERTO_LLM_MODEL is required (e.g. 'anthropic/claude-sonnet-5-5' or 'ollama/qwen4:35b-a3b-q4_K_M'), and it isn't set in any of the three places Certo looks, in this order: 1. the environment (export CERTO_LLM_MODEL=...); 2. .env in the current folder (/home/me/project/.env); 3. the user settings file (/home/me/.config/certo/.env). In a terminal, type certo alone and it asks which model to use; or run certo init to write it, or set it in one of these. Switching provider = changing only this value.
+Configuration error: CERTO_LLM_MODEL is required (e.g. 'anthropic/claude-sonnet-5-5' or 'ollama/qwen4:35b-a3b-q4_K_M'), and it isn't set in any of the places Certo looks, in this order: 1. the environment (export CERTO_LLM_MODEL=...); 2. .env in the current folder (/home/me/project/.env); 3. "model" in /home/me/.config/certo/config.json; 4. the user settings file (/home/me/.config/certo/.env). In a terminal, type certo alone and it asks which model to use; or run certo init to write it, or set it in one of these. Switching provider = changing only this value.
 ```
 
 **Cause:** `CERTO_LLM_MODEL` isn't set in your shell, in `.env` in this
@@ -159,8 +159,8 @@ as needed). If `init` saved the settings for "this folder only", run
 ### A settings file changed while the session is open
 
 The interactive session reads the settings files when it starts. A model
-changed with `/setup` is used from the next task on; a `.env` you edit by
-hand while the session is open is read at the next session (`/quit`, then
+changed with `/setup` is used from the next task on; a `.env` or
+`config.json` you edit by hand while the session is open is read at the next session (`/quit`, then
 `certo`).
 
 ### "CERTO_LLM_MODEL is required" although `LLM_MODEL` is set

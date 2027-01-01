@@ -1,18 +1,17 @@
-"""quick_setup.py: one model chosen where you are. No network and no real
-model: questions go through a scripted Prompter, the Ollama model list is
-a fake function, and the test call is a fake too."""
+"""quick_setup.py: the models chosen where you are, saved in config.json.
+No network and no real model: questions go through a scripted Prompter,
+the model servers are fake functions, and the test call is a fake too."""
 
 from __future__ import annotations
 
 import io
+import json
 import os
 import stat
 
-from dotenv import dotenv_values
-
 from certo import quick_setup as qs
 from certo.config import forget_settings_files, load_config, load_settings_files
-from certo.init_cmd import Prompter, Settings, load_providers
+from certo.init_cmd import Prompter, load_providers
 
 SECRET = "sk-test-SECRET-value-1234"
 
@@ -45,7 +44,11 @@ def _no_ollama(url):
     raise OSError("connection refused")
 
 
-def _run(script, tmp_path, env, fetch=_no_ollama, ok=True):
+def _no_server(url, key):
+    raise qs.ServerError("connection refused")
+
+
+def _run(script, tmp_path, env, fetch=_no_ollama, server=_no_server, ok=True, old=None):
     checked = []
 
     def check(values, out):
@@ -53,165 +56,209 @@ def _run(script, tmp_path, env, fetch=_no_ollama, ok=True):
         print("Checking the model... ok" if ok else "Checking the model... failed", file=out)
         return ok
 
-    path = str(tmp_path / "config" / "certo" / ".env")
+    folder = tmp_path / "config" / "certo"
+    old_path = folder / ".env"
+    if old is not None:
+        folder.mkdir(parents=True, exist_ok=True)
+        old_path.write_text(old, encoding="utf-8")
+    path = str(folder / "config.json")
     result = qs.quick_setup(
-        script.prompter(), env=env, user_path=path, fetch_models=fetch, check=check, again="/setup"
+        script.prompter(),
+        env=env,
+        path=path,
+        old_path=str(old_path),
+        fetch_models=fetch,
+        fetch_server=server,
+        check=check,
+        again="/setup",
     )
     return result, path, checked
 
 
-def test_detect_finds_exported_keys_and_a_local_ollama_with_models():
-    providers = load_providers()
-    found = qs.detect(
-        providers,
-        {"ANTHROPIC_API_KEY": SECRET, "OPENAI_API_KEY": "  "},
-        lambda url: ["llama3:8b", "qwen3.8:27b"],
-    )
-    assert [f.settings.provider.id for f in found] == ["anthropic", "ollama"]
-    assert found[0].settings.key_env == "ANTHROPIC_API_KEY"
-    assert "ANTHROPIC_API_KEY" in found[0].label and SECRET not in found[0].label
-    # The installed model Certo recommends first, not the first in the list.
-    assert found[1].settings.model == "ollama/qwen3.8:27b"
-    assert found[1].settings.base_url == "http://localhost:11434"
+def _data(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
-def test_detect_finds_nothing_without_keys_or_an_ollama_server():
-    assert qs.detect(load_providers(), {}, _no_ollama) == []
-    assert qs.detect(load_providers(), {}, lambda url: []) == []
+def test_detect_keys_finds_each_exported_key_in_the_providers_order():
+    found = qs.detect_keys(load_providers(), {"ANTHROPIC_API_KEY": SECRET, "OPENAI_API_KEY": "x"})
+    assert [c.model.split("/")[0] for c in found] == ["openai", "anthropic"]
+    assert "with the key in ANTHROPIC_API_KEY" in found[1].label
+    assert qs.detect_keys(load_providers(), {"OPENAI_API_KEY": "  "}) == []
 
 
 def test_an_exported_key_is_one_answer_away_and_is_never_copied(tmp_path):
-    script = Script(answers=[""])  # Enter: the first choice
+    script = Script(answers=["", ""])  # Enter: the key's model; Enter: no local model
     ok, path, checked = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET})
     assert ok
-    text = open(path, encoding="utf-8").read()
-    assert "CERTO_LLM_API_KEY=${ANTHROPIC_API_KEY}" in text and SECRET not in text
+    data = _data(path)
+    assert data["model"].startswith("anthropic/")
+    assert data["models"] == {data["model"]: {}}
+    assert SECRET not in open(path, encoding="utf-8").read()
     if os.name != "nt":  # Windows has no owner-only file mode
         assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
-    assert checked[0]["CERTO_LLM_MODEL"].startswith("anthropic/")
     assert checked[0]["CERTO_LLM_API_KEY"] == SECRET  # the test call uses the real key
     shown = script.out.getvalue()
-    assert "Which model do you want to use?" in shown and SECRET not in shown
-    assert f"Saved for all projects in {path}" in shown
+    assert "Which model do you want to use?" in shown and "Do you also use a local model?" in shown
+    assert SECRET not in shown and f"Saved in {path}" in shown
 
 
-def test_a_local_ollama_is_offered_with_its_longer_timeout(tmp_path):
-    script = Script(answers=["1"])
-    ok, path, checked = _run(script, tmp_path, {}, fetch=lambda url: ["qwen3.8:27b"])
+def test_a_cloud_key_and_a_local_ollama_are_both_saved_and_both_tested(tmp_path):
+    # The key's model; Ollama on this computer (its only model); use the local one now.
+    script = Script(answers=["1", "1", "2"])
+    ok, path, checked = _run(
+        script, tmp_path, {"OPENAI_API_KEY": SECRET}, fetch=lambda url: ["qwen3.8:27b"]
+    )
     assert ok
-    values = dotenv_values(path)
-    assert values["CERTO_LLM_MODEL"] == "ollama/qwen3.8:27b"
-    assert values["CERTO_LLM_BASE_URL"] == "http://localhost:11434"
-    assert values["CERTO_LLM_TIMEOUT_SECONDS"] == "1200"
+    data = _data(path)
+    assert data["model"] == "ollama/qwen3.8:27b"
+    assert data["models"]["ollama/qwen3.8:27b"] == {
+        "base_url": "http://localhost:11434",
+        "timeout_seconds": 1200,
+    }
+    assert data["models"][next(m for m in data["models"] if m.startswith("openai/"))] == {}
+    assert [c["CERTO_LLM_MODEL"].split("/")[0] for c in checked] == ["ollama", "openai"]
     assert "CERTO_LLM_API_KEY" not in checked[0]
 
 
-def test_with_nothing_found_the_usual_questions_are_asked_and_the_key_is_hidden(tmp_path):
-    # Provider 2 (Anthropic), the default model, then the key at the hidden prompt.
-    script = Script(answers=["2", ""], secrets=[SECRET])
-    ok, path, _checked = _run(script, tmp_path, {})
+def test_a_server_at_an_address_with_a_key_in_a_variable(tmp_path):
+    asked = []
+
+    def server(url, key):
+        asked.append((url, key))
+        return "openai", "http://gpu:8001/v1", ["qwen4"]
+
+    # Nothing exported; a server at an address; its key is in a variable.
+    script = Script(answers=["1", "gpu:8001", "3", "MISSING", "SERVER_KEY"])
+    ok, path, checked = _run(script, tmp_path, {"SERVER_KEY": SECRET}, server=server)
     assert ok
-    assert dotenv_values(path)["CERTO_LLM_API_KEY"] == SECRET
-    shown = script.out.getvalue()
-    assert "Nothing ready was found" in shown and SECRET not in shown
+    data = _data(path)
+    assert data["model"] == "hosted_vllm/qwen4"
+    assert data["models"]["hosted_vllm/qwen4"]["api_key"] == "${SERVER_KEY}"
+    assert data["models"]["hosted_vllm/qwen4"]["base_url"] == "http://gpu:8001/v1"
+    assert checked[0]["CERTO_LLM_API_KEY"] == SECRET
+    assert "MISSING isn't set in this shell" in script.out.getvalue()
+    assert asked == [("gpu:8001", None)]
+
+
+def test_a_server_that_wants_a_key_gets_the_typed_one_in_the_file(tmp_path):
+    def server(url, key):
+        if key != SECRET:
+            raise qs.NeedsKey("401")
+        return "openai", "http://gpu:8001/v1", ["a", "b"]
+
+    # A server at an address; type the key; the second model.
+    script = Script(answers=["1", "gpu:8001", "2", "2"], secrets=[SECRET])
+    ok, path, _ = _run(script, tmp_path, {}, server=server)
+    assert ok
+    assert _data(path)["models"]["hosted_vllm/b"]["api_key"] == SECRET
+    assert "The server wants a key." in script.out.getvalue()
+    assert SECRET not in script.out.getvalue()
+
+
+def test_an_ollama_server_at_an_address_needs_no_key_question(tmp_path):
+    def server(url, key):
+        return "ollama", "http://turing:11434", ["qwen4:35b"]
+
+    script = Script(answers=["1", "turing:11434"])
+    ok, path, _ = _run(script, tmp_path, {}, server=server)
+    assert ok
+    assert _data(path)["models"] == {
+        "ollama/qwen4:35b": {"base_url": "http://turing:11434", "timeout_seconds": 1200}
+    }
+
+
+def test_a_server_that_does_not_answer_falls_back_to_the_usual_questions(tmp_path):
+    # A server; its address; then Anthropic (provider 2), its model, a typed key.
+    script = Script(answers=["1", "nowhere:1", "2", ""], secrets=[SECRET])
+    ok, path, _ = _run(script, tmp_path, {})
+    assert ok
+    assert "No model server answered at nowhere:1" in script.out.getvalue()
+    data = _data(path)
+    assert data["model"].startswith("anthropic/")
+    assert data["models"][data["model"]] == {"api_key": SECRET}
 
 
 def test_no_key_given_saves_nothing(tmp_path):
-    script = Script(answers=["2", ""], secrets=[""])
-    ok, path, checked = _run(script, tmp_path, {})
-    assert not ok and not os.path.exists(path) and not checked
-    assert "nothing was saved" in script.out.getvalue()
-    assert "/setup" in script.out.getvalue()
-
-
-def test_another_provider_can_be_chosen_when_something_was_found(tmp_path):
-    # Found: Anthropic. Choice 2 = another; then provider 7 (Ollama), its
-    # address, and the model name (the server isn't there).
-    script = Script(answers=["2", "7", "", "qwen3.8:27b"])
-    ok, path, _checked = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET})
-    assert ok
-    assert dotenv_values(path)["CERTO_LLM_MODEL"] == "ollama/qwen3.8:27b"
-
-
-def test_an_existing_model_is_replaced_only_on_yes_and_other_settings_stay(tmp_path):
-    path = tmp_path / "config" / "certo" / ".env"
-    path.parent.mkdir(parents=True)
-    old = (
-        "# Certo settings\n\n# Your model: OpenAI\nCERTO_LLM_MODEL=openai/gpt-x\n"
-        "# pasted\nCERTO_LLM_API_KEY='old-key'\n\n# My own limit\nCERTO_MAX_TASK_SECONDS=900\n"
+    script = Script(answers=["2", "2", ""], secrets=[""])  # no local; Anthropic; no key
+    ok, path, _ = _run(script, tmp_path, {})
+    assert not ok and not os.path.exists(path)
+    assert "No model was chosen, so nothing was saved. To try again: /setup" in (
+        script.out.getvalue()
     )
-    path.write_text(old, encoding="utf-8")
 
-    script = Script(answers=["", "n"])
-    ok, _path, checked = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET})
-    assert not ok and not checked and path.read_text(encoding="utf-8") == old
-    assert "old-key" not in script.out.getvalue()
 
-    script = Script(answers=["", "y"])
-    ok, _path, _checked = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET})
+def test_the_0_2_model_is_offered_and_its_key_reference_kept(tmp_path):
+    old = (
+        "CERTO_LLM_MODEL=anthropic/claude-haiku-5\n"
+        "CERTO_LLM_API_KEY=${ANTHROPIC_API_KEY}\n"
+        "CERTO_MAX_TASK_SECONDS=99\n"
+    )
+    script = Script(answers=["y"])
+    ok, path, checked = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET}, old=old)
     assert ok
-    text = path.read_text(encoding="utf-8")
-    values = dotenv_values(str(path), interpolate=False)
-    assert values["CERTO_LLM_MODEL"].startswith("anthropic/")
-    assert values["CERTO_LLM_API_KEY"] == "${ANTHROPIC_API_KEY}"
-    assert values["CERTO_MAX_TASK_SECONDS"] == "900" and "# My own limit" in text
-    assert "old-key" not in text and "gpt-x" not in text and "# pasted" not in text
+    assert _data(path)["models"] == {
+        "anthropic/claude-haiku-5": {"api_key": "${ANTHROPIC_API_KEY}"}
+    }
+    assert checked[0]["CERTO_LLM_API_KEY"] == SECRET
+    assert "Use your model from Certo 0.2?" in script.out.getvalue()
 
 
-def test_merge_env_puts_the_model_first_in_a_file_that_had_none():
-    anthropic = next(p for p in load_providers() if p.id == "anthropic")
-    settings = Settings(anthropic, "anthropic/m", key_env="ANTHROPIC_API_KEY")
-    text = qs.merge_env("CERTO_VERBOSE=yes\n", settings)
-    lines = text.splitlines()
-    assert lines[1] == "CERTO_LLM_MODEL=anthropic/m" and lines[-1] == "CERTO_VERBOSE=yes"
-    # No comment to the right of a value (python-dotenv would read it as the value).
-    assert all("#" not in line for line in lines if line and not line.startswith("#"))
+def test_the_0_2_model_is_not_offered_once_there_is_a_config_file(tmp_path):
+    folder = tmp_path / "config" / "certo"
+    folder.mkdir(parents=True)
+    (folder / "config.json").write_text('{"model": "openai/x", "models": {"openai/x": {}}}')
+    script = Script(answers=["", ""])
+    ok, path, _ = _run(
+        script, tmp_path, {"ANTHROPIC_API_KEY": SECRET}, old="CERTO_LLM_MODEL=ollama/q\n"
+    )
+    assert ok
+    assert "Certo 0.2" not in script.out.getvalue()
+    assert "openai/x" in _data(path)["models"]  # kept next to the new one
 
 
 def test_a_failed_test_call_keeps_the_settings_and_says_how_to_go_on(tmp_path):
-    script = Script(answers=[""])
-    ok, path, _checked = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET}, ok=False)
+    script = Script(answers=["", ""])
+    ok, path, _ = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET}, ok=False)
     assert not ok and os.path.exists(path)
-    assert "/setup" in script.out.getvalue()
+    assert f"Fix what the check says in {path}, or run the setup again: /setup" in (
+        script.out.getvalue()
+    )
 
 
 def test_ctrl_c_in_a_question_writes_nothing(tmp_path):
     def interrupted(prompt):
         raise KeyboardInterrupt
 
-    prompter = Prompter(input_fn=interrupted, secret_fn=interrupted, out=io.StringIO())
-    path = str(tmp_path / ".env")
+    out = io.StringIO()
+    path = str(tmp_path / "config.json")
     ok = qs.quick_setup(
-        prompter, env={"ANTHROPIC_API_KEY": SECRET}, user_path=path, fetch_models=_no_ollama
+        Prompter(input_fn=interrupted, secret_fn=interrupted, out=out),
+        env={"ANTHROPIC_API_KEY": SECRET},
+        path=path,
+        old_path=str(tmp_path / ".env"),
+        fetch_models=_no_ollama,
+        check=lambda values, out: True,
     )
     assert not ok and not os.path.exists(path)
-    assert "Nothing was written" in prompter.out.getvalue()
+    assert "Setup cancelled. Nothing was written." in out.getvalue()
 
 
-def test_settings_files_are_read_again_after_forget(tmp_path, monkeypatch):
-    """A settings file changed while Certo runs (the session's /setup) is
-    read again; what the shell exported stays and comes first."""
-    for name in ("CERTO_LLM_MODEL", "CERTO_LLM_API_KEY", "CERTO_LLM_BASE_URL"):
-        monkeypatch.delenv(name, raising=False)
+def test_the_saved_file_is_read_again_after_forget(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", SECRET)
+    monkeypatch.delenv("CERTO_LLM_MODEL", raising=False)
     monkeypatch.chdir(tmp_path)
-    user = tmp_path / "user.env"
-    user.write_text("CERTO_LLM_MODEL=openai/one\nCERTO_LLM_API_KEY=k\n", encoding="utf-8")
+    forget_settings_files()
+    path = tmp_path / "xdg" / "certo" / "config.json"
+    path.parent.mkdir(parents=True)
+    path.write_text('{"model": "anthropic/claude-haiku-5"}')
     try:
-        assert load_config(user_dotenv_path=str(user)).model == "openai/one"
-        user.write_text("CERTO_LLM_MODEL=openai/two\nCERTO_LLM_API_KEY=k\n", encoding="utf-8")
-        assert load_config(user_dotenv_path=str(user)).model == "openai/one"  # still carried
-        sources = load_settings_files(user_path=str(user))
-        assert sources["CERTO_LLM_MODEL"].kind == "user"  # not "environment"
+        assert load_config().model == "anthropic/claude-haiku-5"
+        path.write_text('{"model": "anthropic/claude-sonnet-5-5"}')
+        assert load_config().model == "anthropic/claude-haiku-5"  # still in os.environ
         forget_settings_files()
-        assert "CERTO_LLM_MODEL" not in os.environ
-        assert load_config(user_dotenv_path=str(user)).model == "openai/two"
-        # An exported value is the shell's: forgetting leaves it alone.
-        forget_settings_files()
-        monkeypatch.setenv("CERTO_LLM_MODEL", "openai/exported")
-        assert load_config(user_dotenv_path=str(user)).model == "openai/exported"
-        forget_settings_files()
-        assert os.environ["CERTO_LLM_MODEL"] == "openai/exported"
+        assert load_config().model == "anthropic/claude-sonnet-5-5"
+        assert load_settings_files()["CERTO_LLM_MODEL"].kind == "config"
     finally:
         forget_settings_files()
-        for name in ("CERTO_LLM_MODEL", "CERTO_LLM_API_KEY"):
-            os.environ.pop(name, None)

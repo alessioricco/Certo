@@ -27,8 +27,34 @@ work. That is how it is judged: daily use, not the benchmark.
   in, like the other agents: no projects folder, no project names. Going
   outside it, or using other tools on the machine, is discussed later.
 - **One configuration file, in JSON, with everything in it.** No YAML, no
-  layers of files to learn. Where it lives, and whether keys go in it or
-  stay in the environment, is decided in slice 1.
+  layers of files to learn. It lives in the user's folder,
+  `~/.config/certo/config.json` (or under `$XDG_CONFIG_HOME`), so every
+  folder just works; a project's own small override file may come later.
+  - **Keys:** a model of a provider with a standard key variable
+    (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...) needs no key in the file:
+    Certo reads that variable. Any other key (a local server that wants
+    one) goes in the file, either written out or as `${NAME}`, which
+    Certo replaces with the variable's value when it reads the file. The
+    user chooses; Certo writes the file readable by its owner only.
+  - **Shape:** `model` is the one in use; `models` lists each model the
+    user set up, with its `base_url`, `api_key` or `timeout_seconds` when
+    it needs them. `/model` switches between them.
+
+    ```json
+    {
+      "model": "anthropic/claude-sonnet-5-5",
+      "models": {
+        "anthropic/claude-sonnet-5-5": {},
+        "ollama/qwen4:35b-a3b-q4_K_M": {"base_url": "http://localhost:11434"},
+        "hosted_vllm/qwen4": {"base_url": "http://server:8001/v1", "api_key": "${SERVER_KEY}"}
+      }
+    }
+    ```
+  - **With the 0.2 settings:** the environment's `CERTO_LLM_*` still come
+    first (for scripts and the Action). When `config.json` exists, the
+    model comes from it, not from the old `.env` settings file; the old
+    file's other settings are still read until they have a place in the
+    JSON. Setup offers to import an old file's model.
 - **Setup follows what is already there:**
   1. an existing configuration, if there is one;
   2. otherwise an OpenAI or Anthropic key found in the environment,

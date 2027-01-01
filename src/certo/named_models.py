@@ -84,14 +84,38 @@ def config_for_entry(cfg: Config, entry: ModelCatalogEntry) -> Config:
     )
 
 
+def _config_file_entry(cfg: Config, model: str) -> Config | None:
+    """`cfg` with the LLM fields replaced by config.json's entry for
+    `model`, or None when the file doesn't list it. A field the entry
+    leaves unset is cleared, as in `config_for_entry`."""
+    from .config_file import llm_values, read_config_file
+
+    config = read_config_file()
+    if config is None or model not in config.models:
+        return None
+    values = llm_values(config, os.environ, model)
+    timeout = values.get("CERTO_LLM_TIMEOUT_SECONDS")
+    return override_llm(
+        cfg,
+        model=model,
+        api_key=values.get("CERTO_LLM_API_KEY", ""),
+        base_url=values.get("CERTO_LLM_BASE_URL", ""),
+        timeout_seconds=int(timeout) if timeout else None,
+    )
+
+
 def config_for_model_flag(
     cfg: Config, value: str, *, project_dir: str = "", setting: str = "--model"
 ) -> tuple[Config, bool]:
     """`cfg` with the model `--model VALUE` asks for, and whether VALUE was
-    a name from models.yaml. A model id (with a `/`) replaces only the model,
-    as before. A name brings its models.yaml entry; without a models.yaml it
-    is taken as a model id. Raises ConfigError for a name that isn't an
-    enabled model, with the closest one."""
+    a name from models.yaml. A model listed in config.json brings its entry
+    there (key, address, timeout). Another model id (with a `/`) replaces
+    only the model, as before. A name brings its models.yaml entry; without
+    a models.yaml it is taken as a model id. Raises ConfigError for a name
+    that isn't an enabled model, with the closest one."""
+    from_file = _config_file_entry(cfg, value)
+    if from_file is not None:
+        return from_file, False
     if is_model_id(value) or not has_models_file(cfg, project_dir):
         return override_llm(cfg, model=value), False
     try:
@@ -116,6 +140,19 @@ class ModelChoice:
     where: str  # "local, turing.local:11434" or "cloud, $0.1/$0.5"
 
 
+def _where_url(model: str, base_url: str | None) -> str:
+    """ "local, host:port" for a local model, else its price."""
+    from urllib.parse import urlparse
+
+    from .model_pricing import is_local_model, litellm_price
+
+    if is_local_model(model, base_url):
+        host = urlparse(base_url or "").netloc
+        return f"local, {host}" if host else "local"
+    price = litellm_price(model)
+    return f"cloud, ${price[0]:g}/${price[1]:g}" if price else "cloud, price unknown"
+
+
 def _where(entry: ModelCatalogEntry) -> str:
     from urllib.parse import urlparse
 
@@ -129,8 +166,20 @@ def _where(entry: ModelCatalogEntry) -> str:
 
 
 def model_choices(cfg: Config, project_dir: str = "") -> tuple[ModelChoice, ...]:
-    """The enabled models for the session's `/model`, or () when there are
-    no model files or they can't be read (then `/model` takes model ids)."""
+    """The models for the session's `/model`: config.json's, else the ones
+    models.yaml enables; () when there are none or they can't be read (then
+    `/model` takes model ids)."""
+    from .config_file import read_config_file
+
+    try:
+        config = read_config_file()
+    except ConfigError:
+        config = None
+    if config is not None and config.models:
+        return tuple(
+            ModelChoice(model, model, _where_url(model, entry.base_url))
+            for model, entry in config.models.items()
+        )
     if not has_models_file(cfg, project_dir):
         return ()
     try:

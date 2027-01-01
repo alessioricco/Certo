@@ -6,14 +6,15 @@ for it. It is for looking things up. To set up a model the easy way, see
 
 ## Where Certo looks
 
-All settings are environment variables. Certo looks for each one in three
+All settings are environment variables. Certo looks for each one in four
 places, in this order, and uses the first value it finds:
 
 | Order | Place | Written by |
 |---|---|---|
 | 1 | A variable exported in your shell | you |
 | 2 | `.env` in the folder where you run `certo` | you, or `certo init --local` |
-| 3 | The user settings file: `$XDG_CONFIG_HOME/certo/.env`, or `~/.config/certo/.env` when `XDG_CONFIG_HOME` is not set or not an absolute path. The same path on macOS, Linux and Windows. | `certo init` (the default, `--global`) |
+| 3 | The configuration file, `config.json`, for the model and its key and address ([below](#the-configuration-file-configjson)) | the setup in `certo`, or you |
+| 4 | The user settings file: `$XDG_CONFIG_HOME/certo/.env`, or `~/.config/certo/.env` when `XDG_CONFIG_HOME` is not set or not an absolute path. The same path on macOS, Linux and Windows. | `certo init` (the default, `--global`) |
 
 - Each setting is looked up on its own. A project's `.env` can set only
   `CERTO_LLM_MODEL` and still get `CERTO_LLM_API_KEY` from the user file.
@@ -43,6 +44,42 @@ places, in this order, and uses the first value it finds:
   over the file's.
 - `certo check` shows where each LLM setting came from.
 - `certo verify` reads no settings at all.
+
+### The configuration file: config.json
+
+From 0.3 the models live in one JSON file, next to the user settings
+file: `$XDG_CONFIG_HOME/certo/config.json`, or
+`~/.config/certo/config.json`. The setup in the interactive session
+(`certo`, then `/setup`) writes it; you can also edit it by hand.
+
+```json
+{
+  "model": "anthropic/claude-sonnet-5-5",
+  "models": {
+    "anthropic/claude-sonnet-5-5": {},
+    "ollama/qwen4:35b-a3b-q4_K_M": {"base_url": "http://localhost:11434", "timeout_seconds": 1200},
+    "hosted_vllm/qwen4": {"base_url": "http://192.168.1.20:8001/v1", "api_key": "${SERVER_KEY}"}
+  }
+}
+```
+
+| Field | What it does |
+|---|---|
+| `model` | The model in use. |
+| `models` | Every model you set up, by its LiteLLM id. `/model` in the session and `--model` switch between them, each with its own settings. |
+| `base_url` | The server's address, for a local model or a server of your own. |
+| `api_key` | The key, written out or as `${NAME}`, replaced with the variable `NAME` from your shell when Certo reads the file. Leave it out for a provider with its own key variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`, `MOONSHOT_API_KEY`, `MINIMAX_API_KEY`): Certo reads that variable. |
+| `timeout_seconds` | How long one answer may take, as `CERTO_LLM_TIMEOUT_SECONDS`. |
+
+- The file takes the place of the user settings file's four model
+  settings (`CERTO_LLM_MODEL`, `CERTO_LLM_API_KEY`, `CERTO_LLM_BASE_URL`,
+  `CERTO_LLM_TIMEOUT_SECONDS`): when it exists, those lines of the user
+  settings file are not read. Its other settings still are.
+- The shell and the folder's `.env` still come first. A model named there
+  gets its key and address from the file when the file lists it.
+- Certo writes the file readable only by you. A `${NAME}` whose variable
+  isn't set stops Certo with an error that names the variable.
+- `certo mcp --settings FILE` reads neither file, only `FILE`.
 
 Relative paths, such as `./projects`, are relative to the folder where you
 run `certo`.

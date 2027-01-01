@@ -659,7 +659,7 @@ def test_no_model_and_no_flag_keeps_required_error(monkeypatch, tmp_path, capsys
     assert exit_code == 1
     err = capsys.readouterr().err
     assert "CERTO_LLM_MODEL is required" in err
-    assert "three places" in err
+    assert "any of the places" in err and "config.json" in err
 
 
 def test_model_flag_without_key_or_base_url_still_errors(monkeypatch, tmp_path, capsys):

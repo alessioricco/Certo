@@ -570,14 +570,15 @@ def _no_model_yet(state: SessionState, actions: Actions) -> bool:
 
 
 def model_list_lines(state: SessionState) -> list[str]:
-    """What `/model` alone says: the models models.yaml enables, numbered,
+    """What `/model` alone says: the models of config.json (else the ones
+    models.yaml enables), numbered,
     the one the next tasks use marked."""
     current = state.model_override or ""
     if not state.models:
         return [
             f"Model for the next tasks: {current or state.model or 'the configured one'}.",
-            "No models enabled in models.yaml, so /model takes a LiteLLM model id "
-            "(provider/model). certo init models sets up the list.",
+            "No list of models yet, so /model takes a LiteLLM model id "
+            "(provider/model). /setup adds models to the list.",
         ]
     configured = next((c.name for c in state.models if c.model == state.model), "")
     marked = current or configured

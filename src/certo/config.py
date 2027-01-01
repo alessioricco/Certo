@@ -569,11 +569,21 @@ def settings_file_path(environ: Mapping[str, str] | None = None) -> str:
     return _settings_file or user_settings_path(environ)
 
 
+# The settings config.json owns when it exists: the old user settings
+# file's lines for them are then ignored.
+CONFIG_FILE_SETTINGS = (
+    "CERTO_LLM_MODEL",
+    "CERTO_LLM_API_KEY",
+    "CERTO_LLM_BASE_URL",
+    "CERTO_LLM_TIMEOUT_SECONDS",
+)
+
+
 @dataclass(frozen=True)
 class SettingSource:
     """Where one setting's value came from."""
 
-    kind: str  # "environment" | "folder" | "user" | "settings"
+    kind: str  # "environment" | "folder" | "config" | "user" | "settings"
     path: str | None = None
 
     def describe(self) -> str:
@@ -581,6 +591,8 @@ class SettingSource:
             return "environment variable"
         if self.kind == "folder":
             return f"./.env ({self.path})"
+        if self.kind == "config":
+            return f"config file ({self.path})"
         if self.kind == "settings":
             return f"--settings file ({self.path})"
         return f"user settings ({self.path})"
@@ -615,10 +627,8 @@ def load_settings_files(
     sources = {
         name: SettingSource("environment") for name, value in environ.items() if _clean(value)
     }
-    for kind, path in (("folder", dotenv_path), (user_kind, user_path)):
-        if not os.path.isfile(path):
-            continue
-        values = DotEnv(path, interpolate=True, override=False, encoding="utf-8").dict()
+
+    def take(values: Mapping[str, str | None], kind: str, path: str) -> None:
         for name, value in values.items():
             if name in sources or _clean(value) is None:
                 continue
@@ -626,6 +636,26 @@ def load_settings_files(
             sources[name] = SettingSource(kind, os.path.abspath(path))
             if environ is os.environ:
                 _from_files[name] = (value, sources[name])
+
+    # config.json sits next to the user settings file; a --settings file
+    # replaces both.
+    config = None
+    if user_kind == "user":
+        from .config_file import CONFIG_NAME, llm_values, read_config_file
+
+        config = read_config_file(os.path.join(os.path.dirname(user_path), CONFIG_NAME))
+    for kind, path in (("folder", dotenv_path), (user_kind, user_path)):
+        if config is not None and kind == "user":
+            # The model and its key, address and timeout come from the JSON
+            # file, never mixed with the old file's: a key for another model.
+            chosen = _clean(environ.get(LLM_ENV_PREFIX + "MODEL"))
+            take(llm_values(config, environ, chosen), "config", config.path)
+        if not os.path.isfile(path):
+            continue
+        values = DotEnv(path, interpolate=True, override=False, encoding="utf-8").dict()
+        if config is not None and kind == "user":
+            values = {k: v for k, v in values.items() if k not in CONFIG_FILE_SETTINGS}
+        take(values, kind, path)
     if environ is os.environ:
         # A value an earlier call took from a file is still that file's,
         # not the shell's: the environment only carries it.
@@ -656,11 +686,16 @@ def forget_settings_files() -> None:
 def _missing_model_message(env: Mapping[str, str], dotenv_path: str, user_path: str) -> str:
     return (
         "CERTO_LLM_MODEL is required (e.g. 'anthropic/claude-sonnet-5-5' or "
-        "'ollama/qwen4:35b-a3b-q4_K_M'), and it isn't set in any of the three places "
+        "'ollama/qwen4:35b-a3b-q4_K_M'), and it isn't set in any of the places "
         "Certo looks, in this order: 1. the environment (export CERTO_LLM_MODEL=...); "
         f"2. .env in the current folder ({os.path.abspath(dotenv_path)}); "
-        f"3. {'the --settings file' if _settings_file else 'the user settings file'} "
-        f"({user_path}). In a terminal, type certo alone and it asks which model "
+        + (
+            f"3. the --settings file ({user_path})."
+            if _settings_file
+            else f'3. "model" in {os.path.join(os.path.dirname(user_path), "config.json")}; '
+            f"4. the user settings file ({user_path})."
+        )
+        + " In a terminal, type certo alone and it asks which model "
         "to use; or run certo init to write it, or set it in one of these. "
         "Switching provider = changing only this value." + _old_llm_names_hint(env, "MODEL")
     )
