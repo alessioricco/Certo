@@ -37,7 +37,7 @@ inputs:
       as git+https://github.com/alessioricco/certo@main (to try an
       unreleased Certo).
     required: false
-    default: "0.2.8"
+    default: "0.3.0"
   github-token:
     description: >-
       The token that pushes the branch and opens the pull request. The agent

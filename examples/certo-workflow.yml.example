@@ -40,7 +40,7 @@ jobs:
       # actions (actions/setup-node, actions/setup-go, actions/setup-java...).
       # Python needs nothing: Certo makes the project's environment.
 
-      - uses: alessioricco/certo@v0.2.8
+      - uses: alessioricco/certo@v0.3.0
         with:
           model: ${{ vars.CERTO_LLM_MODEL }}
           api-key: ${{ secrets.CERTO_LLM_API_KEY }}
