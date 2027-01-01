@@ -563,6 +563,19 @@ def use_settings_file(path: str | None) -> None:
     _settings_file = None if path is None else os.path.abspath(path)
 
 
+# The interactive session works on the user's own project, whose `.env`
+# holds the app's settings and secrets, not Certo's: it is never read there
+# (NEXT.md). Scripts, the Action and `certo "task"` still read it.
+_folder_env_off = False
+
+
+def skip_folder_env(on: bool) -> None:
+    """Stop (True) or restart (False) reading the folder's `.env` as a
+    settings file, in this process."""
+    global _folder_env_off
+    _folder_env_off = on
+
+
 def settings_file_path(environ: Mapping[str, str] | None = None) -> str:
     """The file settings are read from after the folder's `.env`: the one
     given to `use_settings_file`, else `user_settings_path()`."""
@@ -645,6 +658,8 @@ def load_settings_files(
 
         config = read_config_file(os.path.join(os.path.dirname(user_path), CONFIG_NAME))
     for kind, path in (("folder", dotenv_path), (user_kind, user_path)):
+        if kind == "folder" and _folder_env_off:
+            continue
         if config is not None and kind == "user":
             # The model and its key, address and timeout come from the JSON
             # file, never mixed with the old file's: a key for another model.
@@ -684,20 +699,22 @@ def forget_settings_files() -> None:
 
 
 def _missing_model_message(env: Mapping[str, str], dotenv_path: str, user_path: str) -> str:
+    places = ["the environment (export CERTO_LLM_MODEL=...)"]
+    if not _folder_env_off:
+        places.append(f".env in the current folder ({os.path.abspath(dotenv_path)})")
+    if _settings_file:
+        places.append(f"the --settings file ({user_path})")
+    else:
+        places.append(f'"model" in {os.path.join(os.path.dirname(user_path), "config.json")}')
+        places.append(f"the user settings file ({user_path})")
+    listed = "; ".join(f"{n}. {place}" for n, place in enumerate(places, 1))
     return (
         "CERTO_LLM_MODEL is required (e.g. 'anthropic/claude-sonnet-5-5' or "
         "'ollama/qwen4:35b-a3b-q4_K_M'), and it isn't set in any of the places "
-        "Certo looks, in this order: 1. the environment (export CERTO_LLM_MODEL=...); "
-        f"2. .env in the current folder ({os.path.abspath(dotenv_path)}); "
-        + (
-            f"3. the --settings file ({user_path})."
-            if _settings_file
-            else f'3. "model" in {os.path.join(os.path.dirname(user_path), "config.json")}; '
-            f"4. the user settings file ({user_path})."
-        )
-        + " In a terminal, type certo alone and it asks which model "
-        "to use; or run certo init to write it, or set it in one of these. "
-        "Switching provider = changing only this value." + _old_llm_names_hint(env, "MODEL")
+        f"Certo looks, in this order: {listed}. In a terminal, type certo alone and "
+        "it asks which model to use; or run certo init to write it, or set it in one "
+        "of these. Switching provider = changing only this value."
+        + _old_llm_names_hint(env, "MODEL")
     )
 
 

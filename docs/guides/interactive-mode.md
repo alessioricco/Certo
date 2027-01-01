@@ -336,8 +336,10 @@ The answers are saved in one file,
 - Ctrl-C leaves the setup, and nothing is written. Until a model is set,
   a message gets `No model is set up yet, so no task can run. /setup
   chooses one.`
-- If your shell exports `CERTO_LLM_MODEL`, or the folder's `.env` sets
-  one, that one still comes first, and the setup says so.
+- If your shell exports `CERTO_LLM_MODEL`, that one still comes first,
+  and the setup says so.
+- The session never reads the folder's `.env`: it is your project's, not
+  Certo's ([why](../reference/configuration.md#the-interactive-session-doesnt-read-the-folders-env)).
 - `certo "task"` in a terminal offers the same setup (`Set one up now?`)
   instead of stopping with "CERTO_LLM_MODEL is required". A script, a
   pipe and `--json` still get the error.

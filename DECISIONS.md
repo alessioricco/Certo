@@ -2644,3 +2644,13 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   is never paired with another model. The environment still comes first,
   for scripts and the Action. A server at an address gets `hosted_vllm/`,
   never `openai/`, so an OpenAI key is never sent to it.
+- **Next (0.3): the interactive session never reads the folder's `.env`**
+  (2027-01-01, the Author; the `next` branch). The folder is now the
+  user's project, and its `.env` holds the app's settings and secrets.
+  Read as Certo's settings, every line entered Certo's process, a
+  `CERTO_LLM_MODEL` there beat `config.json`, and an app's
+  `OPENAI_API_KEY` could become Certo's key. The session turns the
+  folder source off for its whole life; `certo "task"`, scripts, the
+  GitHub Action and the MCP server still read it, so nothing that works
+  today breaks. A project's own Certo settings, if needed later, go in a
+  file of Certo's, never in the project's `.env`.

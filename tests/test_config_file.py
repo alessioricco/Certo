@@ -208,3 +208,30 @@ def test_model_flag_and_model_list_use_the_files_models(user_config, monkeypatch
         "ollama/q",
     ]
     assert choices[2].where == "local, localhost:11434"
+
+
+def test_the_session_never_reads_the_projects_env(tmp_path):
+    from certo.config import skip_folder_env
+
+    user = _folder(tmp_path)
+    _write(user / "config.json", {"model": "anthropic/claude-sonnet-5-5"})
+    project_env = tmp_path / ".env"
+    project_env.write_text(
+        "CERTO_LLM_MODEL=openai/from-the-project\nOPENAI_API_KEY=the-apps-key\nDB_PASSWORD=x\n",
+        encoding="utf-8",
+    )
+    skip_folder_env(True)
+    try:
+        environ: dict[str, str] = {}
+        sources = load_settings_files(str(project_env), str(user / ".env"), environ)
+        assert environ == {"CERTO_LLM_MODEL": "anthropic/claude-sonnet-5-5"}
+        assert "folder" not in {s.kind for s in sources.values()}
+        with pytest.raises(ConfigError) as err:
+            load_config({}, dotenv_path=str(project_env), user_dotenv_path=str(user / ".env"))
+        assert "current folder" not in str(err.value)
+        assert "1. the environment" in str(err.value) and '2. "model" in' in str(err.value)
+    finally:
+        skip_folder_env(False)
+    environ = {}
+    load_settings_files(str(project_env), str(user / ".env"), environ)
+    assert environ["CERTO_LLM_MODEL"] == "openai/from-the-project"  # scripts still read it

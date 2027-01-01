@@ -824,9 +824,15 @@ def _session(first: list[str]) -> int:
 
     global _session_folders
     _session_folders = set()
+    from .config import forget_settings_files, skip_folder_env
+
+    # The folder is the user's project: its .env is the app's, not Certo's.
+    skip_folder_env(True)
+    forget_settings_files()  # anything an earlier read took from it
     try:
         return session_main(run, command, first)
     finally:
+        skip_folder_env(False)
         _session_folders = None
 
 

@@ -15,6 +15,10 @@ import pytest
 # call load_config() at collection time), so no test reads or writes the
 # real ~/.config. Tests that need the file set their own folder.
 os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp(prefix="certo-tests-xdg-")
+# LiteLLM's import loads a .env it finds above its install folder (the
+# repo's, from the repo's .venv) unless LITELLM_MODE says otherwise. Certo
+# sets it when imported first; a test module may import LiteLLM before.
+os.environ.setdefault("LITELLM_MODE", "PRODUCTION")
 
 
 @pytest.fixture(autouse=True)

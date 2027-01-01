@@ -24,7 +24,9 @@ work. That is how it is judged: daily use, not the benchmark.
   verdict, several models) stays, for services, the GitHub Action and
   the MCP server.
 - **The folder is the project.** Certo works on the folder it is started
-  in, like the other agents: no projects folder, no project names. Going
+  in, like the other agents: no projects folder, no project names. The
+  session never reads the folder's `.env` as settings: it is the
+  project's, with the app's secrets (the headless mode still reads it). Going
   outside it, or using other tools on the machine, is discussed later.
 - **One configuration file, in JSON, with everything in it.** No YAML, no
   layers of files to learn. It lives in the user's folder,

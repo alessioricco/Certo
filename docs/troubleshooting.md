@@ -145,7 +145,8 @@ Configuration error: CERTO_LLM_MODEL is required (e.g. 'anthropic/claude-sonnet-
 ```
 
 **Cause:** `CERTO_LLM_MODEL` isn't set in your shell, in `.env` in this
-folder, or in the user settings file, and you didn't pass `--model`.
+folder (not read by the interactive session), in `config.json` or in the
+user settings file, and you didn't pass `--model`.
 
 **Fix:** in a terminal, type `certo` alone: the session asks which model
 to use and saves it
@@ -159,9 +160,10 @@ as needed). If `init` saved the settings for "this folder only", run
 ### A settings file changed while the session is open
 
 The interactive session reads the settings files when it starts. A model
-changed with `/setup` is used from the next task on; a `.env` or
-`config.json` you edit by hand while the session is open is read at the next session (`/quit`, then
-`certo`).
+changed with `/setup` is used from the next task on; `config.json` or the
+user settings file, edited by hand while the session is open, is read at
+the next session (`/quit`, then `certo`). The folder's `.env` is never
+read by the session.
 
 ### "CERTO_LLM_MODEL is required" although `LLM_MODEL` is set
 

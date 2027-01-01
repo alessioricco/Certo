@@ -3743,3 +3743,14 @@ def test_api_key_and_api_key_file_together_are_refused(monkeypatch, tmp_path):
     with pytest.raises(SystemExit):
         cli.main(["hi", "--api-key", "sk-y", "--api-key-file", str(key_file)])
     assert key_file.exists()
+
+
+def test_the_session_stops_reading_the_folders_env_while_it_runs(monkeypatch):
+    from certo import config, session
+
+    seen = []
+    monkeypatch.setattr(
+        session, "session_main", lambda run, command, first: seen.append(config._folder_env_off)
+    )
+    cli._session([])
+    assert seen == [True] and config._folder_env_off is False

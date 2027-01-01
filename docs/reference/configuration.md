@@ -12,7 +12,7 @@ places, in this order, and uses the first value it finds:
 | Order | Place | Written by |
 |---|---|---|
 | 1 | A variable exported in your shell | you |
-| 2 | `.env` in the folder where you run `certo` | you, or `certo init --local` |
+| 2 | `.env` in the folder where you run `certo`; never in the interactive session ([below](#the-interactive-session-doesnt-read-the-folders-env)) | you, or `certo init --local` |
 | 3 | The configuration file, `config.json`, for the model and its key and address ([below](#the-configuration-file-configjson)) | the setup in `certo`, or you |
 | 4 | The user settings file: `$XDG_CONFIG_HOME/certo/.env`, or `~/.config/certo/.env` when `XDG_CONFIG_HOME` is not set or not an absolute path. The same path on macOS, Linux and Windows. | `certo init` (the default, `--global`) |
 
@@ -80,6 +80,19 @@ file: `$XDG_CONFIG_HOME/certo/config.json`, or
 - Certo writes the file readable only by you. A `${NAME}` whose variable
   isn't set stops Certo with an error that names the variable.
 - `certo mcp --settings FILE` reads neither file, only `FILE`.
+
+### The interactive session doesn't read the folder's .env
+
+From 0.3 the session (`certo` with no task) works on the folder it starts
+in, which is your project, and a project's `.env` holds the app's own
+settings and secrets. So the session never reads it: its model comes
+from your shell and `config.json`, its other settings from your shell and
+the user settings file. The app's keys stay out of Certo, and a
+`CERTO_LLM_MODEL` or `OPENAI_API_KEY` written for the app can't change
+the model Certo uses.
+
+`certo "task"`, scripts, the GitHub Action and the MCP server still read
+the folder's `.env` as before.
 
 Relative paths, such as `./projects`, are relative to the folder where you
 run `certo`.
