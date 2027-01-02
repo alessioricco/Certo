@@ -136,3 +136,14 @@ def test_dated_copies_and_single_use_models_are_other_versions():
         "openai/chat-latest",
     ]
     assert pm.split_versions(["openai/gpt-audio"]) == (["openai/gpt-audio"], [])
+
+
+def test_a_model_too_new_for_the_price_list_is_kept_and_marked():
+    anthropic = _provider("anthropic")
+    kept = pm.usable(anthropic, ["claude-opus-9-9", "claude-opus-5-5", "claude-embed-9"])
+    assert kept == ["anthropic/claude-opus-9-9", "anthropic/claude-opus-5-5"]
+    assert [m.unpriced for m in kept] == [True, False]
+    # Unknown and unlike any model Certo can drive: left out.
+    assert pm.usable(_provider("openai"), ["gpt-image-9.9", "gpt-6.1-sol"]) == [
+        "openai/gpt-6.1-sol"
+    ]

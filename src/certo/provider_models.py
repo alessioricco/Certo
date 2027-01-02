@@ -26,10 +26,13 @@ class Listed(str):
     wherever one of these does."""
 
     released: date | None = None
+    # True for a model LiteLLM's price list doesn't know yet (see usable).
+    unpriced: bool = False
 
-    def __new__(cls, model_id: str, released: date | None = None) -> Listed:
+    def __new__(cls, model_id: str, released: date | None = None, unpriced: bool = False) -> Listed:
         item = super().__new__(cls, model_id)
         item.released = released
+        item.unpriced = unpriced
         return item
 
 
@@ -104,23 +107,39 @@ def list_models(
     return _ids(provider, data)
 
 
+def _shape(model_id: str) -> str:
+    """An id with its numbers blanked: claude-opus-5-6 and claude-opus-5-5
+    have the same shape."""
+    return re.sub(r"\d+", "#", model_id)
+
+
 def usable(provider: Provider, ids: list[str]) -> list[Listed]:
-    """`ids` as `provider/id`, keeping only chat models LiteLLM knows to
-    call tools, in the same order (newest first where the provider says),
-    with their release dates."""
+    """`ids` as `provider/id`, keeping the chat models Certo can drive, in
+    the same order (newest first where the provider says), with their
+    release dates. Those LiteLLM's price list marks as able to call tools;
+    and, marked `unpriced`, a model it doesn't know yet whose id differs
+    from one of those only in its numbers (a provider's newest model,
+    claude-opus-5-6 next to claude-opus-5-5). Certo can't count an
+    unpriced model's cost."""
     try:
         import litellm
 
         known = litellm.model_cost
     except ImportError:
         known = {}
-    kept = []
+    able, unknown = set(), set()
     for model_id in ids:
-        full = f"{provider.id}/{model_id}"
-        info = known.get(full) or known.get(model_id) or {}
-        if info.get("mode") in ("chat", "responses") and info.get("supports_function_calling"):
-            kept.append(Listed(full, getattr(model_id, "released", None)))
-    return kept
+        info = known.get(f"{provider.id}/{model_id}") or known.get(model_id)
+        if info is None:
+            unknown.add(model_id)
+        elif info.get("mode") in ("chat", "responses") and info.get("supports_function_calling"):
+            able.add(model_id)
+    shapes = {_shape(m) for m in able}
+    return [
+        Listed(f"{provider.id}/{m}", getattr(m, "released", None), unpriced=m in unknown)
+        for m in ids
+        if m in able or (m in unknown and _shape(m) in shapes)
+    ]
 
 
 # A date at the end of an id: a fixed copy of the model the id without it

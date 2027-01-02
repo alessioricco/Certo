@@ -191,6 +191,16 @@ def test_other_versions_are_one_choice_away_and_dates_are_shown(tmp_path):
     assert "4. gpt-5.5-2026-04-23 · Apr 2026\n" in shown
 
 
+def test_a_new_model_with_no_price_is_offered_with_a_warning(tmp_path):
+    names = [Listed("claude-opus-9-9", date(2026, 12, 20)), "claude-opus-5-5", "claude-sonnet-5-5"]
+    script = Script(answers=["", "1"])
+    ok, path, _ = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET}, listed=lambda p, k: names)
+    assert ok and _data(path)["model"] == "anthropic/claude-opus-9-9"
+    shown = script.out.getvalue()
+    assert "1. claude-opus-9-9 · Dec 2026 · new: no price yet\n" in shown
+    assert "anthropic/claude-opus-9-9 is too new for Certo's price list" in shown
+
+
 def test_several_picks_say_which_one_each_menu_is_for(tmp_path):
     def listed(provider, key):
         return {"openai": ["gpt-6.1-sol"], "anthropic": ["claude-sonnet-5-5"]}[provider.id]

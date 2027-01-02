@@ -2697,3 +2697,11 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   filter there too, so `6.1` works; in short menus a digit still jumps).
   Each menu shows the first menu's picks above it, so the user knows
   which provider it is for.
+- **Next (0.3): the setup offers models too new for LiteLLM's price
+  list** (2027-01-02, the Author agreed). Anthropic's two newest models
+  were missing from the menu because no price list knew them. An
+  unknown id is shown, marked "new: no price yet", when it differs from
+  a model Certo can drive only in its numbers; picking it says that its
+  cost is unknown and a cost limit can't stop it. Certo's own model list
+  still refuses unpriced ids (the MiniMax M4 item in TODO.md): there the
+  choice is Certo's, here it is the user's, with the warning.

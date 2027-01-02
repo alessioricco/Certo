@@ -69,6 +69,8 @@ SERVER = "A model server at an address (vLLM, LM Studio, llama.cpp...)"
 ANOTHER = "Another provider (advanced: a LiteLLM model id)"
 TYPE_ID = "Another model (type its id)"
 ADD_ONE = "Add one (type its LiteLLM id)"
+# How a model with no price in LiteLLM's list is marked.
+NO_PRICE = "new: no price yet"
 # The line that opens a provider's other versions of its models.
 MORE_VERSIONS = "{count} more versions (dated copies, audio, search...)"
 
@@ -275,6 +277,8 @@ def _model_label(model: str, recommended: str | None) -> str:
         label += f" · {month(released)}"
     if recommended and model == recommended:
         label += " · recommended"
+    if getattr(model, "unpriced", False):
+        label += f" · {NO_PRICE}"
     return label
 
 
@@ -363,7 +367,13 @@ def _provider_choices(
             provider.model,
             provider.model,
         )
+        unpriced = [m for m in models if getattr(m, "unpriced", False) and m in picked]
         picked = [_with_prefix(provider, m) for m in picked]
+        for model in unpriced:
+            say(
+                f"{model} is too new for Certo's price list: its cost shows as unknown, "
+                "and a cost limit (CERTO_MAX_TASK_COST) can't stop it."
+            )
     if not picked:
         say(f"No {name} model chosen, so {name} is left out.")
     return [Choice(model, f"{name}: {model}", api_key=stored) for model in picked]

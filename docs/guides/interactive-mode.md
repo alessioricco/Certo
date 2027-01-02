@@ -366,6 +366,12 @@ Which OpenAI models? Newest first
 Type to filter · Space to select · Enter to confirm · ↑↓ to move · Esc to cancel
 ```
 
+A model too new for the price list Certo uses (LiteLLM's) is still
+shown, marked `new: no price yet`, when it looks like one Certo knows
+(`claude-opus-5-6` next to `claude-opus-5-5`). If you pick it, the
+setup says so: its cost shows as unknown and counts as 0, so
+`CERTO_MAX_TASK_COST` can't stop it.
+
 OpenAI and Anthropic give each model's date; other providers' lists
 keep their own order, without dates. MiniMax has no list Certo can
 read, so it offers its recommended model to accept or change.
