@@ -8,10 +8,12 @@ import io
 import json
 import os
 import stat
+from datetime import date
 
 from certo import quick_setup as qs
 from certo.config import forget_settings_files, load_config, load_settings_files
 from certo.init_cmd import Prompter, load_providers
+from certo.provider_models import Listed
 
 SECRET = "sk-test-SECRET-value-1234"
 
@@ -146,7 +148,11 @@ def test_an_exported_key_lists_the_providers_models_and_is_never_copied(tmp_path
         assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
     assert checked[0]["CERTO_LLM_API_KEY"] == SECRET  # the test call uses the real key
     shown = script.out.getvalue()
-    assert "1. anthropic/claude-sonnet-5-5\n  2. anthropic/claude-opus-5-5\n" in shown
+    # The provider's order (newest first), the recommended one marked and
+    # ticked; the chosen provider named above the menu.
+    assert "You picked: Anthropic\nWhich Anthropic models? Newest first\n" in shown
+    assert "1. claude-opus-5-5\n  2. claude-sonnet-5-5 · recommended\n" in shown
+    assert "[2]:" in shown
     assert "some-embedding-model" not in shown  # not a model Certo can drive
     assert SECRET not in shown and f"Saved in {path}" in shown
 
@@ -166,15 +172,37 @@ def test_a_provider_with_no_exported_key_asks_for_one_and_lists_its_models(tmp_p
     assert "Your Anthropic key:" in shown and SECRET not in shown
 
 
-def test_a_long_list_shows_the_first_models_and_all_one_choice_away(tmp_path, monkeypatch):
-    names = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-6"]
-    monkeypatch.setattr(qs, "SHOWN_MODELS", 2)
-    # Anthropic; "All 4 models"; the fourth.
+def test_other_versions_are_one_choice_away_and_dates_are_shown(tmp_path):
+    names = [
+        Listed("gpt-6.2-sol", date(2026, 11, 2)),
+        Listed("gpt-6.2-sol-healthcare", date(2026, 11, 2)),
+        Listed("gpt-5.5-2026-04-23", date(2026, 4, 22)),
+        Listed("gpt-5.5", date(2026, 4, 22)),
+        Listed("gpt-audio", date(2025, 8, 28)),
+    ]
+    # OpenAI; "3 more versions"; the dated copy (fourth in the full list).
     script = Script(answers=["", "3", "4"])
-    ok, path, _ = _run(script, tmp_path, {"ANTHROPIC_API_KEY": SECRET}, listed=lambda p, k: names)
+    ok, path, _ = _run(script, tmp_path, {"OPENAI_API_KEY": SECRET}, listed=lambda p, k: names)
     assert ok
-    assert _data(path)["model"] == "anthropic/claude-sonnet-4-6"
-    assert "3. All 4 models" in script.out.getvalue()
+    assert _data(path)["model"] == "openai/gpt-5.5-2026-04-23"
+    shown = script.out.getvalue()
+    assert "1. gpt-6.2-sol · Nov 2026\n  2. gpt-5.5 · Apr 2026\n" in shown
+    assert "3. 3 more versions (dated copies, audio, search...)\n" in shown
+    assert "4. gpt-5.5-2026-04-23 · Apr 2026\n" in shown
+
+
+def test_several_picks_say_which_one_each_menu_is_for(tmp_path):
+    def listed(provider, key):
+        return {"openai": ["gpt-6.1-sol"], "anthropic": ["claude-sonnet-5-5"]}[provider.id]
+
+    script = Script(answers=["", "", "", "1"])
+    env = {"OPENAI_API_KEY": SECRET, "ANTHROPIC_API_KEY": SECRET}
+    ok, _, _ = _run(script, tmp_path, env, listed=listed)
+    assert ok
+    shown = script.out.getvalue()
+    picked = "You picked: OpenAI, Anthropic\n"
+    assert picked + "Now: OpenAI (1 of 2)\nWhich OpenAI models?" in shown
+    assert picked + "Now: Anthropic (2 of 2)\nWhich Anthropic models?" in shown
 
 
 def test_a_refused_key_leaves_the_provider_out(tmp_path):

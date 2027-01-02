@@ -16,6 +16,7 @@ printed or logged.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import getpass
 import json
 import os
@@ -25,7 +26,7 @@ import sys
 import tomllib
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from importlib import resources
 from typing import TextIO
@@ -211,6 +212,22 @@ class Prompter:
         # Draws a menu somewhere else (the session's screen); raises
         # Cancelled when it is left.
         self._pick = pick_fn
+        # Lines shown above each menu, such as the choices made so far.
+        self.context: list[str] = []
+
+    @contextlib.contextmanager
+    def about(self, *lines: str) -> Iterator[None]:
+        """Show `lines` above the menus asked inside the `with`."""
+        before, self.context = self.context, list(lines)
+        try:
+            yield
+        finally:
+            self.context = before
+
+    def _heading(self) -> None:
+        """The context lines, before a numbered menu."""
+        for line in self.context:
+            self.say(line)
 
     def say(self, text: str = "") -> None:
         print(text, file=self.out, flush=True)
@@ -248,9 +265,14 @@ class Prompter:
 
     def choose_many(self, question: str, options: list[str], checked: set[int]) -> list[int]:
         """Several of `options`, by index, in order; `checked`: ticked at first."""
-        drawn = self._drawn(_menus.Pick(question, options, many=True, checked=set(checked)))
+        drawn = self._drawn(
+            _menus.Pick(
+                question, options, many=True, checked=set(checked), context=list(self.context)
+            )
+        )
         if drawn is not None:
             return list(drawn)  # type: ignore[arg-type]
+        self._heading()
         self.say(question)
         for i, option in enumerate(options, start=1):
             self.say(f"  {i}. {option}")
@@ -276,9 +298,12 @@ class Prompter:
             self.say("Please answer y or n.")
 
     def choose(self, question: str, options: list[str], default: int = 0) -> int:
-        drawn = self._drawn(_menus.Pick(question, options, position=default))
+        drawn = self._drawn(
+            _menus.Pick(question, options, position=default, context=list(self.context))
+        )
         if drawn is not None:
             return drawn  # type: ignore[return-value]
+        self._heading()
         self.say(question)
         for i, option in enumerate(options, start=1):
             self.say(f"  {i}. {option}")

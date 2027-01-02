@@ -255,6 +255,79 @@ def test_pick_on_a_terminal(monkeypatch):
         _press("\x1b", menus.pick, menus.Pick("Which?", ["a"]))
 
 
+def _drawn(state):
+    return "".join(fragment for _style, fragment in state.lines())
+
+
+def test_a_long_pick_scrolls_around_the_current_line():
+    options = [f"model-{n}" for n in range(1, 31)]
+    state = menus.Pick("Which?", options, many=True, rows=5)
+    text = _drawn(state)
+    assert "❯  1. [ ] model-1\n" in text and "   5. [ ] model-5\n" in text
+    assert "model-6\n" not in text and "  ↓ 25 more\n" in text
+    for _ in range(10):
+        state.move(1)
+    text = _drawn(state)
+    assert "  ↑ 8 more\n" in text and "❯ 11. [ ] model-11\n" in text
+    assert "  ↓ 17 more\n" in text
+    assert text.endswith(menus.PICK_FILTER_HELP + menus.PICK_MANY_HELP)
+
+
+def test_typing_filters_a_long_pick_and_ticks_stay_on_hidden_options():
+    options = ["gpt-6.2-sol", "gpt-6.1-terra", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-4o-mini"]
+    state = menus.Pick("Which?", options, many=True, checked={0}, rows=3)
+    for key in "mini":
+        assert state.typed(key) is False
+    assert state.visible() == [2, 4] and state.position == 2
+    state.toggle()
+    state.move(1)
+    state.toggle()
+    text = _drawn(state)
+    assert "Filter: mini▏" in text and "gpt-6.2-sol" not in text
+    assert "  (1 selected, not shown)\n" in text
+    for _ in "mini":
+        state.erase()
+    assert state.result() == [0, 2, 4] and len(state.visible()) == 5
+    state.typed("z")  # digits and letters filter; nothing matches
+    assert 'Nothing matches "z"' in _drawn(state)
+
+
+def test_a_one_answer_pick_answers_only_an_option_it_shows():
+    state = menus.Pick("Which?", [f"m{n}" for n in range(20)], rows=5)
+    assert state.typed("1") is False  # a long menu filters on digits too
+    assert state.can_answer() and state.position == 1  # m1
+    state.typed("x")
+    assert not state.can_answer()
+
+
+def test_a_short_pick_keeps_digits_and_j_k():
+    state = menus.Pick("Which?", ["a", "b", "c"])
+    state.typed("j")
+    assert state.position == 1
+    assert state.typed("3") is True and state.result() == 2
+
+
+def test_context_lines_are_drawn_above_the_question():
+    state = menus.Pick("Which models?", ["a"], context=["You picked: OpenAI, Anthropic"])
+    assert _drawn(state).startswith("You picked: OpenAI, Anthropic\nWhich models?\n")
+
+
+def test_prompter_shows_its_context_above_menus_and_forgets_it_after():
+    seen = []
+    prompter = Prompter(pick_fn=lambda state: seen.append(state.context) or 0)
+    with prompter.about("You picked: Ollama"):
+        prompter.choose("Which?", ["a"])
+    prompter.choose("Which?", ["a"])
+    assert seen == [["You picked: Ollama"], []]
+
+
+def test_a_long_pick_filters_on_a_terminal(monkeypatch):
+    state = menus.Pick("Which?", [f"m{n}" for n in range(20)], rows=5)
+    assert _press("15" + ENTER, menus.pick, state) == 15
+    state = menus.Pick("Which?", [f"m{n}" for n in range(20)], rows=5)
+    assert _press("15\x7f9" + ENTER, menus.pick, state) == 19  # backspace
+
+
 def test_prompter_choose_many_numbered_and_drawn():
     answers = iter(["", "5", "1,3", "0"])
     out = []

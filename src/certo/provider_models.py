@@ -10,12 +10,40 @@ list knows and marks as able to call tools. No SDK import.
 from __future__ import annotations
 
 import json
+import re
 import urllib.error
 import urllib.request
+from datetime import date, datetime, timezone
 
 from .init_cmd import Provider
 
 LIST_TIMEOUT_SECONDS = 10.0
+
+
+class Listed(str):
+    """A model id as the provider lists it, with its release date when the
+    provider gives one (`released`, else None). A str, so a plain id works
+    wherever one of these does."""
+
+    released: date | None = None
+
+    def __new__(cls, model_id: str, released: date | None = None) -> Listed:
+        item = super().__new__(cls, model_id)
+        item.released = released
+        return item
+
+
+def _date(value: object) -> date | None:
+    """A release date from a number of seconds (OpenAI) or an ISO time
+    (Anthropic)."""
+    try:
+        if isinstance(value, int | float):
+            return datetime.fromtimestamp(value, tz=timezone.utc).date()
+        if isinstance(value, str):
+            return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+    except (ValueError, OSError, OverflowError):
+        pass
+    return None
 
 
 class ListError(Exception):
@@ -34,11 +62,11 @@ def _headers(provider: Provider, key: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {key}"}
 
 
-def _ids(provider: Provider, data: dict) -> list[str]:
+def _ids(provider: Provider, data: dict) -> list[Listed]:
     """The model ids of one answer, newest first where the answer says."""
     if provider.models_auth == "google":
         return [
-            m["name"].removeprefix("models/")
+            Listed(m["name"].removeprefix("models/"))
             for m in data.get("models", [])
             if isinstance(m, dict)
             and m.get("name")
@@ -51,10 +79,12 @@ def _ids(provider: Provider, data: dict) -> list[str]:
         items.sort(key=lambda m: m["created"], reverse=True)
     elif items and all(isinstance(m.get("created_at"), str) for m in items):
         items.sort(key=lambda m: m["created_at"], reverse=True)
-    return [m["id"] for m in items]
+    return [Listed(m["id"], _date(m.get("created", m.get("created_at")))) for m in items]
 
 
-def list_models(provider: Provider, key: str, timeout: float = LIST_TIMEOUT_SECONDS) -> list[str]:
+def list_models(
+    provider: Provider, key: str, timeout: float = LIST_TIMEOUT_SECONDS
+) -> list[Listed]:
     """Every model id the provider lists for `key`. Raises KeyRefused when
     the key is refused, ListError when there is no list or no answer."""
     if not provider.models_url:
@@ -74,9 +104,10 @@ def list_models(provider: Provider, key: str, timeout: float = LIST_TIMEOUT_SECO
     return _ids(provider, data)
 
 
-def usable(provider: Provider, ids: list[str]) -> list[str]:
+def usable(provider: Provider, ids: list[str]) -> list[Listed]:
     """`ids` as `provider/id`, keeping only chat models LiteLLM knows to
-    call tools, in the same order; the provider's recommended model first."""
+    call tools, in the same order (newest first where the provider says),
+    with their release dates."""
     try:
         import litellm
 
@@ -88,8 +119,40 @@ def usable(provider: Provider, ids: list[str]) -> list[str]:
         full = f"{provider.id}/{model_id}"
         info = known.get(full) or known.get(model_id) or {}
         if info.get("mode") in ("chat", "responses") and info.get("supports_function_calling"):
-            kept.append(full)
-    if provider.model in kept:
-        kept.remove(provider.model)
-        kept.insert(0, provider.model)
+            kept.append(Listed(full, getattr(model_id, "released", None)))
     return kept
+
+
+# A date at the end of an id: a fixed copy of the model the id without it
+# names (gpt-5.5-2026-04-23, claude-sonnet-4-5-20250929).
+_DATED = re.compile(r"-(\d{4}-\d{2}-\d{2}|\d{8})$")
+# Words in an id that mark a model made for one use, not for coding.
+SPECIAL_WORDS = frozenset(
+    {"audio", "healthcare", "latest", "realtime", "search", "transcribe", "tts"}
+)
+
+
+def is_other_version(model: str, models: list[str]) -> bool:
+    """A dated copy of a model also in `models`, or a model made for one
+    use (audio, search, healthcare...): the setup folds these away."""
+    name = model.split("/", 1)[-1]
+    alias = _DATED.sub("", model)
+    if alias != model and alias in models:
+        return True
+    return bool(SPECIAL_WORDS & set(name.lower().split("-")))
+
+
+def split_versions(models: list[str]) -> tuple[list[str], list[str]]:
+    """`models` as (main, other versions), each in the same order. With
+    nothing left in main, all are main."""
+    other = [m for m in models if is_other_version(m, models)]
+    main = [m for m in models if m not in other]
+    return (main, other) if main else (list(models), [])
+
+
+_MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def month(released: date) -> str:
+    """ "Dec 2026": the same in every language setting."""
+    return f"{_MONTHS[released.month - 1]} {released.year}"

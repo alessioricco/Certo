@@ -43,7 +43,7 @@ from .config_file import (
     read_config_file,
     replace_models,
 )
-from .provider_models import KeyRefused, ListError, list_models, usable
+from .provider_models import KeyRefused, ListError, list_models, month, split_versions, usable
 from .init_cmd import (
     Cancelled,
     Prompter,
@@ -69,8 +69,8 @@ SERVER = "A model server at an address (vLLM, LM Studio, llama.cpp...)"
 ANOTHER = "Another provider (advanced: a LiteLLM model id)"
 TYPE_ID = "Another model (type its id)"
 ADD_ONE = "Add one (type its LiteLLM id)"
-# The models shown at first in a provider's list; the rest one choice away.
-SHOWN_MODELS = 12
+# The line that opens a provider's other versions of its models.
+MORE_VERSIONS = "{count} more versions (dated copies, audio, search...)"
 
 
 @dataclass(frozen=True)
@@ -151,6 +151,13 @@ class Item:
 
     kind: str  # "provider" | "ollama" | "server" | "other"
     provider: Provider | None = None
+
+
+def _item_name(item: Item) -> str:
+    """A menu line in a few words, for the choices shown above each menu."""
+    if item.provider is not None:
+        return _name(item.provider)
+    return {"ollama": "Ollama", "server": "a model server", "other": "another provider"}[item.kind]
 
 
 def group_of(model: str, providers: list[Provider]) -> Item:
@@ -259,29 +266,49 @@ def _saved_key(
 # --- Choosing models ----------------------------------------------------------
 
 
+def _model_label(model: str, recommended: str | None) -> str:
+    """A model's line: its name without the provider, its release month
+    when known, and whether it is the provider's recommended one."""
+    label = model.split("/", 1)[-1]
+    released = getattr(model, "released", None)
+    if released is not None:
+        label += f" · {month(released)}"
+    if recommended and model == recommended:
+        label += " · recommended"
+    return label
+
+
 def _choose_models(
     prompter: Prompter,
     question: str,
     models: list[str],
     ticked: list[str],
     type_default: str | None = None,
+    recommended: str | None = None,
 ) -> list[str]:
-    """Some of `models`: the first ones, all of them one choice away, or
-    ids typed. `ticked`: ticked at first (the first model when empty)."""
+    """Some of `models`, in the order given (newest first where the
+    provider says): the main ones, the other versions (dated copies,
+    audio, search...) one choice away, or an id typed. `ticked`: ticked
+    at first (the recommended model, else the first, when empty)."""
     models = [*[m for m in ticked if m not in models], *models]
-    wanted = set(ticked) or {models[0]}
-    if any(models.index(m) >= SHOWN_MODELS for m in wanted):
-        shown = models  # a ticked model would be hidden
-    else:
-        shown = models[:SHOWN_MODELS]
-    more = [f"All {len(models)} models"] if len(models) > len(shown) else []
-    options = [*shown, *more, TYPE_ID]
-    picked = prompter.choose_many(question, options, {shown.index(m) for m in wanted})
-    listed, typed_at = shown, len(options) - 1
-    if more and len(shown) in picked:
-        again = {i for i in picked if i < len(shown)}
-        picked = prompter.choose_many(question, [*models, TYPE_ID], again)
-        listed, typed_at = models, len(models)
+    main, other = split_versions(models)
+    main = [*[m for m in ticked if m in other], *main]
+    other = [m for m in other if m not in main]
+    first = recommended if recommended in models else models[0]
+    wanted = set(ticked) or {first}
+    more = [MORE_VERSIONS.format(count=len(other))] if other else []
+
+    def labels(listed: list[str]) -> list[str]:
+        return [_model_label(m, recommended) for m in listed]
+
+    options = [*labels(main), *more, TYPE_ID]
+    picked = prompter.choose_many(question, options, {main.index(m) for m in wanted if m in main})
+    listed, typed_at = main, len(options) - 1
+    if more and len(main) in picked:
+        every = [*main, *other]
+        again = {i for i in picked if i < len(main)}
+        picked = prompter.choose_many(question, [*labels(every), TYPE_ID], again)
+        listed, typed_at = every, len(every)
     result = [listed[i] for i in picked if i < len(listed)]
     if typed_at in picked:
         typed = prompter.ask("Model id (Enter to skip)", type_default)
@@ -329,7 +356,12 @@ def _provider_choices(
         picked = [_with_prefix(provider, typed)] if typed else []
     else:
         picked = _choose_models(
-            prompter, f"Which {name} models?", models, list(mine), provider.model
+            prompter,
+            f"Which {name} models? Newest first",
+            models,
+            list(mine),
+            provider.model,
+            provider.model,
         )
         picked = [_with_prefix(provider, m) for m in picked]
     if not picked:
@@ -545,16 +577,20 @@ def quick_setup(
             picked = prompter.choose_many(
                 "Which models do you use? Cloud providers and local ones", labels, ticked
             )
-            for index in picked:
+            names = [_item_name(items[i]) for i in picked]
+            for step, index in enumerate(picked, start=1):
                 item = items[index]
-                if item.kind == "provider" and item.provider is not None:
-                    chosen += _provider_choices(
-                        prompter, env, item.provider, config, list_provider_models
-                    )
-                elif item.kind in ("ollama", "server"):
-                    chosen += _server_choices(prompter, env, item.kind, config, fetch_server)
-                else:
-                    chosen += _other_choices(prompter, config)
+                here = f"Now: {names[step - 1]} ({step} of {len(picked)})"
+                context = [f"You picked: {', '.join(names)}"]
+                with prompter.about(*context, *([here] if len(picked) > 1 else [])):
+                    if item.kind == "provider" and item.provider is not None:
+                        chosen += _provider_choices(
+                            prompter, env, item.provider, config, list_provider_models
+                        )
+                    elif item.kind in ("ollama", "server"):
+                        chosen += _server_choices(prompter, env, item.kind, config, fetch_server)
+                    else:
+                        chosen += _other_choices(prompter, config)
         chosen = list({c.model: c for c in chosen}.values())
         if not chosen:
             kept = " Your configuration is unchanged." if config is not None else ""

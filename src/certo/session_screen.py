@@ -264,7 +264,7 @@ def run_screen(
     from prompt_toolkit.styles import Style
     from prompt_toolkit.widgets import Frame
 
-    from .menus import PICK_STYLE
+    from .menus import FILTER_KEYS, PICK_STYLE
     from .style import use_color
 
     pane = OutputPane()
@@ -410,17 +410,23 @@ def run_screen(
 
     @keys.add("enter", filter=menu_open, eager=True)
     def _menu_enter(event) -> None:
-        menu_answered("")
+        if current_menu().can_answer():
+            menu_answered("")
+
+    @keys.add("backspace", filter=menu_open, eager=True)
+    def _menu_erase(event) -> None:
+        current_menu().erase()
 
     @keys.add("escape", filter=menu_open, eager=True)
     def _menu_escape(event) -> None:
         menu_answered(ESCAPE)
 
-    for number in range(1, 10):
+    # Digits jump in a short menu; letters, digits and signs filter a long one.
+    for key in FILTER_KEYS:
 
-        @keys.add(str(number), filter=menu_open, eager=True)
-        def _menu_digit(event, number=number) -> None:
-            if current_menu().digit(number):
+        @keys.add(key, filter=menu_open, eager=True)
+        def _menu_typed(event, key=key) -> None:
+            if current_menu().typed(key):
                 menu_answered("")
 
     @keys.add("s-tab")

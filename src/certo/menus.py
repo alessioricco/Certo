@@ -211,6 +211,11 @@ def _checklist_once(question: str, state: ChecklistState) -> int | str | None:
 
 PICK_HELP = "Enter to confirm · ↑↓ to move · Esc to cancel"
 PICK_MANY_HELP = "Space to select · Enter to confirm · ↑↓ to move · Esc to cancel"
+PICK_FILTER_HELP = "Type to filter · "
+# The options a menu shows at once; a longer one scrolls and filters.
+PICK_ROWS = 12
+# The keys that type into a long menu's filter.
+FILTER_KEYS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-_/:"
 
 
 @dataclass
@@ -218,20 +223,39 @@ class Pick:
     """A question with numbered options, drawn as Claude Code draws its
     menus: `❯` on the current line, a number key to jump (and, in a
     one-answer menu, to answer). With `many`, Space ticks options and
-    Enter confirms the ticked ones. Plain Python: the keys are tested
-    without a terminal; the session and the terminal only draw it."""
+    Enter confirms the ticked ones. A menu longer than `rows` scrolls,
+    and typing filters it (ticks stay on hidden options). `context`:
+    lines shown above the question, such as the choices made so far.
+    Plain Python: the keys are tested without a terminal; the session
+    and the terminal only draw it."""
 
     question: str
     options: list[str]
     position: int = 0
     many: bool = False
     checked: set[int] = field(default_factory=set)
+    context: list[str] = field(default_factory=list)
+    rows: int = PICK_ROWS
+    query: str = ""
+
+    @property
+    def searchable(self) -> bool:
+        return len(self.options) > self.rows
+
+    def visible(self) -> list[int]:
+        """The options the filter lets through, by index."""
+        wanted = self.query.lower()
+        return [i for i, o in enumerate(self.options) if wanted in o.lower()]
 
     def move(self, step: int) -> None:
-        self.position = (self.position + step) % len(self.options)
+        shown = self.visible()
+        if not shown:
+            return
+        here = shown.index(self.position) if self.position in shown else -step
+        self.position = shown[(here + step) % len(shown)]
 
     def toggle(self) -> None:
-        if self.many:
+        if self.many and self.position in self.visible():
             self.checked ^= {self.position}
 
     def digit(self, number: int) -> bool:
@@ -245,6 +269,33 @@ class Pick:
             return False
         return True
 
+    def typed(self, key: str) -> bool:
+        """A letter, digit or sign: it filters a long menu; in a short
+        one a digit jumps (see `digit`) and j/k move. True when it
+        answers the menu."""
+        if self.searchable:
+            self.query += key
+            self._refit()
+        elif key.isdigit():
+            return self.digit(int(key))
+        elif key in ("j", "k"):
+            self.move(1 if key == "j" else -1)
+        return False
+
+    def erase(self) -> None:
+        """Backspace: one letter less in the filter."""
+        self.query = self.query[:-1]
+        self._refit()
+
+    def _refit(self) -> None:
+        shown = self.visible()
+        if shown and self.position not in shown:
+            self.position = shown[0]
+
+    def can_answer(self) -> bool:
+        """Enter answers a one-answer menu only on an option it shows."""
+        return self.many or self.position in self.visible()
+
     def result(self) -> int | list[int]:
         return sorted(self.checked) if self.many else self.position
 
@@ -256,19 +307,40 @@ class Pick:
 
     def lines(self) -> list[tuple[str, str]]:
         """(style, text) fragments to draw."""
-        out: list[tuple[str, str]] = [("class:pick.question", f"{self.question}\n")]
+        out: list[tuple[str, str]] = [("class:pick.context", f"{c}\n") for c in self.context]
+        out.append(("class:pick.question", f"{self.question}\n"))
+        shown = self.visible()
+        if self.query:
+            out.append(("class:pick.help", f"  Filter: {self.query}▏\n"))
+        here = shown.index(self.position) if self.position in shown else 0
+        top = max(0, min(here - self.rows // 2, len(shown) - self.rows))
+        window = shown[top : top + self.rows]
+        if top:
+            out.append(("class:pick.help", f"  ↑ {top} more\n"))
         width = len(str(len(self.options)))
-        for i, option in enumerate(self.options):
-            here = i == self.position
-            pointer = "❯" if here else " "
+        for i in window:
+            current = i == self.position
+            pointer = "❯" if current else " "
             mark = ("[✔] " if i in self.checked else "[ ] ") if self.many else ""
-            style = "class:pick.current" if here else ""
-            out.append((style, f"{pointer} {i + 1:>{width}}. {mark}{option}\n"))
-        out.append(("class:pick.help", PICK_MANY_HELP if self.many else PICK_HELP))
+            style = "class:pick.current" if current else ""
+            out.append((style, f"{pointer} {i + 1:>{width}}. {mark}{self.options[i]}\n"))
+        below = len(shown) - top - len(window)
+        if below:
+            out.append(("class:pick.help", f"  ↓ {below} more\n"))
+        if not shown:
+            out.append(("class:pick.help", f'  Nothing matches "{self.query}"\n'))
+        hidden = len(self.checked - set(shown))
+        if self.many and hidden:
+            out.append(("class:pick.help", f"  ({hidden} selected, not shown)\n"))
+        help_line = PICK_MANY_HELP if self.many else PICK_HELP
+        if self.searchable:
+            help_line = PICK_FILTER_HELP + help_line
+        out.append(("class:pick.help", help_line))
         return out
 
 
 PICK_STYLE = {
+    "pick.context": "#8a8a8a",
     "pick.question": "bold",
     "pick.current": "#5fafff bold",
     "pick.help": "#8a8a8a",
@@ -296,12 +368,10 @@ def _pick_once(state: Pick) -> str | None:
     keys = KeyBindings()
 
     @keys.add("up")
-    @keys.add("k")
     def _up(event) -> None:
         state.move(-1)
 
     @keys.add("down")
-    @keys.add("j")
     def _down(event) -> None:
         state.move(1)
 
@@ -311,13 +381,18 @@ def _pick_once(state: Pick) -> str | None:
 
     @keys.add("enter")
     def _enter(event) -> None:
-        event.app.exit(result=None)
+        if state.can_answer():
+            event.app.exit(result=None)
 
-    for number in range(1, 10):
+    @keys.add("backspace")
+    def _erase(event) -> None:
+        state.erase()
 
-        @keys.add(str(number))
-        def _digit(event, number=number) -> None:
-            if state.digit(number):
+    for key in FILTER_KEYS:
+
+        @keys.add(key)
+        def _typed(event, key=key) -> None:
+            if state.typed(key):
                 event.app.exit(result=None)
 
     @keys.add("?")

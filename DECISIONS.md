@@ -2685,3 +2685,15 @@ considered and live-verification detail: `docs/history/ROADMAP.txt`.
   `/model` opens a menu of the file's models; the pick is saved as the
   model in use (the shell's `CERTO_LLM_MODEL` still wins, so then it is
   for the session only), and its last line opens the setup.
+- **Next (0.3): a provider's models newest first, with dates; other
+  versions folded; long menus scroll and filter** (2027-01-02, the
+  Author: OpenAI listed 54 models). The provider's own order is kept
+  (OpenAI and Anthropic date each model); the recommended model is
+  marked and ticked, no longer moved to the top. Dated copies whose
+  plain name is also listed, and ids with a single-use word (audio,
+  search, realtime, transcribe, tts, healthcare, latest), sit behind one
+  "N more versions" line: on the live list, 25 main and 26 folded.
+  Menus longer than 12 lines scroll and filter as you type (digits
+  filter there too, so `6.1` works; in short menus a digit still jumps).
+  Each menu shows the first menu's picks above it, so the user knows
+  which provider it is for.

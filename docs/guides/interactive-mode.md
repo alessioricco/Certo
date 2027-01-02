@@ -309,9 +309,9 @@ Then, for each line ticked:
   never shown on screen, in the transcript or in the input history) or
   the name of the variable that holds it. Then Certo asks the provider
   which models that key can use, and lists the ones it can work with
-  (chat models that can call tools), the recommended one ticked. Tick
-  as many as you like. A key the provider refuses is said at once, and
-  that provider is left out.
+  (chat models that can call tools), newest first with the month each
+  came out, the recommended one ticked. Tick as many as you like. A key
+  the provider refuses is said at once, and that provider is left out.
 - **Ollama:** only its address (Enter keeps `http://localhost:11434`;
   type another machine's if it runs there). Certo lists the models
   installed there to tick. No model id to know.
@@ -343,9 +343,32 @@ Your models now (/home/me/.config/certo/config.json):
 Tick or untick below to change them.
 ```
 
-A long list shows the newest 12 first, with the whole list one choice
-away. MiniMax has no list Certo can read, so it offers its recommended
-model to accept or change.
+Above each menu, Certo repeats what you picked in the first menu and
+which of them this menu is for. A long list shows 12 lines at a time
+and scrolls with ↑↓; typing filters it (`mini`, `6.1`), Backspace
+undoes a letter, and what you ticked stays ticked while hidden. Dated
+copies of a model (`gpt-5.5-2026-04-23` next to `gpt-5.5`) and models
+made for one use (audio, search, healthcare) are folded into one line
+near the end, "N more versions"; tick it to see them all.
+
+```text
+You picked: OpenAI, Ollama
+Now: OpenAI (1 of 2)
+Which OpenAI models? Newest first
+❯  1. [ ] gpt-6.3-astra · Dec 2026
+   2. [ ] gpt-6.2-sol · Nov 2026
+   3. [ ] gpt-6.2-astra · Oct 2026
+   4. [ ] gpt-6.1-terra · Oct 2026
+   5. [✔] gpt-6.1-sol · Sep 2026 · recommended
+   ...
+  12. [ ] gpt-5.5-pro · Apr 2026
+  ↓ 15 more
+Type to filter · Space to select · Enter to confirm · ↑↓ to move · Esc to cancel
+```
+
+OpenAI and Anthropic give each model's date; other providers' lists
+keep their own order, without dates. MiniMax has no list Certo can
+read, so it offers its recommended model to accept or change.
 
 The answers are saved in one file,
 [`config.json`](../reference/configuration.md#the-configuration-file-configjson):

@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 import json
 import urllib.error
+from datetime import date
 
 import pytest
 
@@ -85,7 +86,53 @@ def test_a_provider_with_no_list_says_so():
         pm.list_models(_provider("minimax"), KEY)
 
 
-def test_only_models_certo_can_drive_are_kept_the_recommended_first():
+def test_only_models_certo_can_drive_are_kept_in_order_with_dates(monkeypatch):
     openai = _provider("openai")
-    kept = pm.usable(openai, ["o4-mini", "whisper-1", "made-up-model", "gpt-6.1-sol"])
-    assert kept == ["openai/gpt-6.1-sol", "openai/o4-mini"]
+    listed = [
+        pm.Listed("o4-mini", date(2025, 4, 16)),
+        pm.Listed("whisper-1"),
+        pm.Listed("made-up-model"),
+        pm.Listed("gpt-6.1-sol", date(2026, 9, 28)),
+    ]
+    kept = pm.usable(openai, listed)
+    assert kept == ["openai/o4-mini", "openai/gpt-6.1-sol"]
+    assert [m.released for m in kept] == [date(2025, 4, 16), date(2026, 9, 28)]
+
+
+def test_the_answer_gives_each_model_its_release_date(monkeypatch):
+    _answer(monkeypatch, {"data": [{"id": "gpt-x", "created": 1798761600}]})
+    openai_listed = pm.list_models(_provider("openai"), KEY)
+    _answer(monkeypatch, {"data": [{"id": "claude-x", "created_at": "2026-06-01T00:00:00Z"}]})
+    anthropic_listed = pm.list_models(_provider("anthropic"), KEY)
+    assert openai_listed[0].released == date(2027, 1, 1)
+    assert anthropic_listed[0].released == date(2026, 6, 1)
+    assert pm.month(date(2026, 12, 6)) == "Dec 2026"
+
+
+def test_dated_copies_and_single_use_models_are_other_versions():
+    models = [
+        "openai/gpt-6.3-astra",
+        "openai/gpt-6.2-sol-healthcare",
+        "openai/gpt-5.5-2026-04-23",
+        "openai/gpt-5.5",
+        "openai/gpt-4o-2024-08-06",  # no gpt-4o here: it stays
+        "openai/gpt-audio-mini",
+        "openai/gpt-5-search-api",
+        "openai/chat-latest",
+        "anthropic/claude-sonnet-4-5-20250929",
+    ]
+    main, other = pm.split_versions(models)
+    assert main == [
+        "openai/gpt-6.3-astra",
+        "openai/gpt-5.5",
+        "openai/gpt-4o-2024-08-06",
+        "anthropic/claude-sonnet-4-5-20250929",
+    ]
+    assert other == [
+        "openai/gpt-6.2-sol-healthcare",
+        "openai/gpt-5.5-2026-04-23",
+        "openai/gpt-audio-mini",
+        "openai/gpt-5-search-api",
+        "openai/chat-latest",
+    ]
+    assert pm.split_versions(["openai/gpt-audio"]) == (["openai/gpt-audio"], [])
